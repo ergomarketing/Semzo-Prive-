@@ -476,10 +476,10 @@ export default function InventorySystem() {
   }
 
   return (
-    <div className="space-y-6 bg-slate-50/50 p-6 rounded-xl">
-      <div className="flex items-center justify-between flex-wrap gap-4">
-        <h2 className="text-2xl font-serif text-[#1a1a4b]">Sistema de Inventario</h2>
-        <div className="flex items-center gap-3 flex-wrap">
+    <div className="space-y-4 bg-slate-50/50 rounded-xl md:space-y-6 md:p-6">
+      <div className="flex items-center justify-between flex-wrap gap-3 md:gap-4">
+        <h2 className="text-xl font-serif text-[#1a1a4b] md:text-2xl">Sistema de Inventario</h2>
+        <div className="flex items-center gap-2 flex-wrap md:gap-3">
           <Button
             onClick={() => {
               setEditingBag(null)
@@ -514,7 +514,7 @@ export default function InventorySystem() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 md:gap-4 lg:grid-cols-4">
           {inventory.map((bag) => (
             <Card key={bag.id} className="border border-slate-200 shadow-sm hover:shadow-md transition-shadow bg-white">
               <CardHeader className="pb-2">
@@ -665,7 +665,7 @@ export default function InventorySystem() {
 
       {/* Modal de detalles */}
       <Dialog open={showDetailsModal} onOpenChange={setShowDetailsModal}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto border-slate-200">
+        <DialogContent className="max-w-2xl max-h-[85dvh] w-[calc(100%-1.5rem)] overflow-y-auto rounded-lg border-slate-200 p-4 sm:w-full sm:max-h-[80vh] sm:p-6">
           <DialogHeader>
             <DialogTitle className="text-xl font-serif text-[#1a1a4b]">
               {selectedBag?.name} - {selectedBag?.brand}
@@ -798,7 +798,7 @@ export default function InventorySystem() {
 
       {/* Modal de edición */}
       <Dialog open={showEditModal} onOpenChange={setShowEditModal}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto border-slate-200">
+        <DialogContent className="max-w-2xl max-h-[85dvh] w-[calc(100%-1.5rem)] overflow-y-auto rounded-lg border-slate-200 p-4 sm:w-full sm:max-h-[80vh] sm:p-6">
           <DialogHeader>
             <DialogTitle className="text-[#1a1a4b]">{editingBag ? "Editar Bolso" : "Agregar Nuevo Bolso"}</DialogTitle>
           </DialogHeader>
@@ -814,7 +814,7 @@ export default function InventorySystem() {
       </Dialog>
 
       <Dialog open={showNfcModal} onOpenChange={setShowNfcModal}>
-        <DialogContent className="max-w-md border-slate-200">
+        <DialogContent className="max-w-md w-[calc(100%-1.5rem)] rounded-lg border-slate-200 p-4 sm:w-full sm:p-6">
           <DialogHeader>
             <DialogTitle>{nfcAction === "assign" ? "Asignar Chip NFC" : "Escanear Chip NFC"}</DialogTitle>
           </DialogHeader>
@@ -1018,7 +1018,7 @@ function BagForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <Label htmlFor="name" className="text-[#1a1a4b]">
             Nombre del Bolso *
@@ -1058,7 +1058,7 @@ function BagForm({
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <Label htmlFor="membership_type" className="text-[#1a1a4b]">
             Tipo de Membresía *
@@ -1262,7 +1262,7 @@ function BagForm({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
           <Label htmlFor="condition" className="text-[#1a1a4b]">
             Condición
@@ -1331,7 +1331,7 @@ function BagForm({
 
         {/* Galería de imágenes */}
         {formData.images.length > 0 && (
-          <div className="grid grid-cols-4 gap-2 mt-3">
+          <div className="grid grid-cols-3 gap-2 mt-3 sm:grid-cols-4">
             {formData.images.map((url, index) => (
               <div key={index} className="relative group">
                 <img

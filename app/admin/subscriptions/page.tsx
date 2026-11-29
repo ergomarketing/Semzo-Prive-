@@ -187,18 +187,42 @@ export default function SubscriptionsPage() {
     )
   }
 
+  // Icono de "Verificado Stripe" (compartido por la tabla de escritorio y las tarjetas de movil).
+  const stripeCheck = (sub: Subscription) =>
+    sub.stripe_verified_status === "direct_payment" ? (
+          <Badge variant="outline" className="text-xs">
+            Pago directo
+          </Badge>
+        ) : sub.stripe_verified_status === sub.status ? (
+          <CheckCircle className="h-5 w-5 text-[#b08d57]" />
+        ) : sub.stripe_verified_status === "active" && sub.status === "cancelled_active" ? (
+          <CheckCircle className="h-5 w-5 text-[#b08d57]" />
+        ) : sub.stripe_verified_status === "error" ? (
+          <XCircle className="h-5 w-5 text-gray-400" />
+        ) : sub.stripe_verified_status &&
+          sub.status_match &&
+          sub.stripe_verified_status !== sub.status ? (
+          <Badge variant="outline" className="text-xs" title="Faltan condiciones de onboarding (identidad o SEPA)">
+            En onboarding
+          </Badge>
+        ) : sub.stripe_verified_status ? (
+          <AlertTriangle className="h-5 w-5 text-red-600" />
+        ) : (
+          <span className="text-gray-400">-</span>
+        )
+
   return (
-    <div className="min-h-screen bg-gray-50 p-8">
+    <div className="min-h-screen bg-gray-50 md:p-8">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
-        <div className="mb-8">
-          <Link href="/admin">
+        <div className="mb-4 md:mb-8">
+          <Link href="/admin" className="max-md:hidden">
             <Button variant="ghost" className="mb-4">
               <ArrowLeft className="mr-2 h-4 w-4" />
               Volver al Dashboard
             </Button>
           </Link>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col items-start md:flex-row md:items-center md:justify-between">
             <PageHeader eyebrow="Miembros y pagos" title="Suscripciones" subtitle="Verifica el estado real de los pagos con Stripe" />
             <Button onClick={handleRefresh} disabled={refreshing}>
               <RefreshCw className={`mr-2 h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
@@ -228,44 +252,44 @@ export default function SubscriptionsPage() {
         )}
 
         {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-2 gap-2 mb-4 md:grid-cols-4 md:gap-6 md:mb-8">
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-1 md:p-6 md:pb-2">
               <CardTitle className="text-sm font-medium">Total Suscripciones</CardTitle>
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
-            <CardContent>
-              <div className="font-serif text-3xl font-normal text-indigo-dark">{stats.total}</div>
+            <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
+              <div className="font-serif text-2xl font-normal md:text-3xl text-indigo-dark">{stats.total}</div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-1 md:p-6 md:pb-2">
               <CardTitle className="text-sm font-medium">Activas</CardTitle>
               <TrendingUp className="h-4 w-4 text-[#b08d57]" />
             </CardHeader>
-            <CardContent>
-              <div className="font-serif text-3xl font-normal text-indigo-dark text-[#b08d57]">{stats.active}</div>
+            <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
+              <div className="font-serif text-2xl font-normal md:text-3xl text-indigo-dark text-[#b08d57]">{stats.active}</div>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-1 md:p-6 md:pb-2">
               <CardTitle className="text-sm font-medium">Pago Pendiente</CardTitle>
               <Clock className="h-4 w-4 text-[#b08d57]" />
             </CardHeader>
-            <CardContent>
-              <div className="font-serif text-3xl font-normal text-indigo-dark text-[#b08d57]">{stats.pastDue}</div>
+            <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
+              <div className="font-serif text-2xl font-normal md:text-3xl text-indigo-dark text-[#b08d57]">{stats.pastDue}</div>
             </CardContent>
           </Card>
 
           <Card className={stats.mismatched > 0 ? "border-red-300 bg-red-50" : ""}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-1 md:p-6 md:pb-2">
               <CardTitle className="text-sm font-medium">Discrepancias</CardTitle>
               <AlertTriangle className={`h-4 w-4 ${stats.mismatched > 0 ? "text-red-600" : "text-muted-foreground"}`} />
             </CardHeader>
-            <CardContent>
-              <div className={`font-serif text-3xl font-normal text-indigo-dark ${stats.mismatched > 0 ? "text-red-600" : ""}`}>
+            <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
+              <div className={`font-serif text-2xl font-normal md:text-3xl text-indigo-dark ${stats.mismatched > 0 ? "text-red-600" : ""}`}>
                 {stats.mismatched}
               </div>
               {stats.mismatched > 0 && <p className="text-xs text-red-600 mt-1">¡Revisar urgente!</p>}
@@ -276,8 +300,8 @@ export default function SubscriptionsPage() {
         {/* Alerta de discrepancias */}
         {stats.mismatched > 0 && (
           <Card className="border-red-300 bg-red-50 mb-6">
-            <CardContent className="flex items-center gap-3 py-4">
-              <AlertTriangle className="h-6 w-6 text-red-600" />
+            <CardContent className="flex items-center gap-3 py-4 max-md:px-4">
+              <AlertTriangle className="h-6 w-6 shrink-0 text-red-600" />
               <div>
                 <p className="font-bold text-red-800">
                   ¡Atención! Hay {stats.mismatched} suscripción(es) con discrepancias
@@ -292,11 +316,11 @@ export default function SubscriptionsPage() {
         )}
 
         {/* Search */}
-        <Card className="mb-6">
-          <CardHeader>
+        <Card className="mb-4 md:mb-6">
+          <CardHeader className="p-4 md:p-6">
             <CardTitle>Buscar Suscripciones</CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="p-4 pt-0 md:p-6 md:pt-0">
             <div className="relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
               <Input
@@ -311,12 +335,61 @@ export default function SubscriptionsPage() {
 
         {/* Table */}
         <Card>
-          <CardHeader>
+          <CardHeader className="p-4 md:p-6">
             <CardTitle>Todas las Suscripciones</CardTitle>
             <CardDescription>{filteredSubscriptions.length} suscripción(es) encontrada(s)</CardDescription>
           </CardHeader>
-          <CardContent>
-            <Table>
+          <CardContent className="p-4 pt-0 md:p-6 md:pt-0">
+            {/* Movil: tarjetas en lugar de tabla */}
+            <div className="space-y-3 md:hidden">
+              {filteredSubscriptions.map((sub) => (
+                <div
+                  key={sub.id}
+                  className={`rounded-lg border border-slate-200 p-3 ${
+                    !sub.status_match &&
+                    sub.stripe_verified_status &&
+                    sub.stripe_verified_status !== "direct_payment" &&
+                    sub.stripe_verified_status !== "error"
+                      ? "bg-red-50"
+                      : ""
+                  }`}
+                >
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-[55%] flex-1">
+                      <p className="truncate font-medium">{sub.profiles?.full_name || "Sin nombre"}</p>
+                      <p className="truncate text-xs text-gray-500">{sub.profiles?.email}</p>
+                    </div>
+                    <div className="shrink-0">{getStatusBadge(sub.status, sub.stripe_verified_status, sub.status_match)}</div>
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600">
+                    <span className="capitalize font-medium text-sm text-gray-900">{sub.membership_type}</span>
+                    <span className="flex items-center gap-1">Stripe: {stripeCheck(sub)}</span>
+                    <span>Reservas: {sub.can_make_reservations ? "Sí" : "No"}</span>
+                    <span>
+                      Próximo cobro:{" "}
+                      {sub.cancel_at_period_end ? (
+                        <span className="text-[#b08d57]">Se cancela</span>
+                      ) : sub.current_period_end ? (
+                        new Date(sub.current_period_end).toLocaleDateString("es-ES")
+                      ) : (
+                        "-"
+                      )}
+                    </span>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="mt-3 w-full"
+                    disabled={!sub.stripe_subscription_id || resyncingId === sub.id}
+                    onClick={() => handleResync(sub)}
+                  >
+                    <RefreshCw className={`mr-2 h-3 w-3 ${resyncingId === sub.id ? "animate-spin" : ""}`} />
+                    Resincronizar
+                  </Button>
+                </div>
+              ))}
+            </div>
+            <Table className="hidden md:table">
               <TableHeader>
                 <TableRow>
                   <TableHead>Cliente</TableHead>
@@ -350,29 +423,7 @@ export default function SubscriptionsPage() {
                     </TableCell>
                     <TableCell className="capitalize font-medium">{sub.membership_type}</TableCell>
                     <TableCell>{getStatusBadge(sub.status, sub.stripe_verified_status, sub.status_match)}</TableCell>
-                    <TableCell>
-                      {sub.stripe_verified_status === "direct_payment" ? (
-                        <Badge variant="outline" className="text-xs">
-                          Pago directo
-                        </Badge>
-                      ) : sub.stripe_verified_status === sub.status ? (
-                        <CheckCircle className="h-5 w-5 text-[#b08d57]" />
-                      ) : sub.stripe_verified_status === "active" && sub.status === "cancelled_active" ? (
-                        <CheckCircle className="h-5 w-5 text-[#b08d57]" />
-                      ) : sub.stripe_verified_status === "error" ? (
-                        <XCircle className="h-5 w-5 text-gray-400" />
-                      ) : sub.stripe_verified_status &&
-                        sub.status_match &&
-                        sub.stripe_verified_status !== sub.status ? (
-                        <Badge variant="outline" className="text-xs" title="Faltan condiciones de onboarding (identidad o SEPA)">
-                          En onboarding
-                        </Badge>
-                      ) : sub.stripe_verified_status ? (
-                        <AlertTriangle className="h-5 w-5 text-red-600" />
-                      ) : (
-                        <span className="text-gray-400">-</span>
-                      )}
-                    </TableCell>
+                    <TableCell>{stripeCheck(sub)}                    </TableCell>
                     <TableCell>
                       {sub.can_make_reservations ? (
                         <Badge variant="default" className="text-xs">

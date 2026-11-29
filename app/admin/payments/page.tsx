@@ -81,8 +81,8 @@ export default function PaymentsPage() {
   )
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="max-w-7xl mx-auto space-y-4 md:space-y-6 md:p-6">
+      <div className="flex flex-col items-start max-md:mb-1 md:flex-row md:items-center md:justify-between">
         <PageHeader eyebrow="Miembros y pagos" title="Pagos" subtitle="Historial de cobros desde Stripe" />
         <div className="flex gap-2">
           <Button variant="outline" onClick={fetchPayments} disabled={loading}>
@@ -100,49 +100,49 @@ export default function PaymentsPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 gap-2 md:grid-cols-4 md:gap-4">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
+          <CardHeader className="flex flex-row items-center justify-between p-3 pb-1 md:p-6 md:pb-2">
             <CardTitle className="text-sm font-medium">Ingresos Totales</CardTitle>
             <DollarSign className="h-4 w-4 text-gray-400" />
           </CardHeader>
-          <CardContent>
-            <div className="font-serif text-3xl font-normal text-indigo-dark">€{stats.totalRevenue.toFixed(2)}</div>
+          <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
+            <div className="font-serif text-2xl font-normal md:text-3xl text-indigo-dark">€{stats.totalRevenue.toFixed(2)}</div>
             <p className="text-xs text-gray-500">{stats.totalCharges} transacciones</p>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
+          <CardHeader className="flex flex-row items-center justify-between p-3 pb-1 md:p-6 md:pb-2">
             <CardTitle className="text-sm font-medium">Este Mes</CardTitle>
             <TrendingUp className="h-4 w-4 text-[#b08d57]" />
           </CardHeader>
-          <CardContent>
-            <div className="font-serif text-3xl font-normal text-indigo-dark">€{stats.thisMonthRevenue.toFixed(2)}</div>
+          <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
+            <div className="font-serif text-2xl font-normal md:text-3xl text-indigo-dark">€{stats.thisMonthRevenue.toFixed(2)}</div>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
+          <CardHeader className="flex flex-row items-center justify-between p-3 pb-1 md:p-6 md:pb-2">
             <CardTitle className="text-sm font-medium">Exitosos</CardTitle>
             <CreditCard className="h-4 w-4 text-[#b08d57]" />
           </CardHeader>
-          <CardContent>
-            <div className="font-serif text-3xl font-normal text-indigo-dark text-[#b08d57]">{stats.succeeded}</div>
+          <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
+            <div className="font-serif text-2xl font-normal md:text-3xl text-indigo-dark text-[#b08d57]">{stats.succeeded}</div>
           </CardContent>
         </Card>
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between pb-2">
+          <CardHeader className="flex flex-row items-center justify-between p-3 pb-1 md:p-6 md:pb-2">
             <CardTitle className="text-sm font-medium">Fallidos</CardTitle>
             <Calendar className="h-4 w-4 text-red-500" />
           </CardHeader>
-          <CardContent>
-            <div className="font-serif text-3xl font-normal text-indigo-dark text-red-600">{stats.failed}</div>
+          <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
+            <div className="font-serif text-2xl font-normal md:text-3xl text-indigo-dark text-red-600">{stats.failed}</div>
           </CardContent>
         </Card>
       </div>
 
       {/* Table */}
       <Card>
-        <CardHeader>
+        <CardHeader className="p-4 md:p-6">
           <CardTitle>Historial de Cobros</CardTitle>
           <CardDescription>Datos en tiempo real desde Stripe</CardDescription>
           <div className="relative">
@@ -155,7 +155,7 @@ export default function PaymentsPage() {
             />
           </div>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-4 pt-0 md:p-6 md:pt-0">
           {loading ? (
             <div className="flex items-center justify-center py-12">
               <RefreshCw className="animate-spin h-6 w-6 text-gray-400" />
@@ -166,7 +166,45 @@ export default function PaymentsPage() {
               <p>No hay pagos registrados</p>
             </div>
           ) : (
-            <Table>
+            <>
+            {/* Movil: tarjetas en lugar de tabla */}
+            <div className="space-y-3 md:hidden">
+              {filtered.map((charge) => (
+                <div key={charge.id} className="rounded-lg border border-slate-200 p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{charge.customer_name || "Sin nombre"}</p>
+                      <p className="truncate text-xs text-gray-500">{charge.customer_email || "-"}</p>
+                    </div>
+                    <p className="shrink-0 font-bold">€{(charge.amount / 100).toFixed(2)}</p>
+                  </div>
+                  {charge.description && <p className="mt-1 truncate text-sm text-gray-600">{charge.description}</p>}
+                  <div className="mt-2 flex items-center gap-2 text-xs text-gray-500">
+                    <span>
+                      {new Date(charge.created * 1000).toLocaleDateString("es-ES", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                      })}
+                    </span>
+                    <span className="capitalize">· {charge.payment_method_type}</span>
+                    <span className="ml-auto">{getStatusBadge(charge.status)}</span>
+                    {charge.receipt_url && (
+                      <a
+                        href={charge.receipt_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label="Ver recibo"
+                        className="text-[#b08d57] hover:text-blue-800"
+                      >
+                        <ExternalLink className="h-4 w-4" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+            <Table className="hidden md:table">
               <TableHeader>
                 <TableRow>
                   <TableHead>Fecha</TableHead>
@@ -216,6 +254,7 @@ export default function PaymentsPage() {
                 ))}
               </TableBody>
             </Table>
+            </>
           )}
         </CardContent>
       </Card>

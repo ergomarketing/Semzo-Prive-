@@ -15,11 +15,11 @@ export function PageHeader({
   action?: React.ReactNode
 }) {
   return (
-    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-      <div>
-        {eyebrow && <p className="mb-2 text-xs uppercase tracking-[0.28em] text-[#b08d57]">{eyebrow}</p>}
-        <h2 className="text-3xl font-serif text-indigo-dark md:text-4xl">{title}</h2>
-        {subtitle && <p className="mt-1 text-base text-slate-600">{subtitle}</p>}
+    <div className="mb-5 flex flex-wrap items-end justify-between gap-3 md:mb-8 md:gap-4">
+      <div className="min-w-0">
+        {eyebrow && <p className="mb-1 text-[11px] uppercase tracking-[0.28em] text-[#b08d57] md:mb-2 md:text-xs">{eyebrow}</p>}
+        <h2 className="text-2xl font-serif text-indigo-dark md:text-4xl">{title}</h2>
+        {subtitle && <p className="mt-1 text-sm text-slate-600 md:text-base">{subtitle}</p>}
       </div>
       {action}
     </div>

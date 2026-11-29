@@ -615,70 +615,70 @@ export default function LogisticsPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="mb-8">
+      <div className="md:mb-8">
         <PageHeader eyebrow="Inventario y reservas" title="Logística" subtitle="Envíos y devoluciones" />
       </div>
 
       {/* Stats Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-3 gap-2 md:grid-cols-2 md:gap-4 lg:grid-cols-5">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Envíos</CardTitle>
-            <Package className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-1 md:p-6 md:pb-2">
+            <CardTitle className="truncate text-xs font-medium md:text-sm">Total Envíos</CardTitle>
+            <Package className="hidden h-4 w-4 md:block text-muted-foreground" />
           </CardHeader>
-          <CardContent>
-            <div className="font-serif text-3xl font-normal text-indigo-dark">{stats.totalShipments}</div>
+          <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
+            <div className="font-serif text-2xl font-normal text-indigo-dark md:text-3xl">{stats.totalShipments}</div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Pendientes</CardTitle>
-            <Clock className="h-4 w-4 text-[#b08d57]" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-1 md:p-6 md:pb-2">
+            <CardTitle className="truncate text-xs font-medium md:text-sm">Pendientes</CardTitle>
+            <Clock className="hidden h-4 w-4 md:block text-[#b08d57]" />
           </CardHeader>
-          <CardContent>
-            <div className="font-serif text-3xl font-normal text-indigo-dark">{stats.pendingShipments}</div>
+          <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
+            <div className="font-serif text-2xl font-normal text-indigo-dark md:text-3xl">{stats.pendingShipments}</div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Entregados</CardTitle>
-            <CheckCircle className="h-4 w-4 text-[#b08d57]" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-1 md:p-6 md:pb-2">
+            <CardTitle className="truncate text-xs font-medium md:text-sm">Entregados</CardTitle>
+            <CheckCircle className="hidden h-4 w-4 md:block text-[#b08d57]" />
           </CardHeader>
-          <CardContent>
-            <div className="font-serif text-3xl font-normal text-indigo-dark">{stats.deliveredShipments}</div>
+          <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
+            <div className="font-serif text-2xl font-normal text-indigo-dark md:text-3xl">{stats.deliveredShipments}</div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Devoluciones</CardTitle>
-            <RotateCcw className="h-4 w-4 text-[#b08d57]" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-1 md:p-6 md:pb-2">
+            <CardTitle className="truncate text-xs font-medium md:text-sm">Devoluciones</CardTitle>
+            <RotateCcw className="hidden h-4 w-4 md:block text-[#b08d57]" />
           </CardHeader>
-          <CardContent>
-            <div className="font-serif text-3xl font-normal text-indigo-dark">{stats.totalReturns}</div>
+          <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
+            <div className="font-serif text-2xl font-normal text-indigo-dark md:text-3xl">{stats.totalReturns}</div>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Transportistas</CardTitle>
-            <Truck className="h-4 w-4 text-[#b08d57]" />
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 p-3 pb-1 md:p-6 md:pb-2">
+            <CardTitle className="truncate text-xs font-medium md:text-sm">Transportistas</CardTitle>
+            <Truck className="hidden h-4 w-4 md:block text-[#b08d57]" />
           </CardHeader>
-          <CardContent>
-            <div className="font-serif text-3xl font-normal text-indigo-dark">{stats.enabledCarriers}</div>
+          <CardContent className="p-3 pt-0 md:p-6 md:pt-0">
+            <div className="font-serif text-2xl font-normal text-indigo-dark md:text-3xl">{stats.enabledCarriers}</div>
           </CardContent>
         </Card>
       </div>
 
       {/* Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-4 rounded-none border-b border-indigo-dark/10 bg-transparent p-0 h-auto">
-          <TabsTrigger value="overview" className="rounded-none border-b-2 border-transparent bg-transparent px-4 py-3 text-slate-500 shadow-none data-[state=active]:border-[#b08d57] data-[state=active]:bg-transparent data-[state=active]:text-indigo-dark data-[state=active]:shadow-none">Resumen</TabsTrigger>
-          <TabsTrigger value="shipments" className="rounded-none border-b-2 border-transparent bg-transparent px-4 py-3 text-slate-500 shadow-none data-[state=active]:border-[#b08d57] data-[state=active]:bg-transparent data-[state=active]:text-indigo-dark data-[state=active]:shadow-none">Envíos</TabsTrigger>
-          <TabsTrigger value="returns" className="rounded-none border-b-2 border-transparent bg-transparent px-4 py-3 text-slate-500 shadow-none data-[state=active]:border-[#b08d57] data-[state=active]:bg-transparent data-[state=active]:text-indigo-dark data-[state=active]:shadow-none">Devoluciones</TabsTrigger>
-          <TabsTrigger value="settings" className="rounded-none border-b-2 border-transparent bg-transparent px-4 py-3 text-slate-500 shadow-none data-[state=active]:border-[#b08d57] data-[state=active]:bg-transparent data-[state=active]:text-indigo-dark data-[state=active]:shadow-none">Configuración</TabsTrigger>
+        <TabsList className="flex w-full justify-start overflow-x-auto rounded-none border-b border-indigo-dark/10 bg-transparent p-0 h-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:grid md:grid-cols-4">
+          <TabsTrigger value="overview" className="shrink-0 rounded-none border-b-2 border-transparent bg-transparent px-3 py-3 text-slate-500 md:px-4 shadow-none data-[state=active]:border-[#b08d57] data-[state=active]:bg-transparent data-[state=active]:text-indigo-dark data-[state=active]:shadow-none">Resumen</TabsTrigger>
+          <TabsTrigger value="shipments" className="shrink-0 rounded-none border-b-2 border-transparent bg-transparent px-3 py-3 text-slate-500 md:px-4 shadow-none data-[state=active]:border-[#b08d57] data-[state=active]:bg-transparent data-[state=active]:text-indigo-dark data-[state=active]:shadow-none">Envíos</TabsTrigger>
+          <TabsTrigger value="returns" className="shrink-0 rounded-none border-b-2 border-transparent bg-transparent px-3 py-3 text-slate-500 md:px-4 shadow-none data-[state=active]:border-[#b08d57] data-[state=active]:bg-transparent data-[state=active]:text-indigo-dark data-[state=active]:shadow-none">Devoluciones</TabsTrigger>
+          <TabsTrigger value="settings" className="shrink-0 rounded-none border-b-2 border-transparent bg-transparent px-3 py-3 text-slate-500 md:px-4 shadow-none data-[state=active]:border-[#b08d57] data-[state=active]:bg-transparent data-[state=active]:text-indigo-dark data-[state=active]:shadow-none">Configuración</TabsTrigger>
         </TabsList>
 
         {/* Overview Tab */}
@@ -723,9 +723,9 @@ export default function LogisticsPage() {
               ) : (
                 <div className="space-y-3">
                   {shipments.slice(0, 10).map((shipment) => (
-                    <div key={shipment.id} className="border rounded-lg p-4 hover:bg-gray-50">
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1">
+                    <div key={shipment.id} className="border rounded-lg p-3 hover:bg-gray-50 sm:p-4">
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-0">
+                        <div className="min-w-0 flex-1">
                           <p className="font-semibold">
                             {shipment.reservations?.profiles?.full_name || "Sin nombre"}
                           </p>
@@ -748,12 +748,12 @@ export default function LogisticsPage() {
                             </div>
                           )}
                         </div>
-                        <div className="text-right flex flex-col items-end gap-2">
+                        <div className="flex flex-col items-start gap-2 sm:items-end sm:text-right">
                           {getStatusBadge(shipment.status)}
                           {shipment.carrier && (
                             <p className="text-xs text-gray-500">{shipment.carrier}</p>
                           )}
-                          <div className="flex flex-col gap-1">
+                          <div className="flex flex-wrap gap-1 sm:flex-col">
                             {shipment.tracking_number && (
                               <Button
                                 variant="outline"
@@ -840,8 +840,8 @@ export default function LogisticsPage() {
               <CardContent>
                 <div className="space-y-3">
                   {pickups.map((pickup) => (
-                    <div key={pickup.return_id} className="flex items-start justify-between gap-4 rounded-lg border p-4">
-                      <div className="flex-1">
+                    <div key={pickup.return_id} className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:p-4">
+                      <div className="min-w-0 flex-1">
                         <p className="font-semibold">{pickup.bag}</p>
                         <p className="text-sm text-gray-600">
                           {pickup.member}
@@ -895,8 +895,8 @@ export default function LogisticsPage() {
               ) : (
                 <div className="space-y-3">
                   {returnLegs.map((leg) => (
-                    <div key={leg.shipment_id} className="flex items-start justify-between gap-4 rounded-lg border p-4">
-                      <div className="flex-1">
+                    <div key={leg.shipment_id} className="flex flex-col gap-3 rounded-lg border p-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4 sm:p-4">
+                      <div className="min-w-0 flex-1">
                         <p className="font-semibold">{leg.bag}</p>
                         <p className="text-sm text-gray-600">
                           {leg.member}
@@ -1016,7 +1016,7 @@ export default function LogisticsPage() {
                   {returns.slice(0, 10).map((return_item) => {
                     const who = returnWho(return_item)
                     return (
-                      <div key={return_item.id} className="rounded-lg border border-indigo-dark/10 p-4 transition-colors hover:bg-rose-nude/30">
+                      <div key={return_item.id} className="rounded-lg border border-indigo-dark/10 p-3 transition-colors hover:bg-rose-nude/30 sm:p-4">
                         <div className="flex items-start justify-between gap-3">
                           <div className="flex-1">
                             <p className="font-serif text-lg text-indigo-dark">{who.bag}</p>
@@ -1069,7 +1069,7 @@ export default function LogisticsPage() {
 
       {/* Modal Nuevo Envío */}
       <Dialog open={showNewShipmentModal} onOpenChange={setShowNewShipmentModal}>
-        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto max-sm:max-h-[90dvh] max-sm:w-[calc(100%-1.5rem)] max-sm:rounded-lg max-sm:p-4">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Truck className="h-5 w-5" />
@@ -1111,7 +1111,7 @@ export default function LogisticsPage() {
               </Select>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="recipient_name">Nombre completo *</Label>
                 <Input
@@ -1153,7 +1153,7 @@ export default function LogisticsPage() {
               />
             </div>
 
-            <div className="grid grid-cols-3 gap-4">
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
               <div className="space-y-2">
                 <Label htmlFor="recipient_city">Ciudad *</Label>
                 <Input
@@ -1191,7 +1191,7 @@ export default function LogisticsPage() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="service_type">Tipo de servicio</Label>
                 <Select
