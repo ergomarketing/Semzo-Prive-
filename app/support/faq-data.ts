@@ -54,12 +54,12 @@ export const faqCategoriesData: FaqCategoryData[] = [
       {
         question: "¿Hay seguro o cobertura del bolso?",
         answer:
-          "Modo Descubre: incluido en tu cuota mensual. Cubre el desgaste por uso normal (pequeños arañazos, suciedad superficial, etc.). No cubre negligencia, pérdida, robo no denunciado ni daños graves causados por mal uso. Modo Colecciona: mientras el bolso está reservado para ti, la responsabilidad de su custodia es tuya, ya que sigue siendo de SEMZO PRIVÉ hasta que finalizas la compra. Si decides no comprarlo, pierdes el crédito acumulado hasta ese momento.",
+          "Modo Descubre: incluido en tu cuota mensual. Cubre el desgaste por uso normal (pequeños arañazos, suciedad superficial, etc.). No cubre negligencia, pérdida, robo no denunciado ni daños graves causados por mal uso. Modo Colecciona: mientras el bolso está reservado para ti, la responsabilidad de su custodia es tuya, ya que sigue siendo de SEMZO PRIVÉ hasta que finalizas la compra. Si decides no comprarlo, no pierdes tu crédito: sigue siendo tuyo y puedes usarlo para comprar otro bolso. Solo se pierde si cancelas tu membresía.",
       },
       {
         question: "¿Puedo pasar de un modo al otro?",
         answer:
-          "Sí. Si estás en Modo Descubre y te enamoras del bolso que llevas, puedes convertirlo en Modo Colecciona desde tu panel: las cuotas de alquiler que ya hayas pagado en tu membresía actual se suman como crédito de compra, y cada cuota nueva que pagues también. Si estás en Modo Colecciona y prefieres cambiar de bolso, puedes renunciar y volver a Modo Descubre (pierdes el crédito acumulado en ese bolso).",
+          "Sí. Si estás en Modo Descubre y te enamoras del bolso que llevas, puedes convertirlo en Modo Colecciona desde tu panel: las cuotas de alquiler que ya hayas pagado en tu membresía actual se suman como crédito de compra, y cada cuota nueva que pagues también. Si estás en Modo Colecciona y prefieres cambiar de bolso, puedes renunciar a ese bolso y volver a Modo Descubre. Tu crédito no se pierde: queda guardado para que lo uses en otro bolso. Solo se pierde si cancelas tu membresía.",
       },
       {
         question: "¿El certificado de autenticidad es real?",
