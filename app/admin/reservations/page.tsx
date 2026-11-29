@@ -154,7 +154,7 @@ export default function ReservationsPage() {
       <PageHeader eyebrow="Inventario y reservas" title="Reservas" subtitle="Todas las reservas de bolsos" />
 
       {/* Stats Cards - colores minimalistas */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+      <div className="grid grid-cols-3 gap-2 md:gap-4 lg:grid-cols-6">
         {[
           { label: "Total", value: stats.total, icon: Package, alert: false },
           { label: "Pendientes", value: stats.pending, icon: Calendar, alert: false },
@@ -164,16 +164,16 @@ export default function ReservationsPage() {
           { label: "Canceladas", value: stats.cancelled, icon: Package, alert: false },
         ].map((stat, i) => (
           <Card key={i} className="border-0 shadow-sm">
-            <CardContent className="p-4">
+            <CardContent className="p-3 md:p-4">
               <div className="flex items-center gap-3">
                 <div
-                  className="w-10 h-10 rounded-lg flex items-center justify-center"
+                  className="hidden w-10 h-10 rounded-lg md:flex items-center justify-center"
                   style={{ backgroundColor: stat.alert ? "#fee2e2" : colors.accent }}
                 >
                   <stat.icon className="h-5 w-5" style={{ color: stat.alert ? "#dc2626" : colors.primary }} />
                 </div>
                 <div>
-                  <p className="font-serif text-3xl font-normal text-indigo-dark" style={{ color: stat.alert ? "#dc2626" : colors.primary }}>
+                  <p className="font-serif text-2xl font-normal text-indigo-dark md:text-3xl" style={{ color: stat.alert ? "#dc2626" : colors.primary }}>
                     {stat.value}
                   </p>
                   <p className="text-xs" style={{ color: "#888" }}>
@@ -208,18 +208,66 @@ export default function ReservationsPage() {
 
       {/* Reservations Table */}
       <Card className="border-0 shadow-sm">
-        <CardHeader>
+        <CardHeader className="p-4 md:p-6">
           <CardTitle style={{ color: colors.primary }}>Lista de Reservas</CardTitle>
           <CardDescription style={{ color: "#888" }}>{filteredReservations.length} reserva(s)</CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-4 pt-0 md:p-6 md:pt-0">
           {filteredReservations.length === 0 ? (
             <div className="text-center py-8">
               <Package className="h-12 w-12 mx-auto mb-4" style={{ color: colors.primary, opacity: 0.3 }} />
               <p style={{ color: "#888" }}>No hay reservas</p>
             </div>
           ) : (
-            <Table>
+            <>
+            {/* Movil: tarjetas en lugar de tabla */}
+            <div className="space-y-3 md:hidden">
+              {filteredReservations.map((r) => (
+                <div key={r.id} className="rounded-lg border border-slate-200 p-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium" style={{ color: colors.primary }}>
+                        {r.customer_name}
+                      </p>
+                      <p className="truncate text-xs" style={{ color: "#888" }}>
+                        {r.customer_email}
+                      </p>
+                    </div>
+                    <div className="shrink-0">{getStatusBadge(r.status)}</div>
+                  </div>
+                  <p className="mt-2 text-sm" style={{ color: colors.primary }}>
+                    <span className="font-medium">{r.bag_name}</span>
+                    <span style={{ color: "#888" }}> · {r.bag_brand}</span>
+                  </p>
+                  <div className="mt-1 flex items-center justify-between text-xs" style={{ color: "#888" }}>
+                    <span>
+                      {new Date(r.start_date).toLocaleDateString("es-ES")} → {new Date(r.end_date).toLocaleDateString("es-ES")}
+                    </span>
+                    <span className="font-medium" style={{ color: colors.primary }}>
+                      {r.total_amount ? `€${r.total_amount}` : "-"}
+                    </span>
+                  </div>
+                  <Select
+                    defaultValue={r.status}
+                    onValueChange={(v) => updateReservationStatus(r.id, v)}
+                    disabled={updating === r.id}
+                  >
+                    <SelectTrigger className="mt-3 w-full" style={{ borderColor: colors.primary }}>
+                      {updating === r.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <SelectValue />}
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="pending">Pendiente</SelectItem>
+                      <SelectItem value="confirmed">Confirmada</SelectItem>
+                      <SelectItem value="active">Activa</SelectItem>
+                      <SelectItem value="overdue">Devolución vencida</SelectItem>
+                      <SelectItem value="completed">Completada</SelectItem>
+                      <SelectItem value="cancelled">Cancelada</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              ))}
+            </div>
+            <Table className="hidden md:table">
               <TableHeader>
                 <TableRow>
                   <TableHead style={{ color: colors.primary }}>Cliente</TableHead>
@@ -284,6 +332,7 @@ export default function ReservationsPage() {
                 ))}
               </TableBody>
             </Table>
+            </>
           )}
         </CardContent>
       </Card>

@@ -44,6 +44,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null)
   const [adminEmail, setAdminEmail] = useState<string | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(true)
+  // Movil (<768 px): la barra lateral se sustituye por una barra superior y un menu desplegable.
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [expandedCategories, setExpandedCategories] = useState<string[]>(["general", "operations", "members", "content", "system"])
 
   useEffect(() => {
@@ -136,11 +138,83 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     },
   }
 
+  // Cerrar el menu movil al cambiar de pagina.
+  useEffect(() => {
+    setMobileMenuOpen(false)
+  }, [pathname])
+
+  // Bloquear el scroll del fondo mientras el menu movil esta abierto.
+  useEffect(() => {
+    if (!mobileMenuOpen) return
+    const previous = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    return () => {
+      document.body.style.overflow = previous
+    }
+  }, [mobileMenuOpen])
+
   const toggleCategory = (category: string) => {
     setExpandedCategories((prev) =>
       prev.includes(category) ? prev.filter((c) => c !== category) : [...prev, category],
     )
   }
+
+  const isItemActive = (href: string) => pathname === href || (href !== "/admin" && pathname.startsWith(`${href}/`))
+
+  const currentLabel =
+    Object.values(navCategories)
+      .flatMap((category) => category.items)
+      .find((item) => isItemActive(item.href))?.label ?? "Panel"
+
+  // Lista de secciones; `expanded` muestra titulos y etiquetas; `showAll` (menu movil) abre todas las categorias.
+  const renderNav = (expanded: boolean, showAll = false) => (
+    <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+      {Object.entries(navCategories).map(([categoryKey, category]) => {
+        const isExpanded = showAll || expandedCategories.includes(categoryKey)
+        return (
+          <div key={categoryKey} className="mb-2">
+            {expanded && showAll && (
+              <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">{category.title}</p>
+            )}
+            {expanded && !showAll && (
+              <button
+                onClick={() => toggleCategory(categoryKey)}
+                className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
+              >
+                <span>{category.title}</span>
+                <ChevronDown className={`h-3 w-3 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
+              </button>
+            )}
+            {(isExpanded || !expanded) && (
+              <div className="space-y-0.5 mt-1">
+                {category.items.map((item) => {
+                  const isActive = isItemActive(item.href)
+                  return (
+                    <Link key={item.href} href={item.href}>
+                      <div
+                        className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all group ${
+                          isActive
+                            ? "bg-primary text-primary-foreground shadow-sm"
+                            : "text-muted-foreground hover:bg-accent hover:text-foreground"
+                        }`}
+                      >
+                        <span
+                          className={`${isActive ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground"}`}
+                        >
+                          {item.icon}
+                        </span>
+                        {expanded && <span className="text-sm font-medium">{item.label}</span>}
+                      </div>
+                    </Link>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )
+      })}
+    </nav>
+  )
 
   if (pathname === "/admin/login") {
     return <>{children}</>
@@ -175,10 +249,53 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <div className="flex h-screen bg-background">
-      {/* Sidebar */}
+    <div className="flex h-[100dvh] bg-background md:h-screen">
+      {/* Menu movil: panel lateral superpuesto con etiquetas legibles */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Menú del panel">
+          <button
+            type="button"
+            aria-label="Cerrar menú"
+            onClick={() => setMobileMenuOpen(false)}
+            className="absolute inset-0 bg-slate-900/40"
+          />
+          <aside className="absolute inset-y-0 left-0 flex w-[85%] max-w-xs flex-col border-r border-border bg-card shadow-xl">
+            <div className="flex items-center justify-between border-b border-border px-4 py-3">
+              <div className="flex flex-col">
+                <span className="text-sm font-semibold text-foreground">Semzo Privé</span>
+                <span className="text-xs text-muted-foreground">Admin Panel</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen(false)}
+                aria-label="Cerrar menú"
+                className="rounded-lg p-2 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            {renderNav(true, true)}
+            <div className="border-t border-border bg-muted/30 p-3">
+              <p className="truncate px-2 pb-2 text-xs text-muted-foreground">{adminEmail}</p>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" className="flex-1" asChild>
+                  <Link href="/" target="_blank">
+                    Ver web
+                  </Link>
+                </Button>
+                <Button onClick={handleSignOut} variant="ghost" size="sm" className="flex-1 text-muted-foreground">
+                  <LogOut className="mr-2 h-4 w-4" />
+                  Salir
+                </Button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      {/* Sidebar (escritorio) */}
       <aside
-        className={`${sidebarOpen ? "w-72" : "w-20"} transition-all duration-300 border-r border-border bg-card flex flex-col shadow-sm`}
+        className={`${sidebarOpen ? "w-72" : "w-20"} hidden md:flex transition-all duration-300 border-r border-border bg-card flex-col shadow-sm`}
       >
         {/* Header del sidebar */}
         <div className="p-6 border-b border-border">
@@ -216,50 +333,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
 
         {/* Navegación con categorías */}
-        <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1">
-          {Object.entries(navCategories).map(([categoryKey, category]) => {
-            const isExpanded = expandedCategories.includes(categoryKey)
-            return (
-              <div key={categoryKey} className="mb-2">
-                {sidebarOpen && (
-                  <button
-                    onClick={() => toggleCategory(categoryKey)}
-                    className="w-full flex items-center justify-between px-3 py-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors"
-                  >
-                    <span>{category.title}</span>
-                    <ChevronDown className={`h-3 w-3 transition-transform ${isExpanded ? "rotate-180" : ""}`} />
-                  </button>
-                )}
-                {(isExpanded || !sidebarOpen) && (
-                  <div className="space-y-0.5 mt-1">
-                    {category.items.map((item) => {
-                      const isActive =
-                        pathname === item.href || (item.href !== "/admin" && pathname.startsWith(`${item.href}/`))
-                      return (
-                        <Link key={item.href} href={item.href}>
-                          <div
-                            className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-all group ${
-                              isActive
-                                ? "bg-primary text-primary-foreground shadow-sm"
-                                : "text-muted-foreground hover:bg-accent hover:text-foreground"
-                            }`}
-                          >
-                            <span
-                              className={`${isActive ? "text-primary-foreground" : "text-muted-foreground group-hover:text-foreground"}`}
-                            >
-                              {item.icon}
-                            </span>
-                            {sidebarOpen && <span className="text-sm font-medium">{item.label}</span>}
-                          </div>
-                        </Link>
-                      )
-                    })}
-                  </div>
-                )}
-              </div>
-            )
-          })}
-        </nav>
+        {renderNav(sidebarOpen)}
 
         {/* User section */}
         <div className="border-t border-border p-4 bg-muted/30">
@@ -282,8 +356,24 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </aside>
 
       {/* Main content */}
-      <main className="flex-1 overflow-hidden flex flex-col">
-        <header className="bg-card border-b border-border px-8 py-5 flex items-center justify-between shadow-sm">
+      <main className="flex-1 min-w-0 overflow-hidden flex flex-col">
+        {/* Barra superior movil */}
+        <header className="flex items-center gap-3 border-b border-border bg-card px-3 py-2 shadow-sm md:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen(true)}
+            aria-label="Abrir menú"
+            aria-expanded={mobileMenuOpen}
+            className="-ml-1 rounded-lg p-2 text-foreground transition-colors hover:bg-accent"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <div className="min-w-0 flex-1 leading-tight">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">Semzo Privé · Admin</p>
+            <p className="truncate text-sm font-semibold text-foreground">{currentLabel}</p>
+          </div>
+        </header>
+        <header className="bg-card border-b border-border px-8 py-5 hidden md:flex items-center justify-between shadow-sm">
           <div className="flex items-center gap-4">
             <div>
               <h2 className="text-2xl font-bold text-foreground">Panel de Administración</h2>
@@ -298,7 +388,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             </Button>
           </div>
         </header>
-        <div className="flex-1 overflow-y-auto p-8 bg-background">{children}</div>
+        <div className="flex-1 overflow-y-auto max-md:overflow-x-hidden p-4 md:p-8 bg-background">{children}</div>
       </main>
     </div>
   )
