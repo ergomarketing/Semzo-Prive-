@@ -77,7 +77,8 @@ export default function ContactWidget() {
   }, [open])
 
   // Landings de anuncios: sin distracciones (mismo criterio que navbar y footer).
-  if (pathname?.startsWith("/lp/")) return null
+  // El panel /admin tampoco lo necesita (tapa contenido en movil).
+  if (pathname?.startsWith("/lp/") || pathname?.startsWith("/admin")) return null
 
   return (
     // z-40: por debajo del banner de cookies (z-50) para no tapar sus botones.
