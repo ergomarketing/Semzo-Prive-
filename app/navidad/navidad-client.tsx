@@ -35,12 +35,23 @@ const catalogBags = [
   },
 ]
 
-const sparkles: CSSProperties[] = [
-  { top: "-4%", left: "-12%", width: 16, height: 16, animationDelay: "0s" },
-  { top: "16%", right: "-13%", width: 11, height: 11, animationDelay: "1.8s" },
-  { top: "48%", left: "-11%", width: 9, height: 9, animationDelay: "3.1s" },
-  { bottom: "18%", right: "-12%", width: 14, height: 14, animationDelay: "0.9s" },
-  { bottom: "-5%", left: "6%", width: 10, height: 10, animationDelay: "2.4s" },
+// Posiciones relativas a toda la seccion del hero. Los de la franja central van en px desde
+// arriba o abajo para caer en el margen libre del texto a cualquier tamano de ventana, y solo
+// se muestran en escritorio: en movil quedarian detras del parrafo.
+const sparkles: { style: CSSProperties; desktopOnly?: boolean }[] = [
+  { style: { top: "14%", left: "3%", width: 14, height: 14, animationDelay: "0s" } },
+  { style: { top: 80, left: "30%", width: 10, height: 10, animationDelay: "2.7s" }, desktopOnly: true },
+  { style: { top: "38%", left: "1.5%", width: 9, height: 9, animationDelay: "3.1s" } },
+  { style: { top: "68%", left: "1.5%", width: 8, height: 8, animationDelay: "5.1s" } },
+  { style: { top: 86, left: "55%", width: 8, height: 8, animationDelay: "4.2s" }, desktopOnly: true },
+  { style: { bottom: 20, left: "56%", width: 11, height: 11, animationDelay: "1.3s" }, desktopOnly: true },
+  { style: { bottom: "2%", left: "9%", width: 12, height: 12, animationDelay: "2s" } },
+  { style: { bottom: 14, left: "40%", width: 9, height: 9, animationDelay: "3.6s" }, desktopOnly: true },
+  { style: { top: "19%", right: "2%", width: 12, height: 12, animationDelay: "1.8s" }, desktopOnly: true },
+  { style: { top: "56%", right: "1.2%", width: 9, height: 9, animationDelay: "0.6s" } },
+  { style: { top: "73%", right: "8%", width: 10, height: 10, animationDelay: "4.8s" }, desktopOnly: true },
+  { style: { top: "84%", right: "1.5%", width: 8, height: 8, animationDelay: "2.4s" } },
+  { style: { bottom: "2.5%", right: "3.5%", width: 14, height: 14, animationDelay: "0.9s" } },
 ]
 
 const nights = [
@@ -106,38 +117,40 @@ function Reveal({ children, className = "", delay = 0 }: { children: ReactNode; 
 
 function NavidadHero() {
   return (
-    <section className="relative overflow-hidden bg-indigo-dark px-6 pb-12 pt-28 text-white md:px-10 md:pb-10 md:pt-24 lg:px-16">
-      <div className="mx-auto flex max-w-[96rem] flex-col items-center gap-10 md:flex-row md:justify-center md:gap-12 lg:gap-16">
-        <div className="flex w-full justify-center md:order-2 md:w-auto md:shrink-0">
-          <div
-            className="nv-rise relative aspect-[4/5] w-[78%] max-w-xs md:aspect-[9/16] md:h-[min(80vh,62vw)] md:w-auto md:max-w-none"
-            style={step(2)}
+    <section className="relative overflow-hidden bg-indigo-dark pt-16 text-white">
+      <div aria-hidden="true" className="nv-glow pointer-events-none absolute inset-0">
+        {sparkles.map(({ style, desktopOnly }, i) => (
+          <svg
+            key={i}
+            viewBox="0 0 24 24"
+            className={`nv-twinkle absolute fill-gold-prive ${desktopOnly ? "hidden md:block" : ""}`}
+            style={style}
           >
-            <span
-              aria-hidden="true"
-              className="pointer-events-none absolute -inset-[30%] bg-[radial-gradient(closest-side,rgba(201,169,110,0.25)_55%,transparent)]"
-            />
-            {sparkles.map((style, i) => (
-              <svg key={i} viewBox="0 0 24 24" aria-hidden="true" className="nv-twinkle absolute fill-gold-prive" style={style}>
-                <path d="M12 0c.5 7.2 4.3 11 12 12-7.7 1-11.5 4.8-12 12-.5-7.2-4.3-11-12-12 7.7-1 11.5-4.8 12-12z" />
-              </svg>
-            ))}
-            <video
-              className="relative h-full w-full object-cover object-top shadow-2xl"
-              autoPlay
-              muted
-              loop
-              playsInline
-              poster={VIDEO_POSTER}
-              aria-hidden="true"
-            >
-              <source src={VIDEO_WEBM} type="video/webm" />
-              <source src={VIDEO_MP4} type="video/mp4" />
-            </video>
-          </div>
+            <path d="M12 0c.5 7.2 4.3 11 12 12-7.7 1-11.5 4.8-12 12-.5-7.2-4.3-11-12-12 7.7-1 11.5-4.8 12-12z" />
+          </svg>
+        ))}
+      </div>
+
+      <div className="relative mx-auto flex max-w-[96rem] flex-col md:flex-row md:items-stretch md:justify-center md:gap-12 md:px-10 lg:gap-16 lg:px-16">
+        <div
+          className="nv-rise relative aspect-square max-h-[60svh] w-full md:order-2 md:aspect-auto md:max-h-none md:min-h-[min(80vh,62vw)] md:w-[min(45vh,34.875vw)] md:shrink-0 md:shadow-2xl"
+          style={step(2)}
+        >
+          <video
+            className="absolute inset-0 h-full w-full object-cover object-top"
+            autoPlay
+            muted
+            loop
+            playsInline
+            poster={VIDEO_POSTER}
+            aria-hidden="true"
+          >
+            <source src={VIDEO_WEBM} type="video/webm" />
+            <source src={VIDEO_MP4} type="video/mp4" />
+          </video>
         </div>
 
-        <div className="relative z-10 flex w-full flex-col md:order-1 md:w-auto md:min-w-0">
+        <div className="relative flex w-full flex-col px-6 pb-12 pt-8 md:order-1 md:w-auto md:min-w-0 md:justify-center md:px-0 md:py-12">
           <h1
             className="nv-rise font-serif text-[clamp(2.75rem,14.5vw,3.5rem)] font-light leading-[0.95] tracking-tight md:whitespace-nowrap md:text-[clamp(3.75rem,9vw,8.5rem)]"
             style={step(1)}

@@ -33,6 +33,13 @@
   animation: nv-twinkle 5.5s ease-in-out infinite;
 }
 
+/* Halo dorado a todo el ancho del hero: mas presente junto al video, mas tenue tras el texto. */
+.nv-glow {
+  background:
+    radial-gradient(ellipse 65% 90% at 70% 50%, rgba(201, 169, 110, 0.22), transparent 70%),
+    radial-gradient(ellipse 60% 80% at 15% 55%, rgba(201, 169, 110, 0.13), transparent 70%);
+}
+
 @keyframes nv-marquee {
   to {
     transform: translateX(-50%);
