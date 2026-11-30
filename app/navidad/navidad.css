@@ -16,15 +16,21 @@
   animation-delay: calc(var(--nv-i, 0) * 120ms);
 }
 
-@keyframes nv-spin {
-  to {
-    transform: rotate(360deg);
+@keyframes nv-twinkle {
+  0%,
+  100% {
+    opacity: 0.12;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1);
   }
 }
 
-.nv-spin {
-  transform-origin: center;
-  animation: nv-spin 24s linear infinite;
+.nv-twinkle {
+  opacity: 0.6;
+  animation: nv-twinkle 5.5s ease-in-out infinite;
 }
 
 @keyframes nv-marquee {
@@ -68,7 +74,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nv-rise,
-  .nv-spin,
+  .nv-twinkle,
   .nv-marquee {
     animation: none;
   }

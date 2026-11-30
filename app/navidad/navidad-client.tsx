@@ -10,31 +10,37 @@ import HowItWorks from "../components/how-it-works"
 import "./navidad.css"
 
 const CODIGO_DESCUENTO = "PRIVE50"
-const VIDEO_MP4 = "https://h0ayghjex33jktep.public.blob.vercel-storage.com/publicidad/navidad_hero_web.mp4"
-const VIDEO_WEBM = "/videos/navidad_hero_web.webm"
+const VIDEO_MP4 = "/videos/navidad_hero_limpio.mp4"
+const VIDEO_WEBM = "/videos/navidad_hero_limpio.webm"
+const VIDEO_POSTER = "/images/navidad_hero_limpio_poster.jpg"
 
 const EYEBROW = "text-[10px] font-medium uppercase tracking-[0.25em] md:text-xs md:tracking-[0.35em]"
 
-const brands = [
-  "Chanel",
-  "Christian Dior",
-  "Louis Vuitton",
-  "Fendi",
-  "Prada",
-  "Loewe",
-  "Hermès",
-  "Gucci",
-  "Celine",
-  "Bottega Veneta",
-  "Saint Laurent",
-  "Goyard",
-  "Burberry",
-]
+const brands = ["Chanel", "Dior", "Louis Vuitton", "Fendi", "Prada", "Saint Laurent", "Gucci", "Loewe", "Celine"]
 
-const heroBags = [
+const catalogBags = [
   { brand: "Chanel", model: "Classic Flap", image: "/images/chanel-classic-flap-front.jpeg" },
   { brand: "Dior", model: "Lady Dior", image: "/images/lady-dior-front.jpeg" },
-  { brand: "Dior", model: "Saddle", image: "/images/dior-saddle-front.jpeg" },
+  {
+    brand: "Fendi",
+    model: "Baguette",
+    image:
+      "https://h0ayghjex33jktep.public.blob.vercel-storage.com/bags/1774549294262-alquila-Fendi-Baguette-con-una-membresia-en-marbella--s31woCl2aKmauUTb0Vq9bXXaL3vAff.jpg",
+  },
+  {
+    brand: "Saint Laurent",
+    model: "Envelope",
+    image:
+      "https://h0ayghjex33jktep.public.blob.vercel-storage.com/bags/1776865121814-ysl-envelope-en-alquiler-para-bodas-YXxqEikTAp2TBWmsMepBTGYvW84b2I.png",
+  },
+]
+
+const sparkles: CSSProperties[] = [
+  { top: "-4%", left: "-12%", width: 16, height: 16, animationDelay: "0s" },
+  { top: "16%", right: "-13%", width: 11, height: 11, animationDelay: "1.8s" },
+  { top: "48%", left: "-11%", width: 9, height: 9, animationDelay: "3.1s" },
+  { bottom: "18%", right: "-12%", width: 14, height: 14, animationDelay: "0.9s" },
+  { bottom: "-5%", left: "6%", width: 10, height: 10, animationDelay: "2.4s" },
 ]
 
 const nights = [
@@ -98,106 +104,55 @@ function Reveal({ children, className = "", delay = 0 }: { children: ReactNode; 
   )
 }
 
-function Seal() {
-  return (
-    <a
-      href="#para-ti"
-      onClick={() => trackEvent("navidad_hero_click", { target: "sello_descuento" })}
-      aria-label={`Primer mes al 50 % con el código ${CODIGO_DESCUENTO}`}
-      className="relative flex h-full w-full items-center justify-center rounded-full bg-rose-pastel text-indigo-dark shadow-2xl transition-transform duration-300 hover:scale-105"
-    >
-      <svg viewBox="0 0 120 120" className="nv-spin absolute inset-0 h-full w-full" aria-hidden="true">
-        <defs>
-          <path id="nv-seal-path" d="M60,60 m-45,0 a45,45 0 1,1 90,0 a45,45 0 1,1 -90,0" />
-        </defs>
-        <text fill="currentColor" fontSize="9" fontWeight="600" letterSpacing="2">
-          <textPath href="#nv-seal-path" textLength="276">
-            {`PRIMER MES · CÓDIGO ${CODIGO_DESCUENTO} · `}
-          </textPath>
-        </text>
-      </svg>
-      <span className="font-serif text-2xl leading-none md:text-4xl">
-        −50<span className="text-sm md:text-xl">%</span>
-      </span>
-    </a>
-  )
-}
-
 function NavidadHero() {
   return (
-    <section className="relative overflow-hidden bg-indigo-dark pt-20 text-white">
-      <div className="relative mx-auto flex min-h-[calc(100svh-5rem)] max-w-7xl flex-col md:min-h-0 md:flex-row md:items-center md:gap-8 md:px-10 lg:px-16">
-        <div className="absolute inset-0 md:relative md:inset-auto md:order-2 md:shrink-0 md:py-12 md:pr-4">
-          <div className="nv-rise relative h-full md:aspect-[9/16] md:h-[min(72svh,680px,58vw)]" style={step(2)}>
+    <section className="relative overflow-hidden bg-indigo-dark px-6 pb-12 pt-28 text-white md:px-10 md:pb-10 md:pt-24 lg:px-16">
+      <div className="mx-auto flex max-w-[96rem] flex-col items-center gap-10 md:flex-row md:justify-center md:gap-12 lg:gap-16">
+        <div className="flex w-full justify-center md:order-2 md:w-auto md:shrink-0">
+          <div
+            className="nv-rise relative aspect-[4/5] w-[78%] max-w-xs md:aspect-[9/16] md:h-[min(80vh,62vw)] md:w-auto md:max-w-none"
+            style={step(2)}
+          >
             <span
               aria-hidden="true"
-              className="absolute inset-0 hidden translate-x-4 translate-y-4 border border-gold-prive/70 md:block"
+              className="pointer-events-none absolute -inset-[30%] bg-[radial-gradient(closest-side,rgba(201,169,110,0.25)_55%,transparent)]"
             />
+            {sparkles.map((style, i) => (
+              <svg key={i} viewBox="0 0 24 24" aria-hidden="true" className="nv-twinkle absolute fill-gold-prive" style={style}>
+                <path d="M12 0c.5 7.2 4.3 11 12 12-7.7 1-11.5 4.8-12 12-.5-7.2-4.3-11-12-12 7.7-1 11.5-4.8 12-12z" />
+              </svg>
+            ))}
             <video
-              className="relative h-full w-full object-cover object-top"
+              className="relative h-full w-full object-cover object-top shadow-2xl"
               autoPlay
               muted
               loop
               playsInline
-              poster="/images/navidad_hero_poster.jpg"
+              poster={VIDEO_POSTER}
               aria-hidden="true"
             >
               <source src={VIDEO_WEBM} type="video/webm" />
               <source src={VIDEO_MP4} type="video/mp4" />
             </video>
-            <div
-              aria-hidden="true"
-              className="absolute inset-0 bg-[linear-gradient(to_top,#1a1a4b_0%,rgba(26,26,75,0.88)_36%,rgba(26,26,75,0.3)_60%,transparent_78%)] md:bg-[linear-gradient(to_right,rgba(26,26,75,0.55),transparent_45%)]"
-            />
-
-            <div
-              className="nv-rise absolute right-3 top-3 h-[4.5rem] w-[4.5rem] md:-bottom-8 md:-right-4 md:top-auto md:h-28 md:w-28 lg:h-32 lg:w-32"
-              style={step(5)}
-            >
-              <Seal />
-            </div>
           </div>
         </div>
 
-        <div className="relative z-10 flex flex-1 flex-col justify-end px-6 pb-8 pt-64 md:order-1 md:min-w-0 md:justify-center md:px-0 md:py-16">
-          <span aria-hidden="true" className="nv-rise mb-6 block h-px w-10 bg-gold-prive md:w-16" style={step(0)} />
-
+        <div className="relative z-10 flex w-full flex-col md:order-1 md:w-auto md:min-w-0">
           <h1
-            className="nv-rise nv-headline-shadow font-serif text-[clamp(2rem,9.5vw,3rem)] font-light leading-none tracking-tight md:text-[clamp(2.75rem,5.8vw,5rem)]"
+            className="nv-rise font-serif text-[clamp(2.75rem,14.5vw,3.5rem)] font-light leading-[0.95] tracking-tight md:whitespace-nowrap md:text-[clamp(3.75rem,9vw,8.5rem)]"
             style={step(1)}
           >
-            Alquiler de bolsos
-            <span className="block italic text-rose-pastel">de lujo.</span>
+            Diciembre,
+            <span className="block italic text-rose-pastel">sin elegir.</span>
           </h1>
 
-          <p
-            className="nv-rise mt-6 max-w-md text-pretty font-serif text-lg leading-relaxed text-white/90 md:max-w-sm md:text-xl lg:max-w-md"
-            style={step(3)}
-          >
-            Un bolso para cada noche de diciembre. O el regalo que no se queda en el armario.
+          <p className="nv-rise mt-6 max-w-md text-pretty font-serif text-lg leading-relaxed text-white/90 md:text-xl" style={step(3)}>
+            Un bolso de diseñador para cada noche de diciembre. O el regalo que no se queda en el armario.
           </p>
 
-          <p
-            className="nv-rise mt-3 max-w-md text-pretty text-sm leading-relaxed text-white/70 md:max-w-sm md:text-base lg:max-w-md"
-            style={step(3)}
-          >
-            Chanel, Dior, Louis Vuitton y más con tu membresía, desde 59 €/mes. Lo usas, lo devuelves y eliges el
-            siguiente.
+          <p className="nv-rise mt-3 max-w-md text-pretty text-sm leading-relaxed text-white/70 md:text-base" style={step(3)}>
+            Chanel, Dior, Louis Vuitton, Fendi y más, desde 59 €/mes.
           </p>
-
-          <div className="nv-rise mt-5 flex items-center gap-3 md:hidden" style={step(4)}>
-            <div className="flex">
-              {heroBags.map((bag) => (
-                <span
-                  key={bag.model}
-                  className="relative -ml-3 h-11 w-11 overflow-hidden rounded-full border-2 border-indigo-dark bg-white first:ml-0"
-                >
-                  <Image src={bag.image} alt={`${bag.brand} ${bag.model}`} fill sizes="44px" className="object-cover" />
-                </span>
-              ))}
-            </div>
-            <span className="text-[11px] uppercase tracking-[0.2em] text-white/80">Chanel · Dior y más</span>
-          </div>
 
           <div className="nv-rise mt-6 flex gap-3 md:mt-8" style={step(4)}>
             <a
@@ -217,8 +172,45 @@ function NavidadHero() {
               <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
             </a>
           </div>
+
+          <p className="nv-rise mt-4 max-w-md text-pretty text-xs leading-relaxed text-white/70 md:text-sm" style={step(5)}>
+            Pide antes del viernes 19 y lo recibes antes de Nochebuena.
+          </p>
         </div>
       </div>
+    </section>
+  )
+}
+
+function CatalogRow() {
+  return (
+    <section aria-labelledby="nv-catalogo" className="bg-white px-6 py-10 md:px-10 md:py-16 lg:px-16">
+      <h2 id="nv-catalogo" className="sr-only">
+        Bolsos del catálogo
+      </h2>
+      <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-3 md:grid-cols-4 md:gap-6">
+        {catalogBags.map((bag, i) => (
+          <li key={bag.model}>
+            <Reveal delay={i * 90}>
+              <figure className="group bg-rose-nude text-indigo-dark">
+                <div className="relative aspect-square overflow-hidden">
+                  <Image
+                    src={bag.image}
+                    alt={`${bag.brand} ${bag.model}`}
+                    fill
+                    sizes="(max-width: 768px) 45vw, 22vw"
+                    className="object-contain mix-blend-multiply transition-transform duration-700 group-hover:scale-105"
+                  />
+                </div>
+                <figcaption className="px-3 pb-5 pt-2 text-center md:pb-7">
+                  <span className={`block text-indigo-dark/60 ${EYEBROW}`}>{bag.brand}</span>
+                  <span className="mt-1 block font-serif text-lg italic md:text-2xl">{bag.model}</span>
+                </figcaption>
+              </figure>
+            </Reveal>
+          </li>
+        ))}
+      </ul>
     </section>
   )
 }
@@ -342,7 +334,10 @@ function Cupon() {
 
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 py-9 text-center sm:items-start sm:px-12 sm:text-left md:py-12">
             <p className={`text-gold-prive ${EYEBROW}`}>Código de Navidad</p>
-            <p className="font-serif text-4xl tracking-[0.2em] md:text-5xl">{CODIGO_DESCUENTO}</p>
+            <p className="font-serif text-xl leading-snug text-white/90 md:text-2xl">
+              Primer mes al 50 % con
+              <span className="mt-2 block text-4xl tracking-[0.2em] text-white md:text-5xl">{CODIGO_DESCUENTO}</span>
+            </p>
             <button
               type="button"
               onClick={handleCopy}
@@ -494,6 +489,7 @@ export default function NavidadClient() {
       <LpHeader />
       <NavidadHero />
       <BrandMarquee />
+      <CatalogRow />
       <Agenda />
 
       <Cupon />
