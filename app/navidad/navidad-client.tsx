@@ -18,22 +18,51 @@ const EYEBROW = "text-[10px] font-medium uppercase tracking-[0.25em] md:text-xs 
 
 const brands = ["Chanel", "Dior", "Louis Vuitton", "Fendi", "Prada", "Saint Laurent", "Gucci", "Loewe", "Celine"]
 
+const BAG_IMAGES = "https://h0ayghjex33jktep.public.blob.vercel-storage.com/bags"
+
+// Las fotos de estudio con fondo gris claro se aclaran hasta blanco para que el fondo
+// desaparezca con mix-blend-multiply y no se vea el recuadro de la foto dentro de la tarjeta.
+const GREY_BACKDROP = "brightness-[1.09]"
+
+// Los cuatro bolsos se muestran a la misma escala real. `widthCm` es el ancho que indica la
+// ficha del catalogo y `bodyShare` la fraccion del ancho de la foto que ocupa el cuerpo del bolso.
 const catalogBags = [
-  { brand: "Chanel", model: "Classic Flap", image: "/images/chanel-classic-flap-front.jpeg" },
-  { brand: "Dior", model: "Lady Dior", image: "/images/lady-dior-front.jpeg" },
   {
-    brand: "Fendi",
-    model: "Baguette",
-    image:
-      "https://h0ayghjex33jktep.public.blob.vercel-storage.com/bags/1774549294262-alquila-Fendi-Baguette-con-una-membresia-en-marbella--s31woCl2aKmauUTb0Vq9bXXaL3vAff.jpg",
+    brand: "Chanel",
+    model: "Chevron Sequin O-Case",
+    image: `${BAG_IMAGES}/1794953402084-IMG-1056-cat-OLoY5aLztL0ig1mcC8VAHnHmpuyIkJ.webp`,
+    widthCm: 24,
+    bodyShare: 0.76,
+    imageClass: GREY_BACKDROP,
   },
   {
     brand: "Saint Laurent",
     model: "Envelope",
-    image:
-      "https://h0ayghjex33jktep.public.blob.vercel-storage.com/bags/1776865121814-ysl-envelope-en-alquiler-para-bodas-YXxqEikTAp2TBWmsMepBTGYvW84b2I.png",
+    image: `${BAG_IMAGES}/1776865121814-ysl-envelope-en-alquiler-para-bodas-YXxqEikTAp2TBWmsMepBTGYvW84b2I.png`,
+    widthCm: 19,
+    bodyShare: 0.8,
+    // La foto corta la cadena en el borde derecho: se difumina para que no se note el corte.
+    imageClass: "[mask-image:linear-gradient(to_right,black_93%,transparent)]",
+  },
+  {
+    brand: "Fendi",
+    model: "Baguette",
+    image: `${BAG_IMAGES}/1774549294262-alquila-Fendi-Baguette-con-una-membresia-en-marbella--s31woCl2aKmauUTb0Vq9bXXaL3vAff.jpg`,
+    widthCm: 27,
+    bodyShare: 0.62,
+    imageClass: "",
+  },
+  {
+    brand: "Karl Lagerfeld",
+    model: "K/Studio",
+    image: `${BAG_IMAGES}/1796065860715-IMG-1312-cat-HLo74HVeb7En24LVDFWBzriRusZNbJ.webp`,
+    widthCm: 35,
+    bodyShare: 0.85,
+    imageClass: GREY_BACKDROP,
   },
 ]
+
+const widestFrameCm = Math.max(...catalogBags.map((bag) => bag.widthCm / bag.bodyShare))
 
 // Posiciones relativas a toda la seccion del hero. Los de la franja central van en px desde
 // arriba o abajo para caer en el margen libre del texto a cualquier tamano de ventana, y solo
@@ -203,18 +232,24 @@ function CatalogRow() {
       </h2>
       <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-3 md:grid-cols-4 md:gap-6">
         {catalogBags.map((bag, i) => (
-          <li key={bag.model}>
-            <Reveal delay={i * 90}>
-              <figure className="group bg-rose-nude text-indigo-dark">
-                <div className="relative aspect-square overflow-hidden">
-                  <Image
-                    src={bag.image}
-                    alt={`${bag.brand} ${bag.model}`}
-                    fill
-                    sizes="(max-width: 768px) 45vw, 22vw"
-                    className="object-contain mix-blend-multiply transition-transform duration-700 group-hover:scale-105"
-                  />
-                </div>
+            <li key={bag.model}>
+              <Reveal delay={i * 90} className="h-full">
+                <figure className="group h-full bg-rose-nude text-indigo-dark">
+                  <div className="relative aspect-square overflow-hidden">
+                    {/* El multiply va en el contenedor escalado: un transform aisla la mezcla de sus hijos. */}
+                    <div
+                      className="absolute inset-0 mix-blend-multiply"
+                      style={{ transform: `scale(${bag.widthCm / bag.bodyShare / widestFrameCm})` }}
+                    >
+                      <Image
+                        src={bag.image}
+                        alt={`${bag.brand} ${bag.model}`}
+                        fill
+                        sizes="(max-width: 768px) 45vw, 22vw"
+                        className={`object-contain transition-transform duration-700 group-hover:scale-105 ${bag.imageClass}`}
+                      />
+                    </div>
+                  </div>
                 <figcaption className="px-3 pb-5 pt-2 text-center md:pb-7">
                   <span className={`block text-indigo-dark/60 ${EYEBROW}`}>{bag.brand}</span>
                   <span className="mt-1 block font-serif text-lg italic md:text-2xl">{bag.model}</span>
