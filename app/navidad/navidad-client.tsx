@@ -123,23 +123,6 @@ function Seal() {
   )
 }
 
-function BagPolaroid({ bag, rotate, delay }: { bag: (typeof heroBags)[number]; rotate: number; delay: number }) {
-  return (
-    <figure
-      className="nv-float bg-white p-2 pb-3 text-indigo-dark shadow-2xl"
-      style={{ "--nv-rot": `${rotate}deg`, "--nv-delay": `${delay}s` } as CSSProperties}
-    >
-      <div className="relative aspect-square overflow-hidden">
-        <Image src={bag.image} alt={`${bag.brand} ${bag.model}`} fill sizes="180px" className="object-cover" />
-      </div>
-      <figcaption className="px-1 pt-2">
-        <span className="block text-[9px] font-medium uppercase tracking-[0.3em] text-indigo-dark/60">{bag.brand}</span>
-        <span className="block font-serif text-base italic leading-tight lg:text-lg">{bag.model}</span>
-      </figcaption>
-    </figure>
-  )
-}
-
 function NavidadHero() {
   return (
     <section className="relative overflow-hidden bg-indigo-dark pt-20 text-white">
@@ -167,15 +150,9 @@ function NavidadHero() {
               className="absolute inset-0 bg-[linear-gradient(to_top,#1a1a4b_0%,rgba(26,26,75,0.88)_36%,rgba(26,26,75,0.3)_60%,transparent_78%)] md:bg-[linear-gradient(to_right,rgba(26,26,75,0.55),transparent_45%)]"
             />
 
-            <div className="nv-rise absolute -left-12 bottom-12 hidden w-28 md:block lg:-left-28 lg:bottom-16 lg:w-44" style={step(5)}>
-              <BagPolaroid bag={heroBags[0]} rotate={-6} delay={0} />
-            </div>
-            <div className="nv-rise absolute -right-6 top-16 hidden w-24 md:block lg:-right-12 lg:top-20 lg:w-36" style={step(6)}>
-              <BagPolaroid bag={heroBags[1]} rotate={5} delay={1.5} />
-            </div>
             <div
               className="nv-rise absolute right-3 top-3 h-[4.5rem] w-[4.5rem] md:-bottom-8 md:-right-4 md:top-auto md:h-28 md:w-28 lg:h-32 lg:w-32"
-              style={step(7)}
+              style={step(5)}
             >
               <Seal />
             </div>
@@ -183,17 +160,14 @@ function NavidadHero() {
         </div>
 
         <div className="relative z-10 flex flex-1 flex-col justify-end px-6 pb-8 pt-64 md:order-1 md:min-w-0 md:justify-center md:px-0 md:py-16">
-          <p className={`nv-rise mb-5 flex items-center gap-3 text-white/85 ${EYEBROW}`} style={step(0)}>
-            <span aria-hidden="true" className="h-px w-6 shrink-0 bg-gold-prive md:w-10" />
-            Alquiler de bolsos de lujo · Navidad
-          </p>
+          <span aria-hidden="true" className="nv-rise mb-6 block h-px w-10 bg-gold-prive md:w-16" style={step(0)} />
 
           <h1
-            className="nv-rise nv-headline-shadow font-serif text-[clamp(2.75rem,14.5vw,3.5rem)] font-light leading-[0.92] tracking-tight md:whitespace-nowrap md:text-[clamp(4.5rem,9.6vw,8.75rem)]"
+            className="nv-rise nv-headline-shadow font-serif text-[clamp(2rem,9.5vw,3rem)] font-light leading-none tracking-tight md:text-[clamp(2.75rem,5.8vw,5rem)]"
             style={step(1)}
           >
-            Diciembre,
-            <span className="block italic text-rose-pastel md:pl-[1.5em]">sin elegir.</span>
+            Alquiler de bolsos
+            <span className="block italic text-rose-pastel">de lujo.</span>
           </h1>
 
           <p
@@ -390,10 +364,10 @@ function ParaRegalar() {
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-14 px-6 py-20 md:flex-row md:gap-16 md:px-10 md:py-28 lg:gap-24">
         <Reveal className="relative w-full max-w-[17rem] shrink-0 md:w-[36%] md:max-w-none">
           <span aria-hidden="true" className="absolute inset-0 translate-x-4 translate-y-4 rotate-3 border border-gold-prive/70" />
-          <div className="relative aspect-[818/1024] -rotate-3 overflow-hidden shadow-2xl">
+          <div className="relative aspect-[1092/1282] -rotate-3 overflow-hidden shadow-2xl">
             <Image
-              src="/images/gift-card-semzo.jpg"
-              alt="Gift Card de Semzo Privé con el monograma dorado y lazo rosa"
+              src="https://h0ayghjex33jktep.public.blob.vercel-storage.com/blog-images/giftcard%20sp.png"
+              alt="Gift Card de Semzo Privé en su estuche azul marino sobre satén dorado"
               fill
               sizes="(max-width: 768px) 70vw, 36vw"
               className="object-cover"
@@ -441,13 +415,13 @@ function ParaRegalar() {
 
 function FechasEntrega() {
   return (
-    <section className="bg-rose-pastel text-indigo-dark">
-      <div className="mx-auto max-w-6xl px-6 py-14 md:px-10 md:py-20">
-        <p className={`mb-10 text-center text-indigo-dark/70 md:mb-14 ${EYEBROW}`}>Fechas de entrega</p>
+    <section className="bg-rose-nude text-indigo-dark">
+      <div className="mx-auto max-w-6xl px-6 py-10 md:px-10 md:py-12">
+        <p className={`mb-7 text-center text-indigo-dark/70 md:mb-8 ${EYEBROW}`}>Fechas de entrega</p>
 
-        <div className="grid gap-10 md:grid-cols-2 md:gap-0 md:divide-x md:divide-indigo-dark/20">
+        <div className="grid gap-8 md:grid-cols-2 md:gap-0 md:divide-x md:divide-indigo-dark/15">
           <Reveal className="flex items-center gap-6 md:pr-10 lg:gap-8">
-            <p className="font-serif text-8xl leading-[0.8] lg:text-9xl">19</p>
+            <p className="font-serif text-6xl leading-[0.8] lg:text-7xl">19</p>
             <div>
               <p className={`mb-2 text-indigo-dark/70 ${EYEBROW}`}>Tu bolso</p>
               <p className="text-pretty font-serif text-xl leading-snug lg:text-2xl">
@@ -457,7 +431,7 @@ function FechasEntrega() {
           </Reveal>
 
           <Reveal delay={120} className="flex items-center gap-6 md:pl-10 lg:gap-8">
-            <p className="font-serif text-8xl leading-[0.8] lg:text-9xl">24</p>
+            <p className="font-serif text-6xl leading-[0.8] lg:text-7xl">24</p>
             <div>
               <p className={`mb-2 text-indigo-dark/70 ${EYEBROW}`}>Gift Card digital</p>
               <p className="text-pretty font-serif text-xl leading-snug lg:text-2xl">

@@ -16,22 +16,6 @@
   animation-delay: calc(var(--nv-i, 0) * 120ms);
 }
 
-@keyframes nv-float {
-  0%,
-  100% {
-    transform: translateY(0) rotate(var(--nv-rot, 0deg));
-  }
-  50% {
-    transform: translateY(-10px) rotate(var(--nv-rot, 0deg));
-  }
-}
-
-.nv-float {
-  transform: rotate(var(--nv-rot, 0deg));
-  animation: nv-float 7s ease-in-out infinite;
-  animation-delay: var(--nv-delay, 0s);
-}
-
 @keyframes nv-spin {
   to {
     transform: rotate(360deg);
@@ -84,7 +68,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nv-rise,
-  .nv-float,
   .nv-spin,
   .nv-marquee {
     animation: none;
