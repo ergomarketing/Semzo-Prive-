@@ -13,7 +13,7 @@ const CODIGO_DESCUENTO = "PRIVE50"
 const VIDEO_MP4 = "https://h0ayghjex33jktep.public.blob.vercel-storage.com/publicidad/navidad_hero_web.mp4"
 const VIDEO_WEBM = "/videos/navidad_hero_web.webm"
 
-const EYEBROW = "text-[10px] font-medium uppercase tracking-[0.35em] md:text-xs"
+const EYEBROW = "text-[10px] font-medium uppercase tracking-[0.25em] md:text-xs md:tracking-[0.35em]"
 
 const brands = [
   "Chanel",
@@ -143,9 +143,9 @@ function BagPolaroid({ bag, rotate, delay }: { bag: (typeof heroBags)[number]; r
 function NavidadHero() {
   return (
     <section className="relative overflow-hidden bg-indigo-dark pt-20 text-white">
-      <div className="relative mx-auto flex min-h-[calc(100svh-5rem)] max-w-7xl flex-col md:flex-row md:items-center md:gap-8 md:px-10 lg:px-16">
+      <div className="relative mx-auto flex min-h-[calc(100svh-5rem)] max-w-7xl flex-col md:min-h-0 md:flex-row md:items-center md:gap-8 md:px-10 lg:px-16">
         <div className="absolute inset-0 md:relative md:inset-auto md:order-2 md:shrink-0 md:py-12 md:pr-4">
-          <div className="nv-rise relative h-full md:aspect-[9/16] md:h-[min(72svh,680px)]" style={step(2)}>
+          <div className="nv-rise relative h-full md:aspect-[9/16] md:h-[min(72svh,680px,58vw)]" style={step(2)}>
             <span
               aria-hidden="true"
               className="absolute inset-0 hidden translate-x-4 translate-y-4 border border-gold-prive/70 md:block"
@@ -164,17 +164,17 @@ function NavidadHero() {
             </video>
             <div
               aria-hidden="true"
-              className="absolute inset-0 bg-gradient-to-t from-indigo-dark via-indigo-dark/55 to-transparent md:bg-gradient-to-r md:from-indigo-dark/60 md:via-transparent md:to-transparent"
+              className="absolute inset-0 bg-[linear-gradient(to_top,#1a1a4b_0%,rgba(26,26,75,0.88)_36%,rgba(26,26,75,0.3)_60%,transparent_78%)] md:bg-[linear-gradient(to_right,rgba(26,26,75,0.55),transparent_45%)]"
             />
 
             <div className="nv-rise absolute -left-12 bottom-12 hidden w-28 md:block lg:-left-28 lg:bottom-16 lg:w-44" style={step(5)}>
               <BagPolaroid bag={heroBags[0]} rotate={-6} delay={0} />
             </div>
-            <div className="nv-rise absolute -right-3 top-14 hidden w-24 md:block lg:-right-12 lg:top-20 lg:w-36" style={step(6)}>
+            <div className="nv-rise absolute -right-6 top-16 hidden w-24 md:block lg:-right-12 lg:top-20 lg:w-36" style={step(6)}>
               <BagPolaroid bag={heroBags[1]} rotate={5} delay={1.5} />
             </div>
             <div
-              className="nv-rise absolute right-4 top-4 h-20 w-20 md:-bottom-8 md:-right-4 md:top-auto md:h-28 md:w-28 lg:h-32 lg:w-32"
+              className="nv-rise absolute right-3 top-3 h-[4.5rem] w-[4.5rem] md:-bottom-8 md:-right-4 md:top-auto md:h-28 md:w-28 lg:h-32 lg:w-32"
               style={step(7)}
             >
               <Seal />
@@ -182,9 +182,9 @@ function NavidadHero() {
           </div>
         </div>
 
-        <div className="relative z-10 flex flex-1 flex-col justify-end px-6 pb-10 pt-72 md:order-1 md:min-w-0 md:justify-center md:px-0 md:py-16">
+        <div className="relative z-10 flex flex-1 flex-col justify-end px-6 pb-8 pt-64 md:order-1 md:min-w-0 md:justify-center md:px-0 md:py-16">
           <p className={`nv-rise mb-5 flex items-center gap-3 text-white/85 ${EYEBROW}`} style={step(0)}>
-            <span aria-hidden="true" className="h-px w-10 shrink-0 bg-gold-prive" />
+            <span aria-hidden="true" className="h-px w-6 shrink-0 bg-gold-prive md:w-10" />
             Alquiler de bolsos de lujo · Navidad
           </p>
 
@@ -222,14 +222,14 @@ function NavidadHero() {
                 </span>
               ))}
             </div>
-            <span className="text-[11px] uppercase tracking-[0.2em] text-white/80">Chanel · Dior · Fendi y más</span>
+            <span className="text-[11px] uppercase tracking-[0.2em] text-white/80">Chanel · Dior y más</span>
           </div>
 
-          <div className="nv-rise mt-8 flex flex-col gap-3 sm:flex-row" style={step(4)}>
+          <div className="nv-rise mt-6 flex gap-3 md:mt-8" style={step(4)}>
             <a
               href="#para-ti"
               onClick={() => trackEvent("navidad_hero_click", { target: "para_ti" })}
-              className="group inline-flex items-center justify-center gap-2 bg-rose-pastel px-9 py-4 text-xs font-medium uppercase tracking-[0.3em] text-indigo-dark transition hover:bg-white"
+              className="group inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap bg-rose-pastel px-3 py-4 text-xs font-medium uppercase tracking-[0.2em] text-indigo-dark transition hover:bg-white sm:flex-none sm:px-9 sm:tracking-[0.3em]"
             >
               Para ti
               <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
@@ -237,7 +237,7 @@ function NavidadHero() {
             <a
               href="#para-regalar"
               onClick={() => trackEvent("navidad_hero_click", { target: "para_regalar" })}
-              className="group inline-flex items-center justify-center gap-2 border border-white/80 px-9 py-4 text-xs font-medium uppercase tracking-[0.3em] text-white transition hover:bg-white hover:text-indigo-dark"
+              className="group inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap border border-white/80 px-3 py-4 text-xs font-medium uppercase tracking-[0.2em] text-white transition hover:bg-white hover:text-indigo-dark sm:flex-none sm:px-9 sm:tracking-[0.3em]"
             >
               Para regalar
               <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
@@ -257,7 +257,7 @@ function BrandMarquee() {
         {[...brands, ...brands].map((brand, i) => (
           <span key={`${brand}-${i}`} className="flex items-center whitespace-nowrap font-serif text-2xl italic text-indigo-dark md:text-4xl">
             {brand}
-            <span className="mx-6 text-sm not-italic text-indigo-dark/50 md:mx-10">✦</span>
+            <span className="mx-6 h-1.5 w-1.5 rotate-45 bg-indigo-dark/50 md:mx-10" />
           </span>
         ))}
       </div>
@@ -481,7 +481,7 @@ function CierreFinal() {
         sizes="100vw"
         className="object-cover"
       />
-      <div aria-hidden="true" className="absolute inset-0 bg-indigo-dark/75" />
+      <div aria-hidden="true" className="absolute inset-0 bg-indigo-dark/80" />
 
       <Reveal className="relative mx-auto flex max-w-3xl flex-col items-center px-6 py-20 text-center">
         <p className={`mb-6 text-white/80 ${EYEBROW}`}>Alquiler de bolsos de lujo por membresía</p>
