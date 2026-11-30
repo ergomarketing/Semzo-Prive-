@@ -72,6 +72,7 @@ const config: Config = {
         "indigo-dark": "#1a1a4b",
         "rose-pastel": "#f4c4cc",
         "rose-nude": "#fff0f3",
+        "gold-prive": "#c9a96e",
         // Tokens del Sidebar (shadcn/ui).
         // FIX contraste menu movil dashboard: sin este mapping las clases
         // bg-sidebar / text-sidebar-foreground no se generan y el sidebar

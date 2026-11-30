@@ -22,7 +22,7 @@ export default function Navbar() {
   const isAdminRoute = pathname?.startsWith("/admin")
   const isDashboardRoute = pathname?.startsWith("/dashboard")
   // Landings de Google Ads (/lp/*): sin menu global, solo el logo minimo que trae cada pagina.
-  const isLpLandingRoute = pathname?.startsWith("/lp/")
+  const isLpLandingRoute = pathname?.startsWith("/lp/") || pathname === "/navidad"
 
   useEffect(() => {
     const handleScroll = () => {
