@@ -200,7 +200,7 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
   > = {
     petite: {
       name: membershipNames.petite,
-      badge: t("badgeWeekly"),
+      badge: t("badgePetite"),
       badgeColor: "bg-rose-50 text-rose-500",
       description: t("petiteDesc"),
       basePrice: 19.99,
@@ -947,9 +947,10 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
                       {selectedMembership === "petite" && <Check className="w-3 h-3 text-white" />}
                     </div>
                     <span className="font-semibold text-slate-900">
-                      {(membershipOptions.petite.basePrice + membershipOptions.petite.bagPass).toFixed(2)}€
+                      {membershipOptions.petite.basePrice.toFixed(2)}€
                     </span>
-                    <span className="text-slate-500">{membershipOptions.petite.period}</span>
+                    {/* Petite se cobra al mes en Stripe (19,99 €/mes); el pase de 7 dias va aparte. */}
+                    <span className="text-slate-500">{t("perMonth")}</span>
                   </div>
                   <p className="text-xs text-[#1a2c4e] mt-1 ml-7">
                     {t("petiteBreakdown", { base: membershipOptions.petite.basePrice, tier: membershipNames[bag.membership], pass: membershipOptions.petite.bagPass })}
@@ -1036,7 +1037,7 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
               >
                 {t("reserveFor")}{" "}
                 {selectedMembership === "petite"
-                  ? `${(membershipOptions.petite.basePrice + membershipOptions.petite.bagPass).toFixed(2)}€${t("perWeek")}`
+                  ? `${membershipOptions.petite.basePrice.toFixed(2)}€${t("perMonth")} + ${membershipOptions.petite.bagPass}€`
                   : selectedMembership === "essentiel"
                     ? `${membershipOptions.essentiel.price}€${t("perMonth")}`
                     : `${membershipOptions["essentiel-quarterly"].price}€${t("perQuarter")}`}

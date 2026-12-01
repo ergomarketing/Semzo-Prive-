@@ -138,16 +138,37 @@ const sparkles: { style: CSSProperties; desktopOnly?: boolean }[] = [
 ]
 
 const nights = [
-  { day: "24", month: "Diciembre", occasion: "Nochebuena", brand: "Dior", model: "Lady Dior", image: "/images/lady-dior-front.jpeg" },
+  {
+    day: "24",
+    month: "Diciembre",
+    occasion: "Nochebuena",
+    brand: "Chanel",
+    model: "Mini Flap Matelassé",
+    image: `${BAG_IMAGES}/1776091343988-alquilar-un-chanel-en-marbella-qUDFup4KyGnOCfjcNR4FxSyDdG0CsR.jpeg`,
+    // La foto corta la cadena arriba: se difumina para que no se note el corte.
+    imageClass: "[mask-image:linear-gradient(to_bottom,transparent,black_12%)]",
+    tier: "Privé",
+  },
   {
     day: "31",
     month: "Diciembre",
     occasion: "Nochevieja",
     brand: "Chanel",
-    model: "Classic Flap",
-    image: "/images/chanel-classic-flap-front.jpeg",
+    model: "Unchained Flap",
+    image: `${BAG_IMAGES}/1794996714764-IMG-1020-cat-qZwoS2EJ11cg9WfYBVLummCK0UlwRJ.webp`,
+    imageClass: `mix-blend-multiply ${GREY_BACKDROP}`,
+    tier: "Privé",
   },
-  { day: "06", month: "Enero", occasion: "Reyes", brand: "Dior", model: "Saddle", image: "/images/dior-saddle-front.jpeg" },
+  {
+    day: "06",
+    month: "Enero",
+    occasion: "Reyes",
+    brand: "Dior",
+    model: "Saddle",
+    image: "/images/dior-saddle-front.jpeg",
+    imageClass: "",
+    tier: "Privé",
+  },
 ]
 
 const giftFacts = [
@@ -259,7 +280,7 @@ function NavidadHero() {
           </div>
 
           <p className="nv-rise mt-4 max-w-md text-pretty text-xs leading-relaxed text-white/70 md:text-sm" style={step(5)}>
-            Pide antes del viernes 19 y lo recibes antes de Nochebuena.
+            Pide antes del viernes 18 y lo recibes antes de Nochebuena.
           </p>
         </div>
       </div>
@@ -333,10 +354,23 @@ function Agenda() {
               Un bolso para <span className="italic">cada noche.</span>
             </h2>
           </div>
-          <p className="max-w-md text-pretty text-base leading-relaxed text-indigo-dark/70 md:pb-2">
-            Tú pones el plan y eliges el bolso. Te lo enviamos a casa, lo llevas esa noche y lo cambias por el siguiente
-            cuando quieras.
-          </p>
+          <div className="max-w-md md:pb-2">
+            <p className="text-pretty text-base leading-relaxed text-indigo-dark/70">
+              Tú pones el plan y eliges el bolso. Te lo enviamos a casa, lo llevas esa noche y lo cambias por el siguiente
+              cuando quieras.
+            </p>
+            <p className="mt-4 text-pretty font-serif text-lg leading-snug md:text-xl">
+              Un bolso para cada noche con Petite: 19,99 €/mes sin permanencia + un Pase de Bolso de 7 días desde 52 €.
+            </p>
+            <Link
+              href="/catalog"
+              onClick={() => trackEvent("navidad_agenda_click", { target: "catalog" })}
+              className="group mt-6 inline-flex items-center justify-center gap-2 bg-indigo-dark px-7 py-4 text-xs font-medium uppercase tracking-[0.25em] text-white transition hover:bg-indigo-dark/85"
+            >
+              Elegir mi bolso para esa noche
+              <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
+            </Link>
+          </div>
         </Reveal>
 
         <div className="nv-scroll flex snap-x snap-mandatory gap-4 overflow-x-auto px-6 pb-4 md:grid md:grid-cols-2 md:gap-6 md:overflow-visible md:px-0 lg:grid-cols-4 lg:pb-12">
@@ -354,12 +388,13 @@ function Agenda() {
                     alt={`${night.brand} ${night.model}`}
                     fill
                     sizes="(max-width: 768px) 78vw, (max-width: 1024px) 45vw, 22vw"
-                    className="object-contain transition-transform duration-700 group-hover:scale-105"
+                    className={`object-contain transition-transform duration-700 group-hover:scale-105 ${night.imageClass}`}
                   />
                 </div>
                 <div className="mt-auto border-t border-indigo-dark/10 pt-4">
                   <p className={`text-indigo-dark/60 ${EYEBROW}`}>{night.brand}</p>
                   <p className="mt-1 font-serif text-xl">{night.model}</p>
+                  <p className={`mt-2 text-gold-prive ${EYEBROW}`}>Pase {night.tier} · 7 días</p>
                 </div>
               </article>
             </Reveal>
@@ -507,11 +542,11 @@ function FechasEntrega() {
 
         <div className="grid gap-8 md:grid-cols-2 md:gap-0 md:divide-x md:divide-indigo-dark/15">
           <Reveal className="flex items-center gap-6 md:pr-10 lg:gap-8">
-            <p className="font-serif text-6xl leading-[0.8] lg:text-7xl">19</p>
+            <p className="font-serif text-6xl leading-[0.8] lg:text-7xl">18</p>
             <div>
               <p className={`mb-2 text-indigo-dark/70 ${EYEBROW}`}>Tu bolso</p>
               <p className="text-pretty font-serif text-xl leading-snug lg:text-2xl">
-                Pide antes del <span className="italic">viernes 19</span> y lo recibes antes de Nochebuena.
+                Pide antes del <span className="italic">viernes 18</span> y lo recibes antes de Nochebuena.
               </p>
             </div>
           </Reveal>
@@ -526,6 +561,17 @@ function FechasEntrega() {
             </div>
           </Reveal>
         </div>
+
+        <Reveal className="mt-8 border-t border-indigo-dark/15 pt-7 md:mt-10 md:pt-8">
+          <p className="text-pretty text-center font-serif text-lg leading-snug lg:text-xl">
+            Pase para Nochebuena: pide antes del <span className="italic">viernes 18</span>.
+            <span aria-hidden="true" className="mx-3 hidden text-gold-prive md:inline">
+              ·
+            </span>
+            <br className="md:hidden" />
+            Pase para Nochevieja: pide antes del <span className="italic">lunes 28</span>.
+          </p>
+        </Reveal>
       </div>
     </section>
   )

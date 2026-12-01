@@ -1,13 +1,14 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
+import { couponDiscountCents as cartCouponDiscountCents } from "@/lib/cart-discount"
 
 export const dynamic = "force-dynamic"
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { membershipType, billingCycle, amount, coupon, giftCard } = body
+    const { membershipType, billingCycle, amount, membershipAmount, coupon, giftCard } = body
 
     const validMembershipTypes = ["petite", "essentiel", "signature", "prive"]
     const validBillingCycles = ["weekly", "monthly", "quarterly"]
@@ -56,9 +57,17 @@ export async function POST(request: NextRequest) {
     let resolvedGiftCardId: string | null = null
 
     if (coupon) {
-      couponDiscountCents = coupon.type === "percent"
-        ? Math.round((originalAmountCents * coupon.discount) / 100)
-        : coupon.discount * 100
+      // Un cupon de porcentaje solo descuenta la cuota de la membresia, no los Pases de Bolso
+      // (mismo calculo que el carrito). Sin `membershipAmount` todo el importe es cuota.
+      const membershipCents =
+        typeof membershipAmount === "number" && Number.isFinite(membershipAmount)
+          ? Math.min(Math.max(0, Math.round(membershipAmount * 100)), originalAmountCents)
+          : originalAmountCents
+      couponDiscountCents = cartCouponDiscountCents(
+        { type: coupon.type === "percent" ? "percent" : "fixed", discount: Number(coupon.discount) || 0 },
+        membershipCents,
+        originalAmountCents - membershipCents,
+      )
       finalAmountCents -= couponDiscountCents
     }
 

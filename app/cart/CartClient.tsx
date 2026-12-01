@@ -33,6 +33,7 @@ const toast = {
 }
 import { useRouter, useSearchParams } from "next/navigation"
 import { PENDING_PROMO_KEY } from "@/lib/promo-code"
+import { couponDiscountCents, membershipItemsCents, priceToCents } from "@/lib/cart-discount"
 import SMSAuthModal from "@/app/components/sms-auth-modal"
 import { LoginModal } from "@/app/components/login-modal"
 import { useRequireAuth } from "@/app/hooks/useRequireAuth"
@@ -424,25 +425,14 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
     }
   }
 
-  const calculateFinalAmount = () => {
-    let amount = total
-
-    if (appliedCoupon) {
-      if (appliedCoupon.type === "percent") {
-        amount = amount * (1 - appliedCoupon.discount / 100)
-      } else {
-        amount = Math.max(0, amount - appliedCoupon.discount)
-      }
-    }
-
-    if (appliedGiftCard) {
-      amount = Math.max(0, amount - appliedGiftCard.balance)
-    }
-
-    return amount
-  }
-
-  const finalAmount = calculateFinalAmount()
+  // Un cupon de porcentaje descuenta solo la cuota de la membresia (incluida Petite), nunca
+  // los Pases de Bolso. El servidor de cobro aplica el mismo calculo (lib/cart-discount).
+  const totalCents = priceToCents(total)
+  const membershipCents = membershipItemsCents(items)
+  const couponOffCents = couponDiscountCents(appliedCoupon, membershipCents, totalCents - membershipCents)
+  const afterCouponCents = Math.max(0, totalCents - couponOffCents)
+  const giftCardOffCents = appliedGiftCard ? Math.min(priceToCents(appliedGiftCard.balance), afterCouponCents) : 0
+  const finalAmount = (afterCouponCents - giftCardOffCents) / 100
 
   // Valida y aplica un cupon. `silent`: no mostrar error si falla (aplicacion
   // automatica del codigo de bienvenida; la clienta aun puede escribir otro).
@@ -461,7 +451,10 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
 
       const data = await response.json()
 
-      if (data.valid) {
+      if (data.valid && data.percentOff && membershipCents === 0) {
+        // Solo pases en el carrito: un cupon de porcentaje no descuenta nada.
+        if (!silent) setCouponError("Este código descuenta la cuota de la membresía; no se aplica a los Pases de Bolso.")
+      } else if (data.valid) {
         setAppliedCoupon({
           code: data.code, // ID de Stripe (no el codigo ingresado)
           promotionCodeId: data.promotionCodeId || null, // Promotion Code (impone restricciones nativas)
@@ -780,7 +773,8 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                           <h3 className="font-serif text-lg text-indigo-dark">{item.name}</h3>
                           <p className="text-sm text-indigo-dark/60 mt-1">{item.description}</p>
                           <span className="inline-block mt-2 px-3 py-1 bg-rose-pastel/30 text-indigo-dark text-xs rounded-full">
-                            {getBillingCycleLabel(item.billingCycle)}
+                            {/* La cuota de Petite se cobra al mes (19,99 €/mes) */}
+                            {getBillingCycleLabel(item.id.includes("petite-membership") ? "monthly" : item.billingCycle)}
                           </span>
                         </div>
                         <div className="text-right flex items-start gap-3">
@@ -788,9 +782,9 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                             <p className="font-serif text-xl text-indigo-dark">{item.price}</p>
                             <p className="text-sm text-indigo-dark/60">
                               /
-                              {item.billingCycle === "weekly"
+                              {item.billingCycle === "weekly" && !item.id.includes("petite-membership")
                                 ? "semana"
-                                : item.billingCycle === "monthly"
+                                : item.billingCycle === "monthly" || item.id.includes("petite-membership")
                                   ? "mes"
                                   : "trimestre"}
                             </p>
@@ -820,7 +814,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                 <div className="text-sm text-indigo-dark">
                   <p className="font-medium">Membresía Petite + Pase de Bolso</p>
                   <p className="mt-1 text-indigo-dark/70">
-                    Tu reserva incluye la membresía semanal y el pase para el bolso seleccionado. Puedes renovar
+                    Tu reserva incluye la cuota mensual de Petite (19,99 €/mes, sin permanencia) y el pase de 7 días para el bolso seleccionado. Puedes renovar
                     semanalmente hasta 3 meses.
                   </p>
                 </div>
@@ -846,7 +840,9 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                         <span className="text-sm text-indigo-dark">
                           Cupón {appliedCoupon.displayCode || appliedCoupon.code} aplicado
                           {!appliedCoupon.hideDiscount &&
-                            ` (-${appliedCoupon.discount}${appliedCoupon.type === "percent" ? "%" : "€"})`}
+                            (appliedCoupon.type === "percent"
+                              ? ` (-${appliedCoupon.discount}% en la cuota)`
+                              : ` (-${appliedCoupon.discount}€)`)}
                         </span>
                       </div>
                       <button
@@ -937,13 +933,11 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
 
                   {appliedCoupon && (
                     <div className="flex justify-between text-sm text-rose-pastel">
-                      <span>Descuento ({appliedCoupon.displayCode || appliedCoupon.code})</span>
-                      {!appliedCoupon.hideDiscount && (
-                        <span>
-                          -{appliedCoupon.discount}
-                          {appliedCoupon.type === "percent" ? "%" : "€"}
-                        </span>
-                      )}
+                      <span>
+                        Descuento {appliedCoupon.displayCode || appliedCoupon.code}
+                        {appliedCoupon.type === "percent" ? " (cuota)" : ""}
+                      </span>
+                      {!appliedCoupon.hideDiscount && <span>-{(couponOffCents / 100).toFixed(2)}€</span>}
                     </div>
                   )}
 
@@ -951,15 +945,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                     <div className="flex justify-between text-sm text-rose-pastel">
                       <span>Gift Card</span>
                       <span>
-                        -
-                        {Math.min(
-                          appliedGiftCard.balance,
-                          total -
-                            (appliedCoupon?.type === "percent"
-                              ? (total * appliedCoupon.discount) / 100
-                              : appliedCoupon?.discount || 0),
-                        ).toFixed(2)}
-                        €
+                        -{(giftCardOffCents / 100).toFixed(2)}€
                       </span>
                     </div>
                   )}
@@ -1166,6 +1152,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                         membershipType: type,
                         billingCycle: cycle,
                         amount: total,
+                        membershipAmount: membershipCents / 100,
                         coupon: appliedCoupon,
                         giftCard: appliedGiftCard,
                       }),

@@ -5,6 +5,7 @@ import { canCreateReservations } from "@/lib/membership-state-mapper"
 import { getNextBagState, nextBagBlockMessage } from "@/lib/next-bag-queue"
 import { getServiceClient } from "@/lib/supabase-service"
 import { getValidStripeCustomerId } from "@/lib/stripe-customer"
+import { couponDiscountCents, PETITE_MEMBERSHIP_CENTS, type CartCoupon } from "@/lib/cart-discount"
 
 export const dynamic = "force-dynamic"
 
@@ -181,34 +182,45 @@ export async function POST(req: NextRequest) {
     const priceIds = passTier ? [PASS_PRICE_IDS[passTier]] : Object.values(PASS_PRICE_IDS)
     const prices = await Promise.all(priceIds.map((id) => stripe.prices.retrieve(id)))
     const passPriceCents = Math.min(...prices.map((pr) => pr.unit_amount || 0))
+    // Carrito Petite: la cuota de la membresia (19,99 €) va en el mismo cobro que el pase.
+    const { data: intentRow } = await db
+      .from("membership_intents")
+      .select("membership_type, user_id")
+      .eq("id", intentId)
+      .maybeSingle()
+    const membershipCents = intentRow?.user_id === userId && intentRow?.membership_type === "petite" ? PETITE_MEMBERSHIP_CENTS : 0
     // Cupon: se vuelve a leer en Stripe (el navegador solo manda su id); solo cuenta si sigue siendo valido.
-    let couponOffCents = 0
+    // Mismo calculo que el carrito (lib/cart-discount): un cupon de porcentaje solo descuenta la cuota,
+    // nunca el pase; uno de importe fijo descuenta del total.
+    let coupon: CartCoupon | null = null
     const couponId: string | undefined = body.coupon?.code
     if (couponId && typeof couponId === "string") {
       try {
         const cp = await stripe.coupons.retrieve(couponId)
         if (cp.valid) {
-          couponOffCents = cp.percent_off
-            ? Math.round((passPriceCents * cp.percent_off) / 100)
-            : cp.currency === "eur"
-              ? cp.amount_off || 0
-              : 0
+          if (cp.percent_off) coupon = { type: "percent", discount: cp.percent_off }
+          else if (cp.amount_off && cp.currency === "eur") coupon = { type: "fixed", discount: cp.amount_off / 100 }
         }
       } catch {
-        couponOffCents = 0
+        coupon = null
       }
     }
-    const afterCouponCents = Math.max(0, passPriceCents - couponOffCents)
-    let validatedGiftCents = 0
+    let gcBalanceForCheck = 0
     if (giftCardId && giftCardAmountEuros) {
       const { data: gcCheck } = await db.from("gift_cards").select("amount, status").eq("id", giftCardId).maybeSingle()
-      if (gcCheck && gcCheck.status === "active") {
-        validatedGiftCents = Math.min(Math.round(giftCardAmountEuros * 100), gcCheck.amount || 0, afterCouponCents)
-      }
+      if (gcCheck && gcCheck.status === "active") gcBalanceForCheck = gcCheck.amount || 0
     }
-    const minAllowedCents = Math.max(50, afterCouponCents - validatedGiftCents - 1) // -1: redondeo de centimos
-    if (!passPriceCents || amountCents < minAllowedCents || amountCents > Math.max(...prices.map((pr) => pr.unit_amount || 0))) {
-      console.error("[create-payment-checkout] importe no valido", { amountCents, minAllowedCents, passTier, userId })
+    // Sin bolso concreto no se conoce la categoria del pase: vale el importe de cualquiera de ellas.
+    const amountMatches = prices.some((pr) => {
+      const passCents = pr.unit_amount || 0
+      if (!passCents) return false
+      const afterCouponCents = Math.max(0, passCents + membershipCents - couponDiscountCents(coupon, membershipCents, passCents))
+      const giftCents = giftCardAmountEuros ? Math.min(Math.round(giftCardAmountEuros * 100), gcBalanceForCheck, afterCouponCents) : 0
+      // ±1 céntimo por redondeo
+      return amountCents >= Math.max(50, afterCouponCents - giftCents - 1) && amountCents <= afterCouponCents + 1
+    })
+    if (!passPriceCents || !amountMatches) {
+      console.error("[create-payment-checkout] importe no valido", { amountCents, membershipCents, passTier, userId })
       return NextResponse.json({ error: "Importe no válido para este pase" }, { status: 400 })
     }
 
