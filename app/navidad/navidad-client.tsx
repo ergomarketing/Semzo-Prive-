@@ -14,6 +14,60 @@ const VIDEO_MP4 = "/videos/navidad_hero_limpio.mp4"
 const VIDEO_WEBM = "/videos/navidad_hero_limpio.webm"
 const VIDEO_POSTER = "/images/navidad_hero_limpio_poster.jpg"
 
+// React no emite el atributo `muted` en el HTML del servidor, así que iOS/Chrome
+// bloquean el autoplay antes de hidratar. Forzamos muted y play() en el cliente,
+// con reintento en la primera interacción si el navegador (p. ej. modo ahorro) lo impide.
+function HeroVideo() {
+  const ref = useRef<HTMLVideoElement>(null)
+
+  useEffect(() => {
+    const video = ref.current
+    if (!video) return
+    video.muted = true
+    video.defaultMuted = true
+    video.setAttribute("muted", "")
+    video.setAttribute("playsinline", "")
+
+    const tryPlay = () => {
+      if (video.paused) video.play().catch(() => {})
+    }
+    const events = ["touchstart", "pointerdown", "scroll", "keydown"] as const
+    const onInteract = () => {
+      tryPlay()
+      events.forEach((e) => window.removeEventListener(e, onInteract))
+    }
+
+    tryPlay()
+    video.addEventListener("canplay", tryPlay)
+    events.forEach((e) => window.addEventListener(e, onInteract, { passive: true }))
+    const onVisible = () => document.visibilityState === "visible" && tryPlay()
+    document.addEventListener("visibilitychange", onVisible)
+
+    return () => {
+      video.removeEventListener("canplay", tryPlay)
+      events.forEach((e) => window.removeEventListener(e, onInteract))
+      document.removeEventListener("visibilitychange", onVisible)
+    }
+  }, [])
+
+  return (
+    <video
+      ref={ref}
+      className="absolute inset-0 h-full w-full object-cover object-top"
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="auto"
+      poster={VIDEO_POSTER}
+      aria-hidden="true"
+    >
+      <source src={VIDEO_MP4} type="video/mp4" />
+      <source src={VIDEO_WEBM} type="video/webm" />
+    </video>
+  )
+}
+
 const EYEBROW = "text-[10px] font-medium uppercase tracking-[0.25em] md:text-xs md:tracking-[0.35em]"
 
 const brands = ["Chanel", "Dior", "Louis Vuitton", "Fendi", "Prada", "Saint Laurent", "Gucci", "Loewe", "Celine"]
@@ -165,18 +219,7 @@ function NavidadHero() {
           className="nv-rise relative aspect-square max-h-[60svh] w-full md:order-2 md:aspect-auto md:max-h-none md:min-h-[min(80vh,62vw)] md:w-[min(45vh,34.875vw)] md:shrink-0 md:shadow-2xl"
           style={step(2)}
         >
-          <video
-            className="absolute inset-0 h-full w-full object-cover object-top"
-            autoPlay
-            muted
-            loop
-            playsInline
-            poster={VIDEO_POSTER}
-            aria-hidden="true"
-          >
-            <source src={VIDEO_WEBM} type="video/webm" />
-            <source src={VIDEO_MP4} type="video/mp4" />
-          </video>
+          <HeroVideo />
         </div>
 
         <div className="relative flex w-full flex-col px-6 pb-12 pt-8 md:order-1 md:w-auto md:min-w-0 md:justify-center md:px-0 md:py-12">
