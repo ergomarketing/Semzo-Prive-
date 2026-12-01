@@ -1,0 +1,92 @@
+/* Movimiento de la landing /navidad. Todo va con prefijo nv- para no tocar el resto del sitio. */
+
+@keyframes nv-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.nv-rise {
+  animation: nv-rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--nv-i, 0) * 120ms);
+}
+
+@keyframes nv-twinkle {
+  0%,
+  100% {
+    opacity: 0.12;
+    transform: scale(0.6);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}
+
+.nv-twinkle {
+  opacity: 0.6;
+  animation: nv-twinkle 5.5s ease-in-out infinite;
+}
+
+/* Halo dorado a todo el ancho del hero: mas presente junto al video, mas tenue tras el texto. */
+.nv-glow {
+  background:
+    radial-gradient(ellipse 65% 90% at 70% 50%, rgba(201, 169, 110, 0.22), transparent 70%),
+    radial-gradient(ellipse 60% 80% at 15% 55%, rgba(201, 169, 110, 0.13), transparent 70%);
+}
+
+@keyframes nv-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.nv-marquee {
+  display: flex;
+  width: max-content;
+  animation: nv-marquee 45s linear infinite;
+}
+
+.nv-marquee:hover {
+  animation-play-state: paused;
+}
+
+.nv-reveal {
+  transition:
+    opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.nv-reveal[data-state="hidden"] {
+  opacity: 0;
+  transform: translateY(32px);
+}
+
+.nv-headline-shadow {
+  text-shadow: 0 2px 34px rgba(26, 26, 75, 0.55);
+}
+
+.nv-scroll {
+  scrollbar-width: none;
+}
+
+.nv-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nv-rise,
+  .nv-twinkle,
+  .nv-marquee {
+    animation: none;
+  }
+
+  .nv-reveal {
+    transition: none;
+  }
+}

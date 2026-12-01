@@ -164,7 +164,7 @@ export default function Footer() {
   // Landings de Google Ads (/lp/*): sin footer global (nav + marquee). Cada
   // pagina renderiza su propia linea de copyright, sin distracciones.
   // El panel /admin tiene su propio layout: sin footer publico.
-  if (pathname?.startsWith("/lp/") || pathname?.startsWith("/admin")) {
+  if (pathname?.startsWith("/lp/") || pathname === "/navidad" || pathname?.startsWith("/admin")) {
     return null
   }
 
