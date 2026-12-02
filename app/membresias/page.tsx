@@ -10,9 +10,9 @@ export const revalidate = 3600
 // title.absolute: el titulo ya termina en "SEMZO PRIVÉ", evitamos el template
 // "%s | Semzo Privé" del layout.
 const MEMBRESIAS_TITLE =
-  "Membresías de Alquiler de Bolsos de Lujo | Petite, Essentiel, Signature | SEMZO PRIVÉ"
+  "Membresía de bolsos de lujo desde 19,99 €/mes | SEMZO PRIVÉ"
 const MEMBRESIAS_DESCRIPTION =
-  "Planes desde 19,99€/mes. Petite para ocasiones especiales, Essentiel para uso frecuente, Signature y Privé sin límites. Sin permanencia. Cancela cuando quieras."
+  "Alquila bolsos Chanel, Louis Vuitton, Dior y más con una membresía mensual. 4 planes desde 19,99 €/mes, envío gratis y sin permanencia."
 
 export const metadata: Metadata = {
   title: {

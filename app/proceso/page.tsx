@@ -7,9 +7,9 @@ export const revalidate = 3600
 
 // title.absolute: el titulo ya termina en "SEMZO PRIVÉ", evitamos el template
 // "%s | Semzo Privé" del layout.
-const PROCESO_TITLE = "Cómo Funciona el Alquiler de Bolsos de Lujo | SEMZO PRIVÉ"
+const PROCESO_TITLE = "Cómo funciona el alquiler de bolsos de lujo | SEMZO PRIVÉ"
 const PROCESO_DESCRIPTION =
-  "Cómo alquilar un bolso de lujo con SEMZO PRIVÉ: elige tu membresía, escoge tu bolso, recíbelo en 24-48h y cámbialo cuando quieras. Sin permanencia."
+  "Elige tu membresía, explora el catálogo y recibe tu bolso de lujo en casa. Así funciona el alquiler de bolsos de diseñador en SEMZO PRIVÉ."
 
 export const metadata: Metadata = {
   title: {

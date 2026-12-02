@@ -8,7 +8,7 @@ export const revalidate = 0
 export const metadata: Metadata = {
   title: "Membresía Semzo Privé | Bolsos icónicos sin comprarlos",
   description:
-    "Club exclusivo de bolsos originales verificados desde 59€/mes, sin permanencia. Descubre, rota o quédate el bolso: tu cuota suma hacia la compra.",
+    "Club exclusivo de bolsos originales verificados. Membresías desde 19,99 €/mes, sin permanencia. Descubre, rota o quédate el bolso: tu cuota suma hacia la compra.",
   // Landing solo para Google Ads: no se indexa, para no competir con /lp/madrid ni con la portada.
   // AdsBot sigue pudiendo leerla (noindex no lo bloquea).
   robots: { index: false, follow: true },

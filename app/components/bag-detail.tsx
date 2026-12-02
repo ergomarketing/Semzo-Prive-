@@ -46,8 +46,6 @@ interface BagDetailProps {
       status: "available" | "rented"
       returnDate?: string
     }
-    rating: number
-    reviews: number
     features: string[]
     careInstructions: string[]
     purchase_price?: number | null

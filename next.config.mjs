@@ -56,7 +56,7 @@ const nextConfig = {
           },
         ],
         destination: 'https://semzoprive.com/:path*',
-        permanent: true,
+        statusCode: 301,
       },
 
       // Force HTTPS

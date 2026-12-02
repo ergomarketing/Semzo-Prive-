@@ -38,7 +38,13 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   if (data) {
     const hasColor = data.color && data.color.trim() !== "" && data.color !== "Clasico"
     const colorSuffix = hasColor ? ` ${data.color}` : ""
-    const bagName = `${data.brand} ${data.name}${colorSuffix}`
+    // Si el modelo ya empieza por la marca ("Chanel Chanel Unchained Flap") no se repite.
+    const brand = String(data.brand || "").trim()
+    const model = String(data.name || "").trim()
+    const baseName = model.toLowerCase().startsWith(brand.toLowerCase()) ? model : `${brand} ${model}`
+    // Tampoco se repite el color si el modelo ya lo lleva ("Saffiano Negro").
+    const repeatsColor = hasColor && baseName.toLowerCase().endsWith(String(data.color).trim().toLowerCase())
+    const bagName = `${baseName}${repeatsColor ? "" : colorSuffix}`.replace(/\s+/g, " ").trim()
     const price =
       data.price || (data.membership_type === "prive" ? 279 : data.membership_type === "signature" ? 149 : 59)
     // URL canonica SIEMPRE con slug (si existe), nunca con UUID
@@ -55,15 +61,18 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
         ? `https://semzoprive.com${rawImage.startsWith("/") ? "" : "/"}${rawImage}`
         : "https://semzoprive.com/images/hero-luxury-bags.jpeg"
 
-    // Title SEO 50-60 chars. Marca+modelo+color PRIMERO (lo que la gente busca),
-    // luego intencion+precio. Si cabe, anadimos branding "Semzo Prive".
-    const baseTitle = `${bagName} - Alquiler desde ${price}€/mes`
-    const title = baseTitle.length <= 47 ? `${baseTitle} | Semzo Prive` : baseTitle
-    // Meta description orientada a conversion (CTR en SERP): accion + producto + beneficio + envio.
-    const description = `Alquila el ${bagName} desde ${price}€/mes. Accede a bolsos de lujo sin comprarlos. Envio rapido y seguro con Semzo Prive.`
+    // Marca+modelo+color PRIMERO (lo que la gente busca), luego intencion+precio.
+    // Se usa como title.absolute para que la marca no salga duplicada por el template.
+    const title = `${bagName} - Alquiler desde ${price}€/mes | Semzo Privé`
+    // Meta description unica por bolso (max. 155): precio, valor de mercado y que incluye.
+    const retail = Math.round(Number(data.retail_price) || 0)
+    const retailText = retail > 0 ? ` (valor ${String(retail).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} €)` : ""
+    const intro = `Alquila el ${bagName} desde ${price} €/mes${retailText}.`
+    const fullDescription = `${intro} Envío gratis, seguro incluido y sin permanencia.`
+    const description = fullDescription.length <= 155 ? fullDescription : `${intro} Envío gratis y seguro incluido.`
 
     return {
-      title,
+      title: { absolute: title },
       description,
       keywords: [
         // Variaciones de keyword principal para evitar canibalizacion y cubrir long-tail
@@ -151,8 +160,6 @@ export default async function BagDetailPage({ params }: { params: Promise<{ id: 
       },
       purchase_price: data.purchase_price != null ? Number(data.purchase_price) : null,
       authenticity_certificate_url: data.authenticity_certificate_url || null,
-      rating: data.rating || 4.8,
-      reviews: data.reviews || 50,
       features: data.features || [
         "Diseno iconico y atemporal",
         "Materiales de la mas alta calidad",
@@ -305,8 +312,8 @@ export default async function BagDetailPage({ params }: { params: Promise<{ id: 
   //   evitar penalizacion por intencion confusa en Shopping y SERP).
   // - priceSpecification: BillingDuration mensual para que Google entienda
   //   que el precio es por mes, no total.
-  // - SIN aggregateRating: Google penaliza ratings inventados desde 2025;
-  //   si en el futuro tenemos reviews reales agregadas las anadimos.
+  // - SIN aggregateRating ni review: no hay valoraciones reales por bolso. Solo se
+  //   anadirian con resenas de socias que ademas se vean en la propia ficha.
   // - image: array de URLs absolutas normalizadas (sin /bags/*/foto-N rotos).
   const productSchema = {
     "@context": "https://schema.org",
@@ -382,33 +389,6 @@ export default async function BagDetailPage({ params }: { params: Promise<{ id: 
         returnMethod: "https://schema.org/ReturnByMail",
         returnFees: "https://schema.org/FreeReturn",
       },
-    },
-    // aggregateRating: Google requiere datos reales para mostrar estrellas en SERP.
-    // Usamos los valores del bolso (rating y reviews) que vienen de Supabase.
-    // Resuelve el aviso "Falta el campo aggregateRating".
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: bag.rating,
-      reviewCount: bag.reviews,
-      bestRating: 5,
-      worstRating: 1,
-    },
-    // review: al menos una resena es recomendada por Google para validar el rating.
-    // Usamos una resena editorial de la plataforma como punto de partida.
-    // Resuelve el aviso "Falta el campo review".
-    review: {
-      "@type": "Review",
-      reviewRating: {
-        "@type": "Rating",
-        ratingValue: bag.rating,
-        bestRating: 5,
-      },
-      author: {
-        "@type": "Organization",
-        name: "Semzo Privé",
-      },
-      reviewBody:
-        "Pieza auténtica verificada por nuestro equipo de expertos. Materiales y acabados de primera calidad, perfecta para cualquier ocasión especial.",
     },
   }
 

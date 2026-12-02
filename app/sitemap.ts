@@ -36,6 +36,8 @@ export const revalidate = 3600
 // Actualizar SOLO cuando se hagan cambios reales en home/proceso/legal.
 const STATIC_PAGES_LASTMOD = "2026-04-29"
 const LEGAL_LASTMOD = "2026-01-01"
+// Ultimo cambio de title/description en las paginas comerciales.
+const SEO_PAGES_LASTMOD = "2026-12-02"
 
 /**
  * Normaliza una URL de imagen para el sitemap.
@@ -118,7 +120,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const { data: bags } = await supabase
         .from("bags")
         .select("id, slug, updated_at, membership_type, image_url, images")
-        .eq("status", "available")
+        // Todas las fichas publicas, tambien las que estan "fuera con miembro"
+        .in("status", ["available", "rented", "colecciona"])
         .order("updated_at", { ascending: false })
 
       if (bags && bags.length > 0) {
@@ -161,7 +164,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticUrls: MetadataRoute.Sitemap = [
     {
       url: baseUrl,
-      lastModified: STATIC_PAGES_LASTMOD,
+      lastModified: SEO_PAGES_LASTMOD,
       changeFrequency: "weekly",
       priority: 1.0,
       images: [`${baseUrl}/images/hero-luxury-bags.jpeg`],
@@ -175,7 +178,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: `${baseUrl}/membresias`,
-      lastModified: STATIC_PAGES_LASTMOD,
+      lastModified: SEO_PAGES_LASTMOD,
       changeFrequency: "monthly",
       priority: 0.8,
       images: [`${baseUrl}/images/hero-luxury-bags.jpeg`],
@@ -189,13 +192,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     {
       url: `${baseUrl}/proceso`,
-      lastModified: STATIC_PAGES_LASTMOD,
+      lastModified: SEO_PAGES_LASTMOD,
       changeFrequency: "monthly",
       priority: 0.7,
     },
     {
       url: `${baseUrl}/alternativa-a-efimero-club`,
-      lastModified: "2026-11-01",
+      lastModified: SEO_PAGES_LASTMOD,
       changeFrequency: "monthly",
       priority: 0.5,
     },

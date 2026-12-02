@@ -45,10 +45,10 @@ async function fetchInitialBags() {
 export const metadata: Metadata = {
   title: {
     absolute:
-      "Catálogo de Bolsos de Lujo en Alquiler | Chanel, Dior, Louis Vuitton | SEMZO PRIVÉ",
+      "Alquiler de bolsos de lujo: Chanel, Dior, Louis Vuitton",
   },
   description:
-    "Explora nuestra colección exclusiva. Chanel, Louis Vuitton, Dior, Fendi, YSL y más. Disponibles ahora. Entrega en 24-48h en toda España.",
+    "Explora el catálogo de bolsos de lujo disponibles por membresía: Chanel, Louis Vuitton, Dior, Fendi, Prada, Loewe y más. Envío gratis y seguro incluido.",
   keywords: [
     "alquiler bolsos lujo",
     "alquilar bolso chanel",
@@ -67,9 +67,9 @@ export const metadata: Metadata = {
     locale: "es_ES",
     siteName: "Semzo Prive",
     title:
-      "Catálogo de Bolsos de Lujo en Alquiler | Chanel, Dior, Louis Vuitton | SEMZO PRIVÉ",
+      "Alquiler de bolsos de lujo: Chanel, Dior, Louis Vuitton",
     description:
-      "Explora nuestra colección exclusiva. Chanel, Louis Vuitton, Dior, Fendi, YSL y más. Disponibles ahora. Entrega en 24-48h en toda España.",
+      "Explora el catálogo de bolsos de lujo disponibles por membresía: Chanel, Louis Vuitton, Dior, Fendi, Prada, Loewe y más. Envío gratis y seguro incluido.",
     images: [
       {
         url: "/images/hero-luxury-bags.jpeg",
@@ -83,9 +83,9 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title:
-      "Catálogo de Bolsos de Lujo en Alquiler | Chanel, Dior, Louis Vuitton | SEMZO PRIVÉ",
+      "Alquiler de bolsos de lujo: Chanel, Dior, Louis Vuitton",
     description:
-      "Explora nuestra colección exclusiva. Chanel, Louis Vuitton, Dior, Fendi, YSL y más. Disponibles ahora. Entrega en 24-48h en toda España.",
+      "Explora el catálogo de bolsos de lujo disponibles por membresía: Chanel, Louis Vuitton, Dior, Fendi, Prada, Loewe y más. Envío gratis y seguro incluido.",
     images: ["/images/hero-luxury-bags.jpeg"],
   },
   alternates: {

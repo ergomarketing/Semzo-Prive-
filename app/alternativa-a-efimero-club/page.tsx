@@ -7,9 +7,9 @@ import Link from "next/link"
 export const revalidate = 3600
 
 const URL = "https://semzoprive.com/alternativa-a-efimero-club"
-const TITLE = "Alternativa a Efímero Club: alquiler de bolsos de lujo | SEMZO PRIVÉ"
+const TITLE = "Alternativa a Efímero Club: alquiler de bolsos de lujo"
 const DESCRIPTION =
-  "¿Buscabas Efímero Club? SEMZO PRIVÉ es un club privado de alquiler de bolsos de lujo en España: desde 59 € al mes, envío en 24-48 h y sin permanencia en la membresía mensual."
+  "¿Buscas una alternativa a Efímero Club? Alquila bolsos de lujo auténticos con membresía mensual en SEMZO PRIVÉ. Sin permanencia."
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },

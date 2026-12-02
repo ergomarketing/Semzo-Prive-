@@ -1,7 +1,7 @@
 import { notFound, permanentRedirect } from "next/navigation"
 import BlogContent from "./BlogContent"
 import type { Metadata } from "next"
-import { dbBlogSlug } from "@/lib/blog-slug-map"
+import { dbBlogSlug, publicBlogSlug } from "@/lib/blog-slug-map"
 
 export const dynamic = "force-dynamic"
 export const fetchCache = "force-no-store"
@@ -55,6 +55,18 @@ async function getPost(slug: string): Promise<BlogPost | null> {
   }
 }
 
+// Meta description: extracto limpio (sin markdown ni saltos) y cortado en palabra entera, max. 155.
+function metaDescription(text: string) {
+  const clean = text
+    .replace(/[*_#`>]/g, "")
+    .replace(/\s+/g, " ")
+    .replace(/desde 59,99\s?€\/mes/g, "desde 19,99 €/mes")
+    .trim()
+  if (clean.length <= 155) return clean
+  const cut = clean.slice(0, 154)
+  return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[\s.,;:—-]+$/, "")}…`
+}
+
 export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const { slug } = await props.params
   redirectIfPaddedSlug(slug)
@@ -75,13 +87,15 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     notFound()
   }
 
-  const url = `https://semzoprive.com/blog/${slug}`
-  const excerpt = post.excerpt?.substring(0, 155) || post.title
+  const url = `https://semzoprive.com/blog/${publicBlogSlug(post.slug)}`
+  const excerpt = metaDescription(post.excerpt || post.title)
+  const baseTitle = post.title.trim().replace(/\.$/, "")
+  const seoTitle = `${baseTitle} | SEMZO Magazine`
   const imageUrl =
     post.image_url || "https://semzoprive.com/images/hero-luxury-bags.jpeg"
 
   return {
-    title: `${post.title} | SEMZO Magazine`,
+    title: { absolute: seoTitle.length <= 60 ? seoTitle : baseTitle },
     description: excerpt,
 
     alternates: {

@@ -18,7 +18,7 @@ export const dynamic = "force-static"
 const HOME_TITLE =
   "Alquiler de Bolsos de Lujo en España | Chanel, Louis Vuitton, Dior | SEMZO PRIVÉ"
 const HOME_DESCRIPTION =
-  "Accede a bolsos Chanel, Louis Vuitton, Dior, Prada y Loewe desde 59,99€/mes. Club privado de membresía. Envío gratuito en 24h. Sin permanencia."
+  "Alquila bolsos Chanel, Louis Vuitton, Dior, Prada y Loewe. Membresías desde 19,99 €/mes, envío gratis en 24h y sin permanencia."
 
 export const metadata: Metadata = {
   title: {

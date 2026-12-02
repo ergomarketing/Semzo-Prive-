@@ -10,7 +10,7 @@ export const revalidate = 0
 // "%s | Semzo Privé" del layout (mismo patron que /, /proceso, /blog, /catalog).
 const TITLE = "Alquiler de Bolsos de Lujo en Madrid | Chanel, Dior, Louis Vuitton | SEMZO PRIVÉ"
 const DESCRIPTION =
-  "Alquiler de bolsos de lujo en Madrid: Chanel, Louis Vuitton, Dior y Loewe desde 59€/mes. Sin permanencia, bolsos originales verificados y entrega y recogida en toda la Comunidad de Madrid."
+  "Alquiler de bolsos de lujo en Madrid: Chanel, Louis Vuitton, Dior y Loewe. Membresías desde 19,99 €/mes, sin permanencia, bolsos originales verificados y entrega y recogida en toda la Comunidad de Madrid."
 
 export const metadata: Metadata = {
   title: { absolute: TITLE },
