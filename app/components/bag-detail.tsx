@@ -34,12 +34,12 @@ interface BagDetailProps {
     brand: string
     description: string
     price: string
-    retailPrice: string
+    retailPrice?: string
     images: string[]
     membership: "essentiel" | "signature" | "prive"
     color: string
-    material: string
-    dimensions: string
+    material?: string
+    dimensions?: string
     condition: string
     year: string
     availability: {
@@ -59,6 +59,14 @@ interface BagDetailProps {
     image: string
     membership: string
   }[]
+}
+
+// Valores guardados en la base de datos -> texto traducido.
+const CONDITION_KEYS: Record<string, string> = {
+  excellent: "conditionExcellent",
+  "very-good": "conditionVeryGood",
+  good: "conditionGood",
+  fair: "conditionFair",
 }
 
 export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
@@ -848,9 +856,11 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
                   {bag.color && bag.color !== "Clasico" ? ` ${bag.color}` : ""}
                 </h1>
 
-              <p className="text-sm text-slate-500 uppercase tracking-wide mb-2">
-                {t("estimatedRetail")} <span className="text-slate-700">{bag.retailPrice}</span>
-              </p>
+              {bag.retailPrice && (
+                <p className="text-sm text-slate-500 uppercase tracking-wide mb-2">
+                  {t("estimatedRetail")} <span className="text-slate-700">{bag.retailPrice}</span>
+                </p>
+              )}
 
 
             </div>
@@ -1107,17 +1117,23 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
             {activeTab === "details" && (
               <div className="grid md:grid-cols-2 gap-8">
                 <div className="space-y-4">
-                  <div className="flex justify-between py-2 border-b border-slate-100">
-                    <span className="text-slate-500">{t("material")}</span>
-                    <span className="text-slate-900">{bag.material}</span>
-                  </div>
-                  <div className="flex justify-between py-2 border-b border-slate-100">
-                    <span className="text-slate-500">{t("dimensions")}</span>
-                    <span className="text-slate-900">{bag.dimensions}</span>
-                  </div>
+                  {bag.material && (
+                    <div className="flex justify-between py-2 border-b border-slate-100">
+                      <span className="text-slate-500">{t("material")}</span>
+                      <span className="text-slate-900">{bag.material}</span>
+                    </div>
+                  )}
+                  {bag.dimensions && (
+                    <div className="flex justify-between py-2 border-b border-slate-100">
+                      <span className="text-slate-500">{t("dimensions")}</span>
+                      <span className="text-slate-900">{bag.dimensions}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between py-2 border-b border-slate-100">
                     <span className="text-slate-500">{t("condition")}</span>
-                    <span className="text-slate-900">{bag.condition}</span>
+                    <span className="text-slate-900">
+                      {CONDITION_KEYS[bag.condition] ? t(CONDITION_KEYS[bag.condition]) : bag.condition}
+                    </span>
                   </div>
                 </div>
               </div>

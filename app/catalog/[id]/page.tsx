@@ -1,9 +1,10 @@
 import type { Metadata } from "next"
-import { permanentRedirect } from "next/navigation"
+import { notFound, permanentRedirect } from "next/navigation"
 import BagDetail from "../../components/bag-detail"
 import { createClient } from "@supabase/supabase-js"
 import Link from "next/link"
-import { ArrowLeft } from "lucide-react"
+import { bagSpecs } from "@/lib/bag-specs"
+import { brandPagePath } from "@/lib/brand-pages"
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_NEXT_PUBLIC_SUPABASE_URL || ""
 const supabaseKey =
@@ -23,11 +24,13 @@ async function fetchBagByIdOrSlug(idOrSlug: string) {
   if (!supabaseUrl || !supabaseKey) return null
   const supabase = createClient(supabaseUrl, supabaseKey)
 
-  if (isUuid(idOrSlug)) {
-    const { data } = await supabase.from("bags").select("*").eq("id", idOrSlug).single()
-    return data
-  }
-  const { data } = await supabase.from("bags").select("*").eq("slug", idOrSlug).single()
+  const { data, error } = await supabase
+    .from("bags")
+    .select("*")
+    .eq(isUuid(idOrSlug) ? "id" : "slug", idOrSlug)
+    .maybeSingle()
+  // Un fallo de la base de datos no es un 404: asi Google no da de baja fichas que existen.
+  if (error) throw error
   return data
 }
 
@@ -117,10 +120,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     }
   }
 
-  return {
-    title: "Bolso de Lujo",
-    description: "Descubre este elegante bolso de lujo disponible para alquiler en Semzo Prive.",
-  }
+  notFound()
 }
 
 export default async function BagDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -147,12 +147,11 @@ export default async function BagDetailPage({ params }: { params: Promise<{ id: 
         data.description ||
         `Elegante bolso ${data.brand} ${data.name}. Un diseno exclusivo que combina lujo y funcionalidad.`,
       price: `${data.price}€/mes`,
-      retailPrice: `${data.retail_price}€`,
+      retailPrice: data.retail_price ? `${data.retail_price}€` : undefined,
       images: data.images || [data.image_url, data.image_url, data.image_url],
       membership: data.membership_type || "essentiel",
       color: data.color || "Clasico",
-      material: data.material || "Cuero premium",
-      dimensions: data.dimensions || "Medidas estandar",
+      ...bagSpecs(data),
       condition: data.condition || "Excelente",
       year: data.year || "2023",
       availability: {
@@ -208,20 +207,7 @@ export default async function BagDetailPage({ params }: { params: Promise<{ id: 
     }
   }
 
-  if (!bag) {
-    return (
-      <main className="min-h-screen bg-white py-20">
-        <div className="container mx-auto px-4 text-center">
-          <h1 className="text-3xl font-serif text-slate-900 mb-4">Bolso no encontrado</h1>
-          <p className="text-slate-600 mb-8">El bolso que buscas no existe o ha sido removido.</p>
-          <Link href="/catalog" className="inline-flex items-center text-indigo-dark hover:underline">
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Volver al Catalogo
-          </Link>
-        </div>
-      </main>
-    )
-  }
+  if (!bag) notFound()
 
   // URL canonica SIEMPRE con slug si existe
   const canonicalPath = bag.slug || bag.id
@@ -272,7 +258,10 @@ export default async function BagDetailPage({ params }: { params: Promise<{ id: 
   // error critico "Falta el campo item (en itemListElement)" en Search Console.
   // Usamos la URL de busqueda por marca como item del nodo intermedio hasta
   // tener paginas cluster /catalog/marca/[brand].
-  const brandSearchUrl = `https://semzoprive.com/catalog?brand=${encodeURIComponent(bag.brand)}`
+  const brandPage = brandPagePath(bag.brand)
+  const brandSearchUrl = brandPage
+    ? `https://semzoprive.com${brandPage}`
+    : `https://semzoprive.com/catalog?brand=${encodeURIComponent(bag.brand)}`
   const breadcrumbSchema = {
     "@context": "https://schema.org",
     "@type": "BreadcrumbList",
@@ -415,7 +404,13 @@ export default async function BagDetailPage({ params }: { params: Promise<{ id: 
             /
           </li>
           <li>
-            <span className="text-slate-500">{bag.brand}</span>
+            {brandPage ? (
+              <Link href={brandPage} className="hover:text-indigo-dark hover:underline">
+                {bag.brand}
+              </Link>
+            ) : (
+              <span className="text-slate-500">{bag.brand}</span>
+            )}
           </li>
           <li aria-hidden="true" className="text-slate-300">
             /

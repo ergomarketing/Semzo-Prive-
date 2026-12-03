@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next"
 import { createClient } from "@supabase/supabase-js"
+import { BRAND_PAGES } from "@/lib/brand-pages"
 
 /**
  * Sitemap dinamico con valores SEO realistas:
@@ -37,7 +38,7 @@ export const revalidate = 3600
 const STATIC_PAGES_LASTMOD = "2026-04-29"
 const LEGAL_LASTMOD = "2026-01-01"
 // Ultimo cambio de title/description en las paginas comerciales.
-const SEO_PAGES_LASTMOD = "2026-12-02"
+const SEO_PAGES_LASTMOD = "2026-12-03"
 
 /**
  * Normaliza una URL de imagen para el sitemap.
@@ -176,12 +177,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
       images: [`${baseUrl}/images/hero-luxury-bags.jpeg`],
     },
+    ...Object.keys(BRAND_PAGES).map((marca) => ({
+      url: `${baseUrl}/catalog/marca/${marca}`,
+      lastModified: SEO_PAGES_LASTMOD,
+      changeFrequency: "weekly" as const,
+      priority: 0.8,
+    })),
     {
       url: `${baseUrl}/membresias`,
       lastModified: SEO_PAGES_LASTMOD,
       changeFrequency: "monthly",
       priority: 0.8,
       images: [`${baseUrl}/images/hero-luxury-bags.jpeg`],
+    },
+    {
+      url: `${baseUrl}/colecciona`,
+      lastModified: SEO_PAGES_LASTMOD,
+      changeFrequency: "monthly",
+      priority: 0.7,
     },
     {
       url: `${baseUrl}/lp/madrid`,
