@@ -6,10 +6,9 @@
  *  - Ya recibieron el aviso previo obligatorio (sepa_pre_notice_sent_at no nulo)
  *  - No han sido cargadas todavía (sepa_charged_at IS NULL)
  *
- * Ya no hay espera adicional tras el aviso: se cobra en la primera pasada del cron
- * posterior al envío. Antes de cobrar se re-verifica que la socia siga acumulando
- * >= 3 pagos de membresía fallidos (por si pagó la membresía entre el aviso y el cargo);
- * si ya no cumple la condición, se omite el cargo para revisión manual.
+ * Se cobra cuando ha pasado el plazo anunciado en el aviso (SEPA_PRENOTICE_DAYS). Antes se
+ * re-verifica el motivo (lib/non-return-rules.ts: 3 impagos de la cuota, o membresia cancelada
+ * con el periodo pagado ya terminado, o inexistente); si la socia vuelve a estar al dia, se omite el cargo para revisión manual.
  *
  * Para cada una, ejecuta un cargo off-session con el mandato SEPA firmado por la socia
  * (profiles.sepa_payment_method_id) por el valor real del bolso (bags.retail_price).
@@ -26,11 +25,10 @@ import { sendSepaExecutionEmail, sendSepaExecutionAdminEmail } from "@/lib/email
 import { adminNotifications } from "@/lib/admin-notifications"
 import { SEPA_PRENOTICE_DAYS } from "@/lib/sepa-notice"
 import { isAuthorizedCron } from "@/lib/cron-auth"
+import { mustChargeIfNotReturned } from "@/lib/non-return-rules"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
-
-const MIN_FAILED_PAYMENTS = 3
 
 const supabaseAdmin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
   auth: {
@@ -84,20 +82,23 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: true, message: "No hay cargos pendientes", processed: 0 })
     }
 
-    // Re-verificar que la condición de 3 pagos fallidos siga vigente (pudo pagar entre el aviso y hoy)
+    // Re-verificar que sigue habiendo motivo de cobro (pudo pagar o volver a darse de alta entre el aviso y hoy):
+    // 3 impagos de la cuota, o membresia cancelada / inexistente. Misma regla que el aviso previo.
     const candidateUserIds = [...new Set(dueReservations.map((r) => r.user_id))]
-    const { data: strugglingMemberships, error: membershipsError } = await supabaseAdmin
+    const { data: memberships, error: membershipsError } = await supabaseAdmin
       .from("user_memberships")
-      .select("user_id, failed_payment_count")
+      .select("user_id, status, failed_payment_count, end_date")
       .in("user_id", candidateUserIds)
-      .gte("failed_payment_count", MIN_FAILED_PAYMENTS)
 
     if (membershipsError) {
       console.error("[SEPA CHARGE CRON] Error consultando membresías:", membershipsError)
       return NextResponse.json({ success: false, error: membershipsError.message }, { status: 500 })
     }
 
-    const strugglingUserIds = new Set((strugglingMemberships || []).map((m) => m.user_id))
+    const membershipByUserId = new Map((memberships || []).map((m) => [m.user_id, m]))
+    const chargeableUserIds = new Set(
+      candidateUserIds.filter((userId) => mustChargeIfNotReturned(membershipByUserId.get(userId))),
+    )
 
     console.log(`[SEPA CHARGE CRON] ${dueReservations.length} reserva(s) con aviso enviado, verificando condición vigente`)
 
@@ -122,10 +123,10 @@ export async function GET(request: NextRequest) {
         continue
       }
 
-      // La socia ya no acumula >= 3 pagos fallidos (p. ej. puso al día la membresía): no se cobra, requiere revisión manual
-      if (!strugglingUserIds.has(reservation.user_id)) {
+      // La socia ha vuelto a estar al dia (p. ej. pago la membresia): no se cobra, requiere revisión manual
+      if (!chargeableUserIds.has(reservation.user_id)) {
         console.log(
-          `[SEPA CHARGE CRON] Reserva ${reservation.id}: la socia ya no cumple la condición de 3 pagos fallidos, se omite el cargo`,
+          `[SEPA CHARGE CRON] Reserva ${reservation.id}: la socia vuelve a estar al día, se omite el cargo`,
         )
         results.push({ reservationId: reservation.id, success: false, error: "condicion_ya_no_vigente" })
         continue

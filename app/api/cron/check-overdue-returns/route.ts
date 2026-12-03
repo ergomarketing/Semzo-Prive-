@@ -22,13 +22,13 @@ import { type NextRequest, NextResponse } from "next/server"
 import Stripe from "stripe"
 import { sendSepaPreExecutionEmail } from "@/lib/emails/send-sepa-pre-execution-email"
 import { SEPA_PRENOTICE_DAYS } from "@/lib/sepa-notice"
+import { mustChargeIfNotReturned } from "@/lib/non-return-rules"
 import { isAuthorizedCron } from "@/lib/cron-auth"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
 
 const OVERDUE_DAYS = 8
-const MIN_FAILED_PAYMENTS = 3
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -100,7 +100,7 @@ export async function GET(request: NextRequest) {
     const candidateUserIds = [...new Set(overdueReservations.map((r) => r.user_id))]
     const { data: memberships, error: membershipsError } = await supabaseAdmin
       .from("user_memberships")
-      .select("user_id, failed_payment_count, status")
+      .select("user_id, failed_payment_count, status, end_date")
       .in("user_id", candidateUserIds)
 
     if (membershipsError) {
@@ -108,17 +108,9 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ success: false, error: membershipsError.message }, { status: 500 })
     }
 
-    // Estados donde la membresía sigue activamente cobrando o dentro del periodo pagado
-    const STILL_PAYING_STATUSES = new Set(["active", "cancelled_active", "past_due", "limited_access"])
-
     const membershipByUserId = new Map((memberships || []).map((m) => [m.user_id, m]))
     const riskyUserIds = new Set(
-      candidateUserIds.filter((userId) => {
-        const membership = membershipByUserId.get(userId)
-        if (!membership) return true // sin fila = sin membresía vigente que seguir cobrando
-        if ((membership.failed_payment_count || 0) >= MIN_FAILED_PAYMENTS) return true
-        return !STILL_PAYING_STATUSES.has(membership.status) // cancelada/expirada/pausada/no_membership
-      }),
+      candidateUserIds.filter((userId) => mustChargeIfNotReturned(membershipByUserId.get(userId))),
     )
 
     const eligibleReservations = overdueReservations.filter((r) => riskyUserIds.has(r.user_id))

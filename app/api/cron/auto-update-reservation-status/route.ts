@@ -2,6 +2,8 @@ import { NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { EmailServiceProduction } from "@/app/lib/email-service-production"
 import { isAuthorizedCron } from "@/lib/cron-auth"
+import { getAutoRenewalCoveredReservationIds } from "@/lib/colecciona-autocharge"
+import { reservationsToMarkOverdue } from "@/lib/pass-reservation-rules"
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 
@@ -55,7 +57,7 @@ export async function GET(request: Request) {
     // El bolso NO se libera aqui. La reserva solo se cierra (completed) y el bolso
     // se libera cuando logistica registra la devolucion fisica (returns.status
     // received/completed). Asi se respeta la regla "no reservar hasta devolver".
-    const { data: toOverdue } = await supabase
+    const { data: pastDue } = await supabase
       .from("reservations")
       .select(`
         *,
@@ -66,7 +68,12 @@ export async function GET(request: Request) {
       .or("is_admin_rent.is.null,is_admin_rent.eq.false")
       .lt("end_date", now.toISOString())
 
-    if (toOverdue && toOverdue.length > 0) {
+    // Las reservas con el cobro automatico del pase pendiente esperan a su resultado: no se les pide la
+    // devolucion mientras se intenta cobrar. Si se agotan los intentos dejan de estar cubiertas y vencen.
+    const covered = await getAutoRenewalCoveredReservationIds(supabase, pastDue || [])
+    const toOverdue = reservationsToMarkOverdue(pastDue || [], covered, now)
+
+    if (toOverdue.length > 0) {
       await supabase
         .from("reservations")
         .update({ status: "overdue", updated_at: now.toISOString() })
