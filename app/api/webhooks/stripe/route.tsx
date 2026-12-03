@@ -1403,42 +1403,52 @@ export async function POST(req: NextRequest) {
             }
 
             // Enviar email al destinatario (usar datos del gift card, no de metadata)
-            const finalRecipientEmail = giftCard.recipient_email || pi.metadata?.recipient_email;
-            const finalRecipientName = giftCard.recipient_name || pi.metadata?.recipient_name;
-            
+            const giftRecipientEmail = giftCard.recipient_email || pi.metadata?.recipient_email;
+            const giftRecipientName = giftCard.recipient_name || pi.metadata?.recipient_name;
+
+            // Quien regala (la socia que compro la tarjeta), para "X ha pensado en ti"
+            const { data: purchaserProfile } = await supabase
+              .from("profiles")
+              .select("full_name, first_name, email")
+              .eq("id", purchaserId || "")
+              .maybeSingle();
+            const purchaserName = purchaserProfile?.full_name || purchaserProfile?.first_name || null;
+
+            // Sin destinatario: la tarjeta (con el mismo diseño) se envía a la compradora para que la guarde o la reenvíe
+            const sendToPurchaser = !giftRecipientEmail;
+            const finalRecipientEmail = giftRecipientEmail || purchaserProfile?.email || null;
+            const finalRecipientName = sendToPurchaser ? purchaserName : giftRecipientName;
+
             if (finalRecipientEmail) {
               const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://semzoprive.com";
               const amountEuros = (giftCard.amount / 100).toFixed(0);
               const emailService = EmailServiceProduction.getInstance();
 
-              // Quien regala (la socia que compro la tarjeta), para "X ha pensado en ti"
-              const { data: purchaserProfile } = await supabase
-                .from("profiles")
-                .select("full_name, first_name")
-                .eq("id", purchaserId || "")
-                .maybeSingle();
               // Plantilla de Erika (lib/service-emails/gift-card-recipient.ts)
               const giftEmail = buildGiftCardRecipientEmail({
                 recipientName: finalRecipientName,
-                purchaserName: purchaserProfile?.full_name || purchaserProfile?.first_name || null,
+                purchaserName: sendToPurchaser ? null : purchaserName,
                 amountEuros,
                 code: giftCard.code,
                 personalMessage: giftCard.personal_message,
                 expiresAt: (giftCard as any).expires_at,
                 redeemUrl: `${siteUrl}/membresias`,
               });
+              const giftSubject = sendToPurchaser
+                ? `Tu Gift Card de ${amountEuros}€ está lista · SEMZO PRIVÉ`
+                : giftEmail.subject;
 
               await emailService.sendWithResend({
                 to: finalRecipientEmail,
-                subject: giftEmail.subject,
+                subject: giftSubject,
                 html: giftEmail.html,
               })
                 .then((sent) =>
                   logEmail({
                     recipientEmail: finalRecipientEmail,
                     recipientName: finalRecipientName || null,
-                    subject: giftEmail.subject,
-                    emailType: "gift_card_recipient",
+                    subject: giftSubject,
+                    emailType: sendToPurchaser ? "gift_card_purchaser" : "gift_card_recipient",
                     status: sent ? "sent" : "failed",
                     metadata: { code: giftCard.code },
                   }),
