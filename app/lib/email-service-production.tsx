@@ -31,7 +31,7 @@ import { COLECCIONA_READY_HTML, COLECCIONA_READY_SUBJECT } from "@/lib/service-e
 import { MEMBER_WELCOME_HTML, MEMBER_WELCOME_SUBJECT } from "@/lib/service-emails/member-welcome"
 import { ACCOUNT_CONFIRMATION_HTML, ACCOUNT_CONFIRMATION_SUBJECT } from "@/lib/service-emails/account-confirmation"
 import { firstNameOf, renderServiceTemplate } from "@/lib/service-emails/render"
-import { GIFT_CARD_RECIPIENT_HTML } from "@/lib/service-emails/gift-card-recipient"
+import { GIFT_CARD_RECIPIENT_HTML, giftCardBuyerTemplate } from "@/lib/service-emails/gift-card-recipient"
 import { SHIPMENT_ON_ITS_WAY_HTML, SHIPMENT_ON_ITS_WAY_SUBJECT } from "@/lib/service-emails/shipment-on-its-way"
 import { NEXT_BAG_QUEUED_HTML, NEXT_BAG_QUEUED_SUBJECT } from "@/lib/service-emails/next-bag-queued"
 import {
@@ -258,21 +258,10 @@ export function buildNextBagQueuedEmail(data: { fullName: string | null; bagName
 const escapeHtmlText = (value: string) =>
   value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;")
 
-/** Gift Card recibida (la manda el webhook de Stripe al confirmarse el pago de la tarjeta). */
-export function buildGiftCardRecipientEmail(data: {
-  recipientName?: string | null
-  purchaserName?: string | null
-  amountEuros: number | string
-  code: string
-  personalMessage?: string | null
-  expiresAt?: string | null
-  redeemUrl: string
-}): { subject: string; html: string } {
-  const purchaser = firstNameOf(data.purchaserName) || "Alguien especial"
-  const recipientFirst = firstNameOf(data.recipientName)
-  const message = (data.personalMessage || "").trim()
-  const expires = data.expiresAt ? new Date(data.expiresAt) : null
-
+/** Bloques opcionales comunes: mensaje personal y caducidad. */
+function giftCardBlocks(personalMessage?: string | null, expiresAt?: string | null) {
+  const message = (personalMessage || "").trim()
+  const expires = expiresAt ? new Date(expiresAt) : null
   const messageBlock = message
     ? `<table border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;margin-bottom:24px;">
                       <tr>
@@ -290,6 +279,22 @@ export function buildGiftCardRecipientEmail(data: {
                       Válida hasta el ${expires.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" })}
                     </p>`
       : ""
+  return { messageBlock, expiryLine }
+}
+
+/** Gift Card recibida (la manda el webhook de Stripe al confirmarse el pago de la tarjeta). */
+export function buildGiftCardRecipientEmail(data: {
+  recipientName?: string | null
+  purchaserName?: string | null
+  amountEuros: number | string
+  code: string
+  personalMessage?: string | null
+  expiresAt?: string | null
+  redeemUrl: string
+}): { subject: string; html: string } {
+  const purchaser = firstNameOf(data.purchaserName) || "Alguien especial"
+  const recipientFirst = firstNameOf(data.recipientName)
+  const { messageBlock, expiryLine } = giftCardBlocks(data.personalMessage, data.expiresAt)
 
   return {
     subject: data.purchaserName
@@ -304,6 +309,44 @@ export function buildGiftCardRecipientEmail(data: {
         importe: formatEuroAmount(data.amountEuros).replace(/,00$/, ""),
         codigo_gift_card: data.code,
         url_canje: data.redeemUrl,
+        bloque_mensaje: messageBlock,
+        linea_caducidad: expiryLine,
+      },
+      ["url_canje"],
+      ["bloque_mensaje", "linea_caducidad"],
+    ),
+  }
+}
+
+/** Gift Card comprada: a quien paga. `sentTo` = destinatario al que ya se le ha enviado (si lo hay). */
+export function buildGiftCardBuyerEmail(data: {
+  buyerName?: string | null
+  sentTo?: string | null
+  amountEuros: number | string
+  code: string
+  personalMessage?: string | null
+  expiresAt?: string | null
+  membershipsUrl: string
+}): { subject: string; html: string } {
+  const buyerFirst = firstNameOf(data.buyerName)
+  const amount = formatEuroAmount(data.amountEuros).replace(/,00$/, "")
+  const sentTo = (data.sentTo || "").trim()
+  const { messageBlock, expiryLine } = giftCardBlocks(data.personalMessage, data.expiresAt)
+
+  return {
+    subject: sentTo
+      ? `Tu regalo de ${amount}€ va en camino · SEMZO PRIVÉ`
+      : `Tu Gift Card de ${amount}€ está lista · SEMZO PRIVÉ`,
+    html: renderServiceTemplate(
+      giftCardBuyerTemplate(),
+      {
+        saludo_nombre: buyerFirst ? ` ${buyerFirst}` : "",
+        texto_intro: sentTo
+          ? `Gracias por tu compra. Hemos enviado tu tarjeta regalo a ${sentTo}. Aquí tienes una copia por si quieres reenviársela.`
+          : "Gracias por tu compra. Guárdala o reenvíala a quien quieras sorprender.",
+        importe: amount,
+        codigo_gift_card: data.code,
+        url_canje: data.membershipsUrl,
         bloque_mensaje: messageBlock,
         linea_caducidad: expiryLine,
       },

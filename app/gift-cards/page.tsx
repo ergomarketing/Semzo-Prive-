@@ -134,7 +134,7 @@ function GiftCardForm() {
             {recipientEmail ? t("sentTo", { email: recipientEmail }) : t("saveCode")}
           </p>
           
-          <Link href="/coleccion">
+          <Link href="/catalog">
             <Button 
               className="w-full h-14 rounded-none text-sm uppercase tracking-widest font-medium"
               style={{ backgroundColor: "#1a1a4b", color: "#ffffff" }}

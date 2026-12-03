@@ -31,7 +31,7 @@ export const GIFT_CARD_RECIPIENT_HTML = `<!DOCTYPE html>
         <table border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;">
           <tr>
             <td align="center" style="padding:32px 20px 20px 20px;">
-              <img src="https://semzoprive.com/images/logo-semzo-prive.png"
+              <img src="https://semzoprive.com/_next/image?url=%2Fimages%2Flogo-semzo-prive.png&amp;w=384&amp;q=75"
                    alt="SEMZO PRIVÉ"
                    width="180"
                    style="display:block;height:auto;max-width:180px;border:0;" />
@@ -45,7 +45,7 @@ export const GIFT_CARD_RECIPIENT_HTML = `<!DOCTYPE html>
         <table border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse:collapse;">
           <tr>
             <td style="padding:0;">
-              <img src="https://h0ayghjex33jktep.public.blob.vercel-storage.com/blog-images/giftcard%20sp.png" 
+              <img src="https://semzoprive.com/_next/image?url=https%3A%2F%2Fh0ayghjex33jktep.public.blob.vercel-storage.com%2Fblog-images%2Fgiftcard%2520sp.png&amp;w=1200&amp;q=75"
                    alt="Tarjeta de Regalo SEMZO PRIVÉ" 
                    width="600" 
                    style="display:block;width:100%;height:auto;border:0;" />
@@ -258,3 +258,24 @@ export const GIFT_CARD_RECIPIENT_HTML = `<!DOCTYPE html>
 </body>
 </html>
 `
+
+/**
+ * Version para quien compra: el mismo diseño, cambiando solo los textos que hablan de "recibir un regalo".
+ * Cada sustitucion falla en voz alta si la plantilla cambia, para no volver a enviar a la compradora el texto
+ * de quien recibe. Huecos propios: {{texto_intro}}.
+ */
+export function giftCardBuyerTemplate(): string {
+  const swaps: [RegExp, string][] = [
+    [/SEMZO PRIVÉ · Tienes un regalo/, "SEMZO PRIVÉ · Tu tarjeta regalo"],
+    [/Un detalle exclusivo\n/, "Tu compra\n"],
+    [/Alguien quiere que disfrutes del lujo/, "Tu tarjeta regalo está lista"],
+    [/<p style="margin:0 0 20px 0;"><strong>\{\{nombre_comprador\}\}<\/strong> ha pensado en ti\.[^<]*<\/p>/, '<p style="margin:0 0 20px 0;">{{texto_intro}}</p>'],
+    [/Úsala para acceder a la colección, reservar ese bolso que llevas tiempo mirando o como parte del pago de tu membresía\./, "Para usarla solo hay que introducir el código en el carrito, al elegir una membresía o un Pase Bolso."],
+    [/Canjear mi regalo\n/, "Ver membresías\n"],
+    [/Explorar la colección primero/, "Explorar la colección"],
+  ]
+  return swaps.reduce((html, [from, to]) => {
+    if (!from.test(html)) throw new Error(`Plantilla de gift card: no se encontró ${from.source}`)
+    return html.replace(from, to)
+  }, GIFT_CARD_RECIPIENT_HTML)
+}

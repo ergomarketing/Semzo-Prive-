@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { reservationsToExtendOnRenewal } from "@/lib/pass-reservation-rules";
+import { giftCardEmailPlan, giftCardWebhookAction } from "@/lib/gift-card-rules";
+import { consumeGiftCardBalance } from "@/lib/gift-card-consume";
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 import { render } from "@react-email/components";
-import { EmailServiceProduction, buildGiftCardRecipientEmail, buildMembershipRenewedEmail, buildSepaChargeFailedEmail, buildSepaManualPaidEmail } from "@/app/lib/email-service-production";
+import { EmailServiceProduction, buildGiftCardRecipientEmail, buildGiftCardBuyerEmail, buildMembershipRenewedEmail, buildSepaChargeFailedEmail, buildSepaManualPaidEmail } from "@/app/lib/email-service-production";
 import { mapStripeStatusToInternal } from "@/lib/membership-state-mapper";
 import { isIdentityVerified } from "@/lib/identity-status";
 import { syncMembershipFromStripe } from "@/app/api/membership/activate/orchestrator";
@@ -347,14 +349,14 @@ export async function POST(req: NextRequest) {
             const giftCardConsumedCents = intent?.gift_card_applied_cents || 0;
 
             if (giftCardConsumedCents > 0) {
-              const { data: rpcResult } = await supabase.rpc("consume_gift_card_atomic", {
-                p_gift_card_id: giftCardId,
-                p_amount: giftCardConsumedCents,  // EN CENTAVOS
-                p_user_id: userId,
-                p_reference_id: session.id,       // cs_xxx — idempotencia
-                p_reference_type: "bag_pass",
+              const consumed = await consumeGiftCardBalance(supabase, {
+                giftCardId,
+                amountCents: giftCardConsumedCents,
+                userId,
+                referenceId: session.id, // cs_xxx — idempotencia
+                referenceType: "bag_pass",
               });
-              console.log("[v0] [bag_pass_webhook] gift card consumed:", { giftCardConsumedCents, rpcResult });
+              console.log("[v0] [bag_pass_webhook] gift card consumed:", { giftCardConsumedCents, consumed });
             }
           }
 
@@ -704,15 +706,15 @@ export async function POST(req: NextRequest) {
 
         if (resolvedGiftCardId && (activeIntent?.gift_card_applied_cents ?? 0) > 0) {
           const giftCardConsumedCents = activeIntent!.gift_card_applied_cents;
-          const { error: consumeError } = await supabase.rpc("consume_gift_card_atomic", {
-            p_gift_card_id: resolvedGiftCardId,
-            p_amount: giftCardConsumedCents,  // EN CENTAVOS
-            p_user_id: userId,
-            p_reference_id: session.id,
-            p_reference_type: "membership",
+          const consumed = await consumeGiftCardBalance(supabase, {
+            giftCardId: resolvedGiftCardId,
+            amountCents: giftCardConsumedCents,
+            userId,
+            referenceId: session.id,
+            referenceType: "membership",
           });
 
-          if (!consumeError && resolvedIntentId) {
+          if (consumed && resolvedIntentId) {
             // Marcar el intent con gift_card_consumed_at para trazabilidad
             await supabase
               .from("membership_intents")
@@ -723,9 +725,6 @@ export async function POST(req: NextRequest) {
               .eq("id", resolvedIntentId);
           }
 
-          if (consumeError) {
-            console.error("[WEBHOOK] consume_gift_card_atomic failed:", consumeError.message);
-          }
         }
 
         // Marcar el intent como paid_pending_verification
@@ -1373,136 +1372,133 @@ export async function POST(req: NextRequest) {
         if (pi.metadata?.type === "gift_card") {
           const purchaserId = pi.metadata?.user_id;
 
-          // Buscar la gift card por stripe_payment_intent_id (forma más precisa)
-          // o por purchased_by + status + amount como fallback
-          let giftCard = null;
-          
-          // Primero buscar por payment_intent_id (método preferido)
-          const { data: giftCardByPI } = await supabase
+          // La tarjeta se busca SOLO por su cobro y en cualquier estado. Nada de buscar "otra pendiente del mismo
+          // importe": en un reintento activaria una tarjeta que no se ha pagado.
+          const { data: giftCard, error: giftCardError } = await supabase
             .from("gift_cards")
-            .select("id, code, amount, personal_message, recipient_email, recipient_name, expires_at")
+            .select("id, code, amount, status, personal_message, recipient_email, recipient_name, expires_at")
             .eq("stripe_payment_intent_id", pi.id)
-            .eq("status", "pending")
             .maybeSingle();
-          
-          if (giftCardByPI) {
-            giftCard = giftCardByPI;
-          } else {
-            // Fallback: buscar por purchased_by + amount (para gift cards antiguas)
-            const amountCents = pi.amount;
-            const { data: giftCardByAmount } = await supabase
-              .from("gift_cards")
-              .select("id, code, amount, personal_message, recipient_email, recipient_name, expires_at")
-              .eq("purchased_by", purchaserId)
-              .eq("status", "pending")
-              .eq("amount", amountCents)
-              .order("created_at", { ascending: false })
-              .limit(1)
-              .maybeSingle();
-            
-            giftCard = giftCardByAmount;
+          // Un fallo aqui o al activar hace que el evento quede como fallido y Stripe lo reintente.
+          if (giftCardError) throw new Error(`Gift card ${pi.id}: ${giftCardError.message}`);
+
+          if (!giftCard) {
+            await supabase.from("admin_notifications").insert({
+              type: "gift_card_problem",
+              priority: "high",
+              title: "Pago de gift card sin tarjeta",
+              message: `Se cobraron ${(pi.amount / 100).toFixed(2)} € (${pi.id}) pero no existe ninguna tarjeta para ese cobro. Revísalo en Stripe.`,
+              metadata: { payment_intent: pi.id, user_id: purchaserId || null },
+            });
+            break;
           }
 
-          if (giftCard) {
-            // Activar la gift card (gift_cards no tiene columna activated_at; incluirla hacía fallar el update)
+          const { data: sentEmails } = await supabase
+            .from("email_logs")
+            .select("id")
+            .like("email_type", "gift_card_%")
+            .eq("status", "sent")
+            .eq("metadata->>code", giftCard.code)
+            .limit(1);
+          const action = giftCardWebhookAction(giftCard.status, !!sentEmails?.length);
+          if (action === "ignore") break;
+
+          if (action === "activate") {
             const { error: activateGiftError } = await supabase
               .from("gift_cards")
-              .update({
-                status: "active",
-                stripe_payment_intent_id: pi.id,
-                updated_at: now,
-              })
-              .eq("id", giftCard.id);
-            if (activateGiftError) {
-              console.error("[stripe-webhook] Error activando gift card:", activateGiftError.message);
-            }
-
-            // Enviar email al destinatario (usar datos del gift card, no de metadata)
-            const giftRecipientEmail = giftCard.recipient_email || pi.metadata?.recipient_email;
-            const giftRecipientName = giftCard.recipient_name || pi.metadata?.recipient_name;
-
-            // Quien regala (la socia que compro la tarjeta), para "X ha pensado en ti"
-            const { data: purchaserProfile } = await supabase
-              .from("profiles")
-              .select("full_name, first_name, email")
-              .eq("id", purchaserId || "")
-              .maybeSingle();
-            const purchaserName = purchaserProfile?.full_name || purchaserProfile?.first_name || null;
-
-            // Sin destinatario: la tarjeta (con el mismo diseño) se envía a la compradora para que la guarde o la reenvíe
-            const sendToPurchaser = !giftRecipientEmail;
-            const finalRecipientEmail = giftRecipientEmail || purchaserProfile?.email || null;
-            const finalRecipientName = sendToPurchaser ? purchaserName : giftRecipientName;
-
-            if (finalRecipientEmail) {
-              const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://semzoprive.com";
-              const amountEuros = (giftCard.amount / 100).toFixed(0);
-              const emailService = EmailServiceProduction.getInstance();
-
-              // Plantilla de Erika (lib/service-emails/gift-card-recipient.ts)
-              const giftEmail = buildGiftCardRecipientEmail({
-                recipientName: finalRecipientName,
-                purchaserName: sendToPurchaser ? null : purchaserName,
-                amountEuros,
-                code: giftCard.code,
-                personalMessage: giftCard.personal_message,
-                expiresAt: (giftCard as any).expires_at,
-                redeemUrl: `${siteUrl}/membresias`,
-              });
-              const giftSubject = sendToPurchaser
-                ? `Tu Gift Card de ${amountEuros}€ está lista · SEMZO PRIVÉ`
-                : giftEmail.subject;
-
-              await emailService.sendWithResend({
-                to: finalRecipientEmail,
-                subject: giftSubject,
-                html: giftEmail.html,
-              })
-                .then((sent) =>
-                  logEmail({
-                    recipientEmail: finalRecipientEmail,
-                    recipientName: finalRecipientName || null,
-                    subject: giftSubject,
-                    emailType: sendToPurchaser ? "gift_card_purchaser" : "gift_card_recipient",
-                    status: sent ? "sent" : "failed",
-                    metadata: { code: giftCard.code },
-                  }),
-                )
-                .catch((err) => console.error("[stripe-webhook] Error enviando email de gift card:", err));
-            }
-
-            // Notificar al admin
-            const adminEmailService = EmailServiceProduction.getInstance();
-            const amountEurosAdmin = (giftCard.amount / 100).toFixed(0);
-            await adminEmailService
-              .sendWithResend({
-                to: "mailbox@semzoprive.com",
-                subject: `[Admin] Nueva Gift Card vendida - ${amountEurosAdmin}€`,
-                html: await render(
-                  <AdminNotificationEmail
-                    title="Nueva Gift Card vendida"
-                    rows={[
-                      { label: "Codigo", value: giftCard.code },
-                      { label: "Monto", value: `${amountEurosAdmin}€` },
-                      { label: "Destinatario", value: `${finalRecipientName || "N/A"} (${finalRecipientEmail || "N/A"})` },
-                      { label: "Fecha", value: new Date().toLocaleString("es-ES") },
-                    ]}
-                  />,
-                ),
-              })
-              .then((sent) =>
-                logEmail({
-                  recipientEmail: "mailbox@semzoprive.com",
-                  recipientName: "Admin",
-                  subject: `[Admin] Nueva Gift Card vendida - ${amountEurosAdmin}€`,
-                  emailType: "admin_gift_card_sold",
-                  status: sent ? "sent" : "failed",
-                  metadata: { code: giftCard.code },
-                }),
-              )
-              .catch((err) => console.error("[stripe-webhook] Error notificando gift card al admin:", err));
-
+              .update({ status: "active", updated_at: now })
+              .eq("id", giftCard.id)
+              .eq("status", "pending");
+            // Sin tarjeta activa no se envia el codigo.
+            if (activateGiftError) throw new Error(`No se pudo activar la gift card ${giftCard.id}: ${activateGiftError.message}`);
           }
+
+          // Quien regala (quien compro la tarjeta)
+          const { data: purchaserProfile } = await supabase
+            .from("profiles")
+            .select("full_name, first_name, email")
+            .eq("id", purchaserId || "")
+            .maybeSingle();
+          const purchaserName = purchaserProfile?.full_name || purchaserProfile?.first_name || null;
+          const recipientEmail = giftCard.recipient_email || pi.metadata?.recipient_email || null;
+          const recipientName = giftCard.recipient_name || pi.metadata?.recipient_name || null;
+
+          const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://semzoprive.com";
+          const amountEuros = (giftCard.amount / 100).toFixed(0);
+          const emailService = EmailServiceProduction.getInstance();
+          const common = {
+            amountEuros,
+            code: giftCard.code,
+            personalMessage: giftCard.personal_message,
+            expiresAt: giftCard.expires_at,
+          };
+          const failedEmails: string[] = [];
+          for (const item of giftCardEmailPlan(recipientEmail, purchaserProfile?.email)) {
+            const email =
+              item.kind === "recipient"
+                ? buildGiftCardRecipientEmail({ ...common, recipientName, purchaserName, redeemUrl: `${siteUrl}/membresias` })
+                : buildGiftCardBuyerEmail({
+                    ...common,
+                    buyerName: purchaserName,
+                    sentTo: item.kind === "buyer_sent" ? recipientEmail : null,
+                    membershipsUrl: `${siteUrl}/membresias`,
+                  });
+            let sent = false;
+            try {
+              sent = !!(await emailService.sendWithResend({ to: item.to, subject: email.subject, html: email.html }));
+            } catch (err) {
+              console.error("[stripe-webhook] Error enviando email de gift card:", err);
+            }
+            if (!sent) failedEmails.push(item.to);
+            await logEmail({
+              recipientEmail: item.to,
+              recipientName: (item.kind === "recipient" ? recipientName : purchaserName) || null,
+              subject: email.subject,
+              emailType: item.kind === "recipient" ? "gift_card_recipient" : "gift_card_buyer",
+              status: sent ? "sent" : "failed",
+              metadata: { code: giftCard.code },
+            }).catch((err) => console.error("[stripe-webhook] No se pudo registrar el correo de gift card:", err));
+          }
+          if (failedEmails.length) {
+            await supabase.from("admin_notifications").insert({
+              type: "gift_card_problem",
+              priority: "high",
+              title: "Gift card activada pero un correo no salió",
+              message: `Tarjeta ${giftCard.code} (${amountEuros} €): no se pudo enviar a ${failedEmails.join(", ")}. Reenvíaselo a mano.`,
+              metadata: { payment_intent: pi.id },
+            });
+          }
+
+          // Notificar al admin
+          const adminSubject = `[Admin] Nueva Gift Card vendida - ${amountEuros}€`;
+          await emailService
+            .sendWithResend({
+              to: "mailbox@semzoprive.com",
+              subject: adminSubject,
+              html: await render(
+                <AdminNotificationEmail
+                  title="Nueva Gift Card vendida"
+                  rows={[
+                    { label: "Codigo", value: giftCard.code },
+                    { label: "Monto", value: `${amountEuros}€` },
+                    { label: "Comprada por", value: `${purchaserName || "N/A"} (${purchaserProfile?.email || "N/A"})` },
+                    { label: "Destinatario", value: recipientEmail ? `${recipientName || "N/A"} (${recipientEmail})` : "Sin destinatario (enviada a quien compra)" },
+                    { label: "Fecha", value: new Date().toLocaleString("es-ES") },
+                  ]}
+                />,
+              ),
+            })
+            .then((sent) =>
+              logEmail({
+                recipientEmail: "mailbox@semzoprive.com",
+                recipientName: "Admin",
+                subject: adminSubject,
+                emailType: "admin_gift_card_sold",
+                status: sent ? "sent" : "failed",
+                metadata: { code: giftCard.code },
+              }),
+            )
+            .catch((err) => console.error("[stripe-webhook] Error notificando gift card al admin:", err));
           break;
         }
 

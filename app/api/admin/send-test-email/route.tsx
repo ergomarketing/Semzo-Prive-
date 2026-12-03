@@ -7,7 +7,7 @@ import { logEmail } from "@/lib/email-logger"
 import { getResendApiKey } from "@/lib/resend-api-key"
 import { EmailServiceProduction } from "@/app/lib/email-service-production"
 import LifecycleSequenceEmail from "@/emails/templates/lifecycle-sequence"
-import { buildAccountConfirmationEmail, buildBagPassPurchaseUserEmail, buildMemberWelcomeEmail, buildMembershipCancelledEmail, buildColeccionaReadyEmail, buildColeccionaSaleEmail, buildSepaPreNoticeEmail, buildSepaExecutionEmail, buildSepaChargeFailedEmail, buildSepaManualPaidEmail, buildNextBagQueuedEmail, buildGiftCardRecipientEmail, buildWithdrawalProcessedEmail, buildReturnReceivedEmail, buildReturnLabelReminderEmail, buildPickupConfirmedEmail, buildSuspendedReturnEmail, buildPaymentFailedEmail, buildPaymentReceiptEmail, buildRefundEmail, buildMembershipRenewedEmail } from "@/app/lib/email-service-production"
+import { buildAccountConfirmationEmail, buildBagPassPurchaseUserEmail, buildMemberWelcomeEmail, buildMembershipCancelledEmail, buildColeccionaReadyEmail, buildColeccionaSaleEmail, buildSepaPreNoticeEmail, buildSepaExecutionEmail, buildSepaChargeFailedEmail, buildSepaManualPaidEmail, buildNextBagQueuedEmail, buildGiftCardRecipientEmail, buildGiftCardBuyerEmail, buildWithdrawalProcessedEmail, buildReturnReceivedEmail, buildReturnLabelReminderEmail, buildPickupConfirmedEmail, buildSuspendedReturnEmail, buildPaymentFailedEmail, buildPaymentReceiptEmail, buildRefundEmail, buildMembershipRenewedEmail } from "@/app/lib/email-service-production"
 import { renderReturnReminderBrandEmail } from "@/emails/templates/return-reminder-brand"
 
 /**
@@ -36,6 +36,8 @@ const CODE_EMAILS = [
   { group: "Pagos", key: "payment_failed_3", label: "Pago fallido · aviso 3" },
   { group: "Pagos", key: "bag_pass_purchased", label: "Pase Bolso listo" },
   { group: "Pagos", key: "gift_card_recipient", label: "Gift card recibida" },
+  { group: "Pagos", key: "gift_card_buyer", label: "Gift card comprada (sin destinatario)" },
+  { group: "Pagos", key: "gift_card_buyer_sent", label: "Gift card comprada (confirmación con destinatario)" },
   { group: "Pagos", key: "sepa_pre_execution", label: "Aviso previo de cargo SEPA" },
   { group: "Pagos", key: "sepa_execution", label: "Cargo SEPA ejecutado" },
   { group: "Pagos", key: "sepa_charge_failed", label: "Cargo SEPA rechazado (fondos insuficientes)" },
@@ -126,6 +128,17 @@ async function buildServiceTestEmail(key: string): Promise<{ subject: string; ht
         personalMessage: "Para que disfrutes de lo que más te gusta. Con cariño.",
         expiresAt: new Date(Date.now() + 2 * 365 * 24 * 60 * 60 * 1000).toISOString(),
         redeemUrl: `${TEST_SITE}/membresias`,
+      })
+    case "gift_card_buyer":
+    case "gift_card_buyer_sent":
+      return buildGiftCardBuyerEmail({
+        buyerName: "Erika González",
+        sentTo: key === "gift_card_buyer_sent" ? "rosa@ejemplo.com" : null,
+        amountEuros: 150,
+        code: "SEMZO-AB12-CD34",
+        personalMessage: "Para que disfrutes de lo que más te gusta. Con cariño.",
+        expiresAt: new Date(Date.now() + 2 * 365 * 24 * 60 * 60 * 1000).toISOString(),
+        membershipsUrl: `${TEST_SITE}/membresias`,
       })
     case "sepa_pre_execution":
       return buildSepaPreNoticeEmail({

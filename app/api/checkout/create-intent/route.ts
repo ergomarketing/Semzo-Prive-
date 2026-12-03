@@ -76,6 +76,8 @@ export async function POST(request: NextRequest) {
         .from("gift_cards")
         .select("id, code, amount")
         .ilike("code", giftCard.code.trim())
+        .eq("status", "active")
+        .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
         .gt("amount", 0)
         .limit(1)
         .single()

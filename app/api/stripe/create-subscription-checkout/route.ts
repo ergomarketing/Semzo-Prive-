@@ -266,10 +266,11 @@ export async function POST(request: NextRequest) {
         // El saldo REAL de la gift card se lee en la base de datos: el importe que manda el navegador nunca puede superarlo.
         const { data: gcRow } = await getServiceClient()
           .from("gift_cards")
-          .select("amount, status")
+          .select("amount, status, expires_at")
           .eq("id", gift_card_id)
           .maybeSingle()
-        const gcBalanceCents = gcRow && gcRow.status === "active" ? gcRow.amount || 0 : 0
+        const gcExpired = !!gcRow?.expires_at && new Date(gcRow.expires_at) < new Date()
+        const gcBalanceCents = gcRow && gcRow.status === "active" && !gcExpired ? gcRow.amount || 0 : 0
         const giftCardCents = Math.min(Math.round(giftCardAmountEuros * 100), gcBalanceCents)
         const amountOffCents = Math.min(giftCardCents, planAmountCents)
 
