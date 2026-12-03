@@ -16,7 +16,7 @@ export const dynamic = "force-static"
 // `title.absolute` evita que se aplique el template "%s | Semzo Privé" del
 // layout (el title ya termina en "SEMZO PRIVÉ").
 const HOME_TITLE =
-  "Alquiler de Bolsos de Lujo en España | Chanel, Louis Vuitton, Dior | SEMZO PRIVÉ"
+  "Alquiler de bolsos de lujo en España | SEMZO PRIVÉ"
 const HOME_DESCRIPTION =
   "Alquila bolsos Chanel, Louis Vuitton, Dior, Prada y Loewe. Membresías desde 19,99 €/mes, envío gratis en 24h y sin permanencia."
 

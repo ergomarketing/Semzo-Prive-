@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { reservationsToExtendOnRenewal } from "@/lib/pass-reservation-rules";
 import Stripe from "stripe";
 import { createClient } from "@supabase/supabase-js";
 import { render } from "@react-email/components";
@@ -989,16 +990,30 @@ export async function POST(req: NextRequest) {
         // (devolucion vencida) aunque la socia ya pago la renovacion y sigue
         // con el mismo bolso. Tambien revierte una reserva que ya hubiera
         // caido en overdue por este mismo motivo antes de que llegara el pago.
-        await supabase
+        //
+        // EXCEPCION: la cuota Petite no incluye bolso. Una reserva con pase semanal
+        // dura lo que dura el pase: si se alargara aqui, una socia que paga la cuota
+        // pero no el pase se quedaria el bolso sin que nunca venciera.
+        const { data: openReservations, error: openReservationsError } = await supabase
           .from("reservations")
-          .update({
-            status: "active",
-            end_date: renewalEnd.toISOString(),
-            updated_at: now,
-          })
+          .select("id, bag_pass_id")
           .eq("user_id", membership.user_id)
           .in("status", ["active", "overdue"])
           .or("is_admin_rent.is.null,is_admin_rent.eq.false");
+        if (openReservationsError) {
+          console.error("[WEBHOOK] No se pudieron leer las reservas a renovar:", openReservationsError.message);
+        }
+        const idsToExtend = reservationsToExtendOnRenewal(membership.membership_type, openReservations || []);
+        if (idsToExtend.length > 0) {
+          await supabase
+            .from("reservations")
+            .update({
+              status: "active",
+              end_date: renewalEnd.toISOString(),
+              updated_at: now,
+            })
+            .in("id", idsToExtend);
+        }
 
         // payment_history no tiene UNIQUE en stripe_invoice_id (el upsert con
         // onConflict fallaba en silencio) y amount es integer: se guarda en centimos.
@@ -1651,7 +1666,6 @@ export async function POST(req: NextRequest) {
 
       case "payment_intent.payment_failed": {
         const pi = event.data.object as Stripe.PaymentIntent;
-        const piUserId = pi.metadata?.user_id;
 
         // CASO ESPECIAL: cargo por no devolución de bolso (cron execute-sepa-charges).
         // El PaymentIntent de SEPA suele quedar "processing" varios días y solo falla
@@ -1737,54 +1751,9 @@ export async function POST(req: NextRequest) {
           break;
         }
 
-        if (piUserId) {
-          // Actualizar failed_payment_count en user_memberships
-          const { data: piMembership } = await supabase
-            .from("user_memberships")
-            .select("failed_payment_count, dunning_status")
-            .eq("user_id", piUserId)
-            .single();
-
-          let piIsFirstFailure = false;
-          if (piMembership) {
-            const piFailedCount = (piMembership.failed_payment_count || 0) + 1;
-            // Mismo vocabulario que el cron de seguimiento (e1_sent/e2_sent/e3_sent).
-            // No reiniciar una secuencia de dunning ya en curso.
-            piIsFirstFailure = !piMembership.dunning_status;
-            const piNewDunningStatus = piIsFirstFailure ? "e1_sent" : piMembership.dunning_status;
-            await supabase
-              .from("user_memberships")
-              .update({
-                failed_payment_count: piFailedCount,
-                dunning_status: piNewDunningStatus,
-                ...(piIsFirstFailure ? { past_due_since: now } : {}),
-                updated_at: now,
-              })
-              .eq("user_id", piUserId);
-          }
-
-          // Leer datos basicos del perfil para enviar email
-          const { data: piProfile } = await supabase
-            .from("profiles")
-            .select("email, full_name, first_name, last_name")
-            .eq("id", piUserId)
-            .single();
-
-          // Enviar E1 solo en el primer fallo de este ciclo (evita duplicar
-          // el email en cada reintento automático de Stripe).
-          if (piProfile && piIsFirstFailure) {
-            const piCustomerName = piProfile.full_name || 
-              `${piProfile.first_name || ""} ${piProfile.last_name || ""}`.trim() || 
-              "Cliente";
-            const emailService = EmailServiceProduction.getInstance();
-            await emailService.sendPaymentFailedEmail({
-              userEmail: piProfile.email,
-              userName: piCustomerName,
-              amount: pi.amount ? (pi.amount / 100).toFixed(2) : undefined,
-              reason: pi.last_payment_error?.message || "Pago rechazado"
-            });
-          }
-        }
+        // Cualquier otro PaymentIntent rechazado (pase semanal, compra de un bolso, gift card, carrito) NO es un
+        // impago de membresia: no suma fallos ni abre el aviso de morosidad. Los impagos de la cuota llegan solo
+        // por invoice.payment_failed, que es lo que cuenta para los 3 impagos del cargo por no devolucion.
         break;
       }
 

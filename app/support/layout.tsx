@@ -10,7 +10,7 @@ import { faqCategoriesData } from "./faq-data"
 // las identifican como datos estructurados y las citan en sus respuestas.
 
 export const metadata: Metadata = {
-  title: "Centro de Ayuda Semzo Privé | Preguntas Frecuentes",
+  title: { absolute: "Centro de ayuda y preguntas frecuentes | SEMZO PRIVÉ" },
   description:
     "Respuestas a tus preguntas sobre el alquiler de bolsos de lujo en Semzo Privé: membresías, reservas, entrega en Marbella y Málaga, autenticidad, devoluciones y pagos.",
   alternates: {
