@@ -1389,16 +1389,18 @@ export async function POST(req: NextRequest) {
           }
 
           if (giftCard) {
-            // Activar la gift card
-            await supabase
+            // Activar la gift card (gift_cards no tiene columna activated_at; incluirla hacía fallar el update)
+            const { error: activateGiftError } = await supabase
               .from("gift_cards")
               .update({
                 status: "active",
                 stripe_payment_intent_id: pi.id,
-                activated_at: now,
                 updated_at: now,
               })
               .eq("id", giftCard.id);
+            if (activateGiftError) {
+              console.error("[stripe-webhook] Error activando gift card:", activateGiftError.message);
+            }
 
             // Enviar email al destinatario (usar datos del gift card, no de metadata)
             const finalRecipientEmail = giftCard.recipient_email || pi.metadata?.recipient_email;
