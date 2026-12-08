@@ -7,7 +7,9 @@
  *   2. Pasadas >= 20 h desde el aviso, cuando el pase ya termino, cobra el pase de ese bolso con la tarjeta
  *      guardada (cobro sin la socia presente). Si falla reintenta cada dia, hasta 3 intentos.
  *   3. Si cobra: alarga la reserva 7 dias, suma el credito Colecciona y avisa.
- *   4. Si agota los intentos: avisa a la socia y a administracion; el bolso sigue su via normal de devolucion.
+ *   4. Si agota los intentos de una semana: avisa a la socia y a administracion y la reserva vence (se le pide la
+ *      devolucion). Mientras conserve el bolso se vuelve a intentar con el pase de la semana siguiente; las
+ *      semanas que no se cobraron no se cargan despues de golpe. Con la devolucion ya en Correos no se cobra.
  *
  * Idempotencia: colecciona_pass_renewals tiene (reserva, fin del pase) unico y cada intento usa una clave de
  * idempotencia de Stripe distinta solo cuando el intento anterior fallo de verdad.
@@ -22,6 +24,7 @@ import {
   normalizePassTier,
 } from "@/lib/colecciona-autocharge"
 import { creditPassPurchase } from "@/lib/ownership-pass-credit"
+import { isReturnOnItsWay, nextRenewalWeek, owesLatestWeek, type PassWeek } from "@/lib/pass-week-rules"
 import {
   sendRenewalFailed,
   sendRenewalGaveUp,
@@ -34,7 +37,8 @@ const DAY = 24 * HOUR
 const NOTICE_LEAD_MS = 2 * DAY
 const MIN_NOTICE_BEFORE_CHARGE_MS = 20 * HOUR
 const RETRY_GAP_MS = 20 * HOUR
-const LOOKBACK_MS = 14 * DAY
+// Hasta donde mirar atras: el maximo de semanas autorizadas mas un margen.
+const LOOKBACK_MS = (MAX_AUTO_RENEWALS + 2) * PASS_DAYS * DAY
 const MAX_ATTEMPTS = 3
 
 export interface RenewalRunSummary {
@@ -46,6 +50,11 @@ export interface RenewalRunSummary {
   skipped: number
   errors: string[]
 }
+
+type WeekRow = PassWeek & { reservation_id: string; ownership_progress_id: string }
+
+/** Datos de la semana que se esta cobrando, para cuando hay que rendirse. */
+type WeekContext = { periodEnd: Date; endDate: string | null; unpaidWeeks: number; closedWeeks: number }
 
 type RenewalRow = {
   id: string
@@ -127,7 +136,7 @@ export async function runColeccionaPassRenewals(supabase: SupabaseClient, now = 
 
   const { data: reservations, error } = await supabase
     .from("reservations")
-    .select("id, user_id, bag_id, bag_pass_id, status, membership_type, pass_expires_at")
+    .select("id, user_id, bag_id, bag_pass_id, status, membership_type, pass_expires_at, end_date")
     .not("bag_pass_id", "is", null)
     .in("status", ["active", "confirmed", "overdue"])
     .not("pass_expires_at", "is", null)
@@ -158,11 +167,23 @@ export async function runColeccionaPassRenewals(supabase: SupabaseClient, now = 
 
   const progressIds = (progressRes.data ?? []).map((p) => p.id as string)
   const consented = await getConsentedProgressIds(supabase, progressIds)
-  const { data: doneRows } = progressIds.length
-    ? await supabase.from("colecciona_pass_renewals").select("ownership_progress_id").eq("status", "succeeded").in("ownership_progress_id", progressIds)
-    : { data: [] as { ownership_progress_id: string }[] }
-  const doneByProgress = new Map<string, number>()
-  for (const r of doneRows ?? []) doneByProgress.set(String(r.ownership_progress_id), (doneByProgress.get(String(r.ownership_progress_id)) ?? 0) + 1)
+  const { data: weekRows, error: weeksError } = progressIds.length
+    ? await supabase
+        .from("colecciona_pass_renewals")
+        .select("reservation_id, ownership_progress_id, period_end, status")
+        .in("ownership_progress_id", progressIds)
+    : { data: [] as WeekRow[], error: null }
+  // Sin saber que semanas ya se intentaron no se puede cobrar con seguridad.
+  if (weeksError) throw weeksError
+  const allWeeks = (weekRows ?? []) as WeekRow[]
+  const { data: shipmentRows, error: shipmentsError } = await supabase
+    .from("shipments")
+    .select("reservation_id, return_status")
+    .in("reservation_id", petite.map((r) => r.id))
+  if (shipmentsError) throw shipmentsError
+  const returning = new Set(
+    (shipmentRows ?? []).filter((s) => isReturnOnItsWay(s.return_status as string | null)).map((s) => String(s.reservation_id)),
+  )
 
   for (const r of petite) {
     try {
@@ -171,20 +192,40 @@ export async function runColeccionaPassRenewals(supabase: SupabaseClient, now = 
       const profile = profileById.get(r.user_id)
       const bag = bagById.get(r.bag_id)
       const tier = normalizePassTier(tierByPass.get(r.bag_pass_id))
-      const done = progress ? doneByProgress.get(progress.id) ?? 0 : 0
 
       // Condiciones para renovar: Colecciona activo de ESTE bolso, autorizacion vigente, membresia activa y bajo el tope.
       if (!progress || !consented.has(progress.id) || membership?.status !== "active" || !profile?.email || !bag || !tier) {
         summary.skipped++
         continue
       }
-      if (done >= MAX_AUTO_RENEWALS) {
+      const weeks = allWeeks.filter((w) => w.reservation_id === r.id)
+      const closedWeeks = allWeeks.filter(
+        (w) => w.ownership_progress_id === progress.id && (w.status === "succeeded" || w.status === "gave_up"),
+      ).length
+      // Con el bolso ya de vuelta no se cobra; solo se termina de comprobar un cobro que ya estuviera en marcha.
+      if (returning.has(r.id) && !weeks.some((w) => w.status === "charging" || w.status === "processing")) {
+        summary.skipped++
+        continue
+      }
+      const periodEnd = nextRenewalWeek({
+        passExpiresAt: new Date(r.pass_expires_at as string),
+        weeks,
+        closedWeeks,
+        maxWeeks: MAX_AUTO_RENEWALS,
+        now,
+      })
+      if (!periodEnd) {
         summary.skipped++
         continue
       }
 
       const amountCents = PASS_PRICE_CENTS[tier]
-      const periodEnd = new Date(r.pass_expires_at as string)
+      const week: WeekContext = {
+        periodEnd,
+        endDate: (r.end_date as string | null) ?? null,
+        unpaidWeeks: weeks.filter((w) => w.status === "gave_up").length,
+        closedWeeks,
+      }
       const name = (profile.first_name as string) || "socia"
       const bagName = `${bag.brand} ${bag.name}`.trim()
       const base = { to: profile.email as string, name, bagName, reservationId: r.id as string }
@@ -229,8 +270,9 @@ export async function runColeccionaPassRenewals(supabase: SupabaseClient, now = 
         const sent = await sendRenewalNotice({
           ...base,
           amountCents,
-          chargeDate: formatDay(periodEnd),
-          renewalsDone: done,
+          chargeDate: formatDay(new Date(Math.max(periodEnd.getTime(), now.getTime() + DAY))),
+          afterUnpaid: owesLatestWeek(weeks),
+          renewalsDone: closedWeeks,
           maxRenewals: MAX_AUTO_RENEWALS,
         })
         if (sent) {
@@ -258,7 +300,7 @@ export async function runColeccionaPassRenewals(supabase: SupabaseClient, now = 
         } else if (pi.status === "processing") {
           summary.skipped++
         } else {
-          await registerFailure(supabase, current, base, amountCents, `Stripe: ${pi.status}`, now, summary, bagName, profile.email as string, r.id as string)
+          await registerFailure(supabase, current, base, amountCents, `Stripe: ${pi.status}`, now, summary, bagName, profile.email as string, r.id as string, week)
         }
         continue
       }
@@ -303,7 +345,7 @@ export async function runColeccionaPassRenewals(supabase: SupabaseClient, now = 
           ? await resolvePaymentMethod(stripe, customerId, (membership?.stripe_subscription_id as string | null) ?? null)
           : null
         if (!customerId || !paymentMethod) {
-          await registerFailure(supabase, current, base, amountCents, "Sin tarjeta guardada", now, summary, bagName, profile.email as string, r.id as string)
+          await registerFailure(supabase, current, base, amountCents, "Sin tarjeta guardada", now, summary, bagName, profile.email as string, r.id as string, week)
           continue
         }
         const pi = await stripe.paymentIntents.create(
@@ -334,7 +376,7 @@ export async function runColeccionaPassRenewals(supabase: SupabaseClient, now = 
         } else if (pi.status === "processing") {
           await supabase.from("colecciona_pass_renewals").update({ status: "processing", updated_at: now.toISOString() }).eq("id", current.id)
         } else {
-          await registerFailure(supabase, current, base, amountCents, `Stripe: ${pi.status}`, now, summary, bagName, profile.email as string, r.id as string)
+          await registerFailure(supabase, current, base, amountCents, `Stripe: ${pi.status}`, now, summary, bagName, profile.email as string, r.id as string, week)
         }
       } catch (err) {
         const stripeErr = err as Stripe.errors.StripeError
@@ -343,7 +385,7 @@ export async function runColeccionaPassRenewals(supabase: SupabaseClient, now = 
         if (isCardProblem) {
           await registerFailure(
             supabase, current, base, amountCents,
-            `${stripeErr.code || stripeErr.type}: ${stripeErr.message}`.slice(0, 300), now, summary, bagName, profile.email as string, r.id as string,
+            `${stripeErr.code || stripeErr.type}: ${stripeErr.message}`.slice(0, 300), now, summary, bagName, profile.email as string, r.id as string, week,
           )
         } else {
           // Fallo de red o de la API: no cuenta como intento; el siguiente usa la misma clave de idempotencia.
@@ -418,6 +460,7 @@ async function registerFailure(
   bagName: string,
   email: string,
   reservationId: string,
+  week: WeekContext,
 ) {
   const attempts = row.attempts + 1
   const gaveUp = attempts >= MAX_ATTEMPTS
@@ -428,9 +471,18 @@ async function registerFailure(
 
   if (gaveUp) {
     summary.gaveUp++
-    await sendRenewalGaveUp({ ...base, amountCents })
+    // La reserva vence ya (puede tener un plazo mas largo): el cron de vencidas le pide la devolucion.
+    if (week.endDate && new Date(week.endDate) > week.periodEnd) {
+      await supabase
+        .from("reservations")
+        .update({ end_date: week.periodEnd.toISOString(), updated_at: now.toISOString() })
+        .eq("id", reservationId)
+    }
+    const willRetry = week.closedWeeks + 1 < MAX_AUTO_RENEWALS
+    const unpaid = week.unpaidWeeks + 1
+    await sendRenewalGaveUp({ ...base, amountCents, willRetry })
     await notifyAdmin(supabase, "Colecciona: no se pudo cobrar la renovación del pase",
-      `${email} · ${bagName}: ${attempts} intentos fallidos (${reason}). Reserva ${reservationId}. Contacta con la socia: debe comprar el bolso o devolverlo.`,
+      `${email} · ${bagName}: ${attempts} intentos fallidos (${reason}). Semanas sin cobrar: ${unpaid} (${(unpaid * amountCents) / 100} €). Reserva ${reservationId}. Contacta con la socia: debe comprar el bolso o devolverlo.${willRetry ? " Si lo conserva, la semana que viene se vuelve a intentar." : " Ya no habrá más cobros automáticos."}`,
       { reservation_id: reservationId, renewal_id: row.id, reason })
   } else {
     summary.failed++

@@ -6,6 +6,7 @@
  * la autorizacion de la socia, los importes y quien esta cubierta por la renovacion automatica.
  */
 import type { SupabaseClient } from "@supabase/supabase-js"
+import { owesLatestWeek, type PassWeek } from "@/lib/pass-week-rules"
 
 export const AUTOCHARGE_CONTEXT = "colecciona_pass_autocharge"
 export const AUTOCHARGE_REVOKED_CONTEXT = "colecciona_pass_autocharge_revoked"
@@ -103,36 +104,27 @@ export async function getAutoRenewalCoveredReservationIds(
     const progressIds = [...progressByKey.values()]
     if (progressIds.length === 0) return covered
 
-    const [consented, membershipsRes, doneRes, gaveUpRes] = await Promise.all([
+    const [consented, membershipsRes, weeksRes] = await Promise.all([
       getConsentedProgressIds(supabase, progressIds),
       supabase.from("user_memberships").select("user_id, status").in("user_id", userIds),
       supabase
         .from("colecciona_pass_renewals")
-        .select("ownership_progress_id")
-        .eq("status", "succeeded")
+        .select("reservation_id, ownership_progress_id, period_end, status")
         .in("ownership_progress_id", progressIds),
-      // Si se agotaron los reintentos de cobro, la reserva vuelve al circuito normal de devolucion.
-      supabase
-        .from("colecciona_pass_renewals")
-        .select("reservation_id")
-        .eq("status", "gave_up")
-        .in("reservation_id", reservations.map((r) => r.id)),
     ])
-    const gaveUp = new Set((gaveUpRes.data ?? []).map((g) => String(g.reservation_id)))
+    if (weeksRes.error) throw weeksRes.error
+    const weeks = (weeksRes.data ?? []) as (PassWeek & { reservation_id: string; ownership_progress_id: string })[]
     const activeUsers = new Set((membershipsRes.data ?? []).filter((m) => m.status === "active").map((m) => m.user_id))
-    const doneCount = new Map<string, number>()
-    for (const row of doneRes.data ?? []) {
-      const id = String(row.ownership_progress_id)
-      doneCount.set(id, (doneCount.get(id) ?? 0) + 1)
-    }
 
     for (const r of reservations) {
       const progressId = progressByKey.get(`${r.user_id}|${r.bag_id}`)
       if (!progressId) continue
       if (!consented.has(progressId)) continue
       if (!activeUsers.has(r.user_id)) continue
-      if (gaveUp.has(r.id)) continue
-      if ((doneCount.get(progressId) ?? 0) >= MAX_AUTO_RENEWALS) continue
+      // Si la ultima semana quedo sin cobrar, la reserva vuelve al circuito normal de devolucion.
+      if (owesLatestWeek(weeks.filter((w) => w.reservation_id === r.id))) continue
+      const closed = weeks.filter((w) => w.ownership_progress_id === progressId && (w.status === "succeeded" || w.status === "gave_up"))
+      if (closed.length >= MAX_AUTO_RENEWALS) continue
       covered.add(r.id)
     }
   } catch (err) {

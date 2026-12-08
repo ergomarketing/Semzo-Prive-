@@ -61,18 +61,23 @@ const eur = (cents: number) => {
 }
 
 /** Aviso previo: el dia X se cobra otra semana. */
-export function sendRenewalNotice(p: Base & { amountCents: number; chargeDate: string; renewalsDone: number; maxRenewals: number }) {
+export function sendRenewalNotice(p: Base & { amountCents: number; chargeDate: string; renewalsDone: number; maxRenewals: number; afterUnpaid?: boolean }) {
   const html = layout(
-    `Tu pase se renueva el ${p.chargeDate}`,
+    p.afterUnpaid ? `El ${p.chargeDate} cobraremos tu pase de esta semana` : `Tu pase se renueva el ${p.chargeDate}`,
     [
       `Hola ${p.name},`,
-      `El <strong>${p.chargeDate}</strong> termina tu pase semanal de <strong>${p.bagName}</strong>. Como lo tienes en Modo Colecciona, lo renovaremos automáticamente: cobraremos <strong>${eur(p.amountCents)}</strong> en tu tarjeta guardada y podrás quedártelo una semana más.`,
+      p.afterUnpaid
+        ? `Sigues teniendo <strong>${p.bagName}</strong> y el pase anterior no se pudo cobrar. Mientras lo conserves, cada semana se cobra su pase: el <strong>${p.chargeDate}</strong> cobraremos <strong>${eur(p.amountCents)}</strong> en tu tarjeta guardada. Si ya lo has enviado de vuelta, no se cobrará cuando Correos registre el envío.`
+        : `El <strong>${p.chargeDate}</strong> termina tu pase semanal de <strong>${p.bagName}</strong>. Como lo tienes en Modo Colecciona, lo renovaremos automáticamente: cobraremos <strong>${eur(p.amountCents)}</strong> en tu tarjeta guardada y podrás quedártelo una semana más.`,
       `Ese importe <strong>suma crédito Colecciona</strong> para cuando decidas hacerlo tuyo.`,
       `Si prefieres comprarlo ya, devolverlo o dejar de renovar, hazlo antes de esa fecha desde tu panel. Esta sería la renovación ${p.renewalsDone + 1} de un máximo de ${p.maxRenewals} seguidas.`,
     ],
     { label: "Ir a mi panel", url: `${SITE}/dashboard` },
   )
-  return send("notice", p, `Tu pase de ${p.bagName} se renueva el ${p.chargeDate} (${eur(p.amountCents)})`, html, { amountCents: p.amountCents })
+  const subject = p.afterUnpaid
+    ? `El ${p.chargeDate} cobraremos el pase de ${p.bagName} (${eur(p.amountCents)})`
+    : `Tu pase de ${p.bagName} se renueva el ${p.chargeDate} (${eur(p.amountCents)})`
+  return send("notice", p, subject, html, { amountCents: p.amountCents })
 }
 
 /** Cobro realizado. */
@@ -105,13 +110,17 @@ export function sendRenewalFailed(p: Base & { amountCents: number; attemptsLeft:
 }
 
 /** Tras los reintentos: hay que devolver o comprar. */
-export function sendRenewalGaveUp(p: Base & { amountCents: number }) {
+export function sendRenewalGaveUp(p: Base & { amountCents: number; willRetry: boolean }) {
   const html = layout(
     "Tu pase no se ha podido renovar",
     [
       `Hola ${p.name},`,
-      `No hemos conseguido cobrar la renovación de <strong>${eur(p.amountCents)}</strong> de tu pase de <strong>${p.bagName}</strong>, así que dejamos de intentarlo.`,
-      `Puedes <strong>completar la compra</strong> del bolso desde tu panel (tu crédito Colecciona sigue contando) o <strong>devolverlo</strong>. Si necesitas ayuda, escríbenos y lo resolvemos contigo.`,
+      `No hemos conseguido cobrar la renovación de <strong>${eur(p.amountCents)}</strong> de tu pase de <strong>${p.bagName}</strong>.`,
+      `Puedes <strong>completar la compra</strong> del bolso desde tu panel (tu crédito Colecciona sigue contando) o <strong>devolverlo</strong>. Te pedimos que lo hagas cuanto antes.`,
+      p.willRetry
+        ? `Mientras conserves el bolso, la semana que viene intentaremos cobrar el pase de esa semana. Te avisaremos antes.`
+        : `No habrá más cobros automáticos.`,
+      `Si necesitas ayuda, escríbenos y lo resolvemos contigo.`,
     ],
     { label: "Ir a mi panel", url: `${SITE}/dashboard` },
   )
