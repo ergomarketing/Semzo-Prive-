@@ -26,6 +26,7 @@ export async function listPosts(): Promise<BlogPost[]> {
     .from("blog_posts")
     .select("*")
     .eq("published", true)
+    .lte("created_at", new Date().toISOString()) // los programados salen cuando llega su hora
     .order("created_at", { ascending: false })
 
   if (error) {
@@ -58,6 +59,8 @@ export async function getPost(slug: string): Promise<BlogPost | null> {
     .from("blog_posts")
     .select("*")
     .eq("slug", slug)
+    .eq("published", true)
+    .lte("created_at", new Date().toISOString())
     .single()
 
   if (error) {
@@ -67,7 +70,7 @@ export async function getPost(slug: string): Promise<BlogPost | null> {
   return data
 }
 
-export async function createPost(post: Omit<BlogPost, "id" | "created_at" | "updated_at">): Promise<{ success: boolean; data?: BlogPost; error?: string }> {
+export async function createPost(post: Omit<BlogPost, "id" | "updated_at">): Promise<{ success: boolean; data?: BlogPost; error?: string }> {
   const supabase = getServiceClient() // solo se llama desde rutas que ya exigen sesion de administracion
   const { data, error } = await supabase
     .from("blog_posts")

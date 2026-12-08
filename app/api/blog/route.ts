@@ -39,6 +39,7 @@ export async function POST(request: NextRequest) {
     const { content, excerpt, image_url, author, published, category } = body
     const title = typeof body.title === "string" ? body.title.trim() : ""
     const slug = typeof body.slug === "string" ? slugifyBlog(body.slug) : ""
+    const publishAt = typeof body.created_at === "string" ? new Date(body.created_at) : null
 
     if (!title || !slug || !content) {
       return NextResponse.json({ error: "title, slug y content son obligatorios" }, { status: 400 })
@@ -53,6 +54,8 @@ export async function POST(request: NextRequest) {
       author: author || "Semzo Privé",
       category: category || null,
       published: published ?? false,
+      // Fecha de publicacion: si es futura, el articulo queda programado
+      ...(publishAt && !Number.isNaN(publishAt.getTime()) ? { created_at: publishAt.toISOString() } : {}),
     })
 
     if (!result.success) {

@@ -10,12 +10,16 @@ import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Upload, FileText, Trash2, ExternalLink, Plus, Loader2, Pencil } from "lucide-react"
+import { Upload, FileText, Trash2, ExternalLink, Plus, Loader2, Pencil, CalendarClock } from "lucide-react"
 import Link from "next/link"
 import { publicBlogSlug } from "@/lib/blog-slug-map"
 import { slugifyBlog } from "@/lib/blog-slug"
 import { BLOG_CATEGORIES } from "@/lib/blog-categories"
 import { ImageUploader } from "@/app/components/image-uploader"
+import { postStatus, scheduleDate, toInputValue } from "@/lib/blog-schedule"
+
+const formatWhen = (iso?: string) =>
+  iso ? new Date(iso).toLocaleString("es-ES", { dateStyle: "long", timeStyle: "short" }) : "—"
 
 interface BlogPost {
   id?: string
@@ -38,6 +42,7 @@ export default function AdminBlogPage() {
   const [editing, setEditing] = useState(false)
   const [editingPost, setEditingPost] = useState<BlogPost | null>(null)
   const [editDialogOpen, setEditDialogOpen] = useState(false)
+  const [publishAt, setPublishAt] = useState("")
 
   const [newPost, setNewPost] = useState({
     title: "",
@@ -70,18 +75,10 @@ export default function AdminBlogPage() {
     }
   }
 
-  const handleOpenEdit = async (post: BlogPost) => {
-    try {
-      const response = await fetch(`/api/blog?slug=${post.slug}`)
-      if (response.ok) {
-        const fullPost = await response.json()
-        setEditingPost(fullPost)
-        setEditDialogOpen(true)
-      }
-    } catch (error) {
-      console.error("Error loading post:", error)
-      alert("Error al cargar el artículo")
-    }
+  // El listado de administracion ya trae el articulo completo, incluidos borradores y programados
+  const handleOpenEdit = (post: BlogPost) => {
+    setEditingPost(post)
+    setEditDialogOpen(true)
   }
 
   const handleSaveEdit = async () => {
@@ -160,6 +157,14 @@ export default function AdminBlogPage() {
   const handleCreatePost = async (e: React.FormEvent) => {
     e.preventDefault()
 
+    // Que boton se ha pulsado: publicar ahora o programar
+    const scheduling = (e.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "schedule"
+    const when = scheduling ? scheduleDate(publishAt) : null
+    if (scheduling && !when) {
+      alert("Elige un día y una hora futuros para programar el artículo")
+      return
+    }
+
     const title = newPost.title.trim()
     const slug = slugifyBlog(newPost.slug)
 
@@ -182,11 +187,13 @@ export default function AdminBlogPage() {
           content: newPost.content,
           image_url: newPost.image,
           published: true,
+          ...(when ? { created_at: when } : {}),
         }),
       })
 
       if (response.ok) {
-        alert("Artículo creado correctamente")
+        alert(when ? `Artículo programado para el ${formatWhen(when)}` : "Artículo creado correctamente")
+        setPublishAt("")
         setNewPost({ title: "", slug: "", excerpt: "", author: "Semzo Privé", category: "", content: "", image: "" })
         fetchPosts()
       } else {
@@ -297,10 +304,16 @@ export default function AdminBlogPage() {
                   <Label htmlFor="edit-date">Fecha de publicación</Label>
                   <Input
                     id="edit-date"
-                    type="date"
-                    value={editingPost.created_at ? new Date(editingPost.created_at).toISOString().split("T")[0] : ""}
-                    onChange={(e) => setEditingPost({ ...editingPost, created_at: e.target.value })}
+                    type="datetime-local"
+                    value={toInputValue(editingPost.created_at)}
+                    onChange={(e) =>
+                      e.target.value &&
+                      setEditingPost({ ...editingPost, created_at: new Date(e.target.value).toISOString() })
+                    }
                   />
+                  {postStatus(editingPost) === "scheduled" && (
+                    <p className="text-xs text-amber-700">Se publicará solo en esa fecha.</p>
+                  )}
                 </div>
                 <div className="space-y-2">
                   <Label htmlFor="edit-published">Estado</Label>
@@ -310,7 +323,7 @@ export default function AdminBlogPage() {
                     onChange={(e) => setEditingPost({ ...editingPost, published: e.target.value === "true" })}
                     className="w-full border rounded-md px-3 py-2 text-sm"
                   >
-                    <option value="true">Publicado</option>
+                    <option value="true">{postStatus(editingPost) === "scheduled" ? "Programado" : "Publicado"}</option>
                     <option value="false">Borrador</option>
                   </select>
                 </div>
@@ -375,7 +388,7 @@ export default function AdminBlogPage() {
 
       <Tabs defaultValue="posts" className="space-y-4">
         <TabsList>
-          <TabsTrigger value="posts">Artículos Publicados</TabsTrigger>
+          <TabsTrigger value="posts">Artículos</TabsTrigger>
           <TabsTrigger value="create">Crear Nuevo</TabsTrigger>
           <TabsTrigger value="upload">Subir Markdown</TabsTrigger>
         </TabsList>
@@ -383,7 +396,10 @@ export default function AdminBlogPage() {
         <TabsContent value="posts">
           <Card>
             <CardHeader>
-              <CardTitle>Artículos Publicados ({posts.length})</CardTitle>
+              <CardTitle>Artículos ({posts.length})</CardTitle>
+              <CardDescription>
+                Programados: {posts.filter((p) => postStatus(p) === "scheduled").length}
+              </CardDescription>
             </CardHeader>
             <CardContent>
               {loading ? (
@@ -412,8 +428,10 @@ export default function AdminBlogPage() {
                         <div className="flex-1">
                           <div className="flex items-center gap-2">
                             <p className="font-medium text-[#1a2c4e]">{post.title}</p>
-                            {post.published ? (
+                            {postStatus(post) === "published" ? (
                               <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full">Publicado</span>
+                            ) : postStatus(post) === "scheduled" ? (
+                              <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full">Programado</span>
                             ) : (
                               <span className="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">Borrador</span>
                             )}
@@ -422,7 +440,9 @@ export default function AdminBlogPage() {
                             Slug: {post.slug} | Autor: {post.author}
                           </p>
                           <p className="text-xs text-gray-500 mt-1">
-                            Fecha: {post.created_at ? new Date(post.created_at).toLocaleDateString("es-ES") : "—"}
+                            {postStatus(post) === "scheduled"
+                              ? `Se publica el ${formatWhen(post.created_at)}`
+                              : `Fecha: ${post.created_at ? new Date(post.created_at).toLocaleDateString("es-ES") : "—"}`}
                           </p>
                         </div>
                       </div>
@@ -435,11 +455,13 @@ export default function AdminBlogPage() {
                         >
                           <Pencil className="h-4 w-4" />
                         </Button>
-                        <Link href={`/blog/${publicBlogSlug(post.slug)}`} target="_blank">
-                          <Button variant="outline" size="sm">
-                            Ver
-                          </Button>
-                        </Link>
+                        {postStatus(post) === "published" && (
+                          <Link href={`/blog/${publicBlogSlug(post.slug)}`} target="_blank">
+                            <Button variant="outline" size="sm">
+                              Ver
+                            </Button>
+                          </Link>
+                        )}
                         <Button variant="destructive" size="sm" onClick={() => handleDeletePost(post.slug)}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
@@ -542,19 +564,38 @@ export default function AdminBlogPage() {
                   />
                 </div>
 
-                <Button type="submit" className="bg-[#1a2c4e] hover:bg-[#1a2c4e]/90" disabled={creating}>
-                  {creating ? (
-                    <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Creando...
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="mr-2 h-4 w-4" />
-                      Crear Artículo
-                    </>
-                  )}
-                </Button>
+                <div className="flex flex-wrap items-end justify-between gap-4 border-t pt-4">
+                  <Button type="submit" value="now" className="bg-[#1a2c4e] hover:bg-[#1a2c4e]/90" disabled={creating}>
+                    {creating ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Guardando...
+                      </>
+                    ) : (
+                      <>
+                        <Plus className="mr-2 h-4 w-4" />
+                        Publicar ahora
+                      </>
+                    )}
+                  </Button>
+
+                  <div className="flex flex-wrap items-end gap-3">
+                    <div className="space-y-2">
+                      <Label htmlFor="publish-at">O elegir día y hora</Label>
+                      <Input
+                        id="publish-at"
+                        type="datetime-local"
+                        value={publishAt}
+                        min={toInputValue(new Date().toISOString())}
+                        onChange={(e) => setPublishAt(e.target.value)}
+                      />
+                    </div>
+                    <Button type="submit" value="schedule" variant="outline" disabled={creating || !publishAt}>
+                      <CalendarClock className="mr-2 h-4 w-4" />
+                      Programar
+                    </Button>
+                  </div>
+                </div>
               </form>
             </CardContent>
           </Card>
