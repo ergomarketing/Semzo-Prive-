@@ -1,40 +1,16 @@
 import { NextResponse } from "next/server"
-import { listPosts } from "@/lib/blog-storage"
+// FUENTE: la misma tabla que /blog (antes se leian dos articulos antiguos que ya no existen)
+import { listPosts } from "@/lib/blog-supabase"
+import { publicBlogSlug } from "@/lib/blog-slug-map"
+import { feedItem } from "@/lib/blog-feed"
 
-export const revalidate = 21600
-
-function escapeXml(unsafe: string): string {
-  return unsafe
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;")
-}
+export const revalidate = 3600 // los articulos programados entran en menos de una hora
 
 export async function GET() {
   try {
     const baseUrl = "https://semzoprive.com"
     const posts = await listPosts()
-
-    const rssItems = posts
-      .map((post) => {
-        const pubDate = new Date(post.date).toUTCString()
-        const postUrl = `${baseUrl}/blog/${post.slug}`
-        const imageTag = post.image ? `<enclosure url="${escapeXml(post.image)}" type="image/jpeg" />` : ""
-
-        return `
-    <item>
-      <title>${escapeXml(post.title)}</title>
-      <link>${postUrl}</link>
-      <guid isPermaLink="true">${postUrl}</guid>
-      <description>${escapeXml(post.excerpt)}</description>
-      <pubDate>${pubDate}</pubDate>
-      <author>${escapeXml(post.author)}</author>
-      ${imageTag}
-    </item>`
-      })
-      .join("")
+    const rssItems = posts.map((post) => feedItem(post, publicBlogSlug(post.slug))).join("")
 
     const rss = `<?xml version="1.0" encoding="UTF-8" ?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
@@ -44,8 +20,7 @@ export async function GET() {
     <description>Artículos editoriales sobre lujo consciente, bolsos de diseñador y nuevas formas de consumir moda.</description>
     <language>es-ES</language>
     <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
-    <atom:link href="${baseUrl}/api/rss" rel="self" type="application/rss+xml" />
-    ${rssItems}
+    <atom:link href="${baseUrl}/api/rss" rel="self" type="application/rss+xml" />${rssItems}
   </channel>
 </rss>`
 

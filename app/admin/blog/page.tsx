@@ -17,6 +17,7 @@ import { slugifyBlog } from "@/lib/blog-slug"
 import { BLOG_CATEGORIES } from "@/lib/blog-categories"
 import { ImageUploader } from "@/app/components/image-uploader"
 import { postStatus, scheduleDate, toInputValue } from "@/lib/blog-schedule"
+import { parseMarkdownPost } from "@/lib/blog-markdown"
 
 const formatWhen = (iso?: string) =>
   iso ? new Date(iso).toLocaleString("es-ES", { dateStyle: "long", timeStyle: "short" }) : "—"
@@ -119,27 +120,31 @@ export default function AdminBlogPage() {
     }
   }
 
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0]
+  // El archivo se lee aqui y se guarda igual que un articulo escrito en el panel
+  const uploadMarkdown = async (file?: File) => {
     if (!file) return
-
-    if (!file.name.endsWith(".md")) {
+    if (!file.name.toLowerCase().endsWith(".md")) {
       alert("Solo se permiten archivos Markdown (.md)")
       return
     }
 
     setUploading(true)
     try {
-      const formData = new FormData()
-      formData.append("file", file)
+      const post = parseMarkdownPost(await file.text())
+      if (!post) {
+        alert("El archivo necesita un título (title) y texto")
+        return
+      }
 
       const response = await fetch("/api/blog", {
         method: "POST",
-        body: formData,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...post, slug: slugifyBlog(post.slug || post.title), published: true }),
       })
 
       if (response.ok) {
-        alert("Artículo subido correctamente")
+        const when = post.created_at && scheduleDate(post.created_at)
+        alert(when ? `Artículo programado para el ${formatWhen(when)}` : "Artículo subido correctamente")
         fetchPosts()
       } else {
         const error = await response.json()
@@ -150,8 +155,13 @@ export default function AdminBlogPage() {
       alert("Error al subir el archivo")
     } finally {
       setUploading(false)
-      event.target.value = ""
     }
+  }
+
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const input = event.target
+    await uploadMarkdown(input.files?.[0])
+    input.value = ""
   }
 
   const handleCreatePost = async (e: React.FormEvent) => {
@@ -608,7 +618,14 @@ export default function AdminBlogPage() {
               <CardDescription>Sube un archivo .md con frontmatter para crear un artículo</CardDescription>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div className="border-2 border-dashed border-gray-200 rounded-lg p-8 text-center">
+              <div
+                className="border-2 border-dashed border-gray-200 rounded-lg p-8 text-center"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault()
+                  uploadMarkdown(e.dataTransfer.files?.[0])
+                }}
+              >
                 <Upload className="h-10 w-10 mx-auto text-gray-400 mb-4" />
                 <p className="text-gray-600 mb-4">Arrastra un archivo Markdown aquí o haz clic para seleccionar</p>
                 <label htmlFor="file-upload">
