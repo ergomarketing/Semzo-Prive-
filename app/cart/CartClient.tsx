@@ -38,6 +38,7 @@ import SMSAuthModal from "@/app/components/sms-auth-modal"
 import { LoginModal } from "@/app/components/login-modal"
 import { useRequireAuth } from "@/app/hooks/useRequireAuth"
 import { useAuth } from "@/app/hooks/useAuth"
+import { WeeklyAuthorizationCheck } from "@/app/components/weekly-authorization-check"
 
 function analyzeCartItems(items: any[]) {
   const bagPassItem = items.find((item) => {
@@ -126,6 +127,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
     }
   }, [authUser])
   const [termsAccepted, setTermsAccepted] = useState(false)
+  const [weeklyAccepted, setWeeklyAccepted] = useState(false)
   const [identityVerified, setIdentityVerified] = useState(false)
   const [showVerificationModal, setShowVerificationModal] = useState(false)
   const [verificationUrl, setVerificationUrl] = useState<string | null>(null)
@@ -740,6 +742,8 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
     billingCycle: "weekly",
     isBagPassOnly: false,
   }
+  // Pase en Modo Colecciona: hay que autorizar el cobro semanal antes de pagar.
+  const needsWeeklyAuthorization = bagPassItem?.ownershipMode === "collect" && !!bagPassItem?.bagId
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-rose-50 via-white to-purple-50 py-12">
@@ -984,6 +988,12 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
               </CardContent>
             </Card>
 
+            {needsWeeklyAuthorization && (
+              <div className="mb-6">
+                <WeeklyAuthorizationCheck checked={weeklyAccepted} onChange={setWeeklyAccepted} />
+              </div>
+            )}
+
             <div data-payment-section>
               {/* Mandato SEPA (uso limitado) - copy legal obligatorio */}
               <Card className="mb-4 border border-indigo-dark/10 shadow-sm">
@@ -1109,6 +1119,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                             passTier: cartAnalysis.bagPassTier,
                             bagId: cartAnalysis.bagPassItem.bagId || null,
                             ownershipMode: cartAnalysis.bagPassItem.ownershipMode || null,
+                            autochargeAccepted: weeklyAccepted,
                             quantity: 1,
                             giftCardCode: appliedGiftCard.code,
                             paymentMethod: "gift_card",
@@ -1215,6 +1226,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                         checkoutBody.bagId = (cartBagPass as any).bagId
                         if ((cartBagPass as any).ownershipMode === "collect") {
                           checkoutBody.ownershipMode = "collect"
+                          checkoutBody.autochargeAccepted = weeklyAccepted
                         }
                       }
                       if (appliedGiftCard) {
@@ -1283,7 +1295,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                     setCheckoutLoading(false)
                   }
                 }}
-                  disabled={!termsAccepted || checkoutLoading || !user}
+                  disabled={!termsAccepted || checkoutLoading || !user || (needsWeeklyAuthorization && !weeklyAccepted)}
                 className="w-full bg-indigo-dark hover:bg-indigo-dark/90 text-white py-6 text-base"
               >
                 {checkoutLoading ? (

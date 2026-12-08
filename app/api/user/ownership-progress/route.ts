@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js"
 import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
 import { registerOwnershipMode } from "@/lib/ownership-register-mode"
+import { authorizationFromRequest } from "@/lib/colecciona-autocharge"
 
 /**
  * POST /api/user/ownership-progress
@@ -73,7 +74,13 @@ export async function POST(request: NextRequest) {
     const supabase = getSupabase()
 
     // Registro idempotente del modo (Colecciona siempre pasa por startCollectProgress).
-    const result = await registerOwnershipMode(supabase, userId, bag_id, mode)
+    const result = await registerOwnershipMode(
+      supabase,
+      userId,
+      bag_id,
+      mode,
+      authorizationFromRequest(request, body.autochargeAccepted),
+    )
     if (!result.ok) {
       return NextResponse.json({ error: result.message, code: result.code }, { status: result.status })
     }

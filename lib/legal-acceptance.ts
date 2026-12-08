@@ -8,6 +8,8 @@ interface RecordAcceptanceInput {
   referenceId?: string | null
   textSnapshot?: string | null
   request?: Request
+  ipAddress?: string | null
+  userAgent?: string | null
   metadata?: Record<string, unknown>
 }
 
@@ -32,8 +34,8 @@ export async function recordLegalAcceptance(
       document_version: input.documentVersion,
       reference_id: input.referenceId ?? null,
       text_snapshot: input.textSnapshot ?? null,
-      ip_address: getClientIp(input.request),
-      user_agent: input.request?.headers.get("user-agent") ?? null,
+      ip_address: input.ipAddress ?? getClientIp(input.request),
+      user_agent: input.userAgent ?? input.request?.headers.get("user-agent") ?? null,
       metadata: input.metadata ?? {},
     })
     .select("id")

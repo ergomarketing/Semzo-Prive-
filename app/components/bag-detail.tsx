@@ -464,16 +464,16 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
 
   // Registra el modo elegido (discover/collect) en ownership_progress.
   // No bloquea la reserva si falla: la socia ha aceptado, y reintentamos en background.
-  const registerOwnershipMode = async (mode: "discover" | "collect") => {
+  const registerOwnershipMode = async (mode: "discover" | "collect", weeklyAccepted = false) => {
     try {
       const res = await fetch("/api/user/ownership-progress", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bag_id: bag.id, mode }),
+        body: JSON.stringify({ bag_id: bag.id, mode, autochargeAccepted: weeklyAccepted }),
       })
       if (!res.ok && mode === "collect") {
         const json = await res.json().catch(() => ({}))
-        if (json.code === "membership_required") {
+        if (json.code === "membership_required" || json.code === "autocharge_required") {
           toast({
             title: "Modo Colecciona no activado",
             description: json.error || "Necesitas una membresía activa para empezar el Modo Colecciona.",
@@ -487,8 +487,8 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
   }
 
   // Handler invocado desde el modal: registra modo y continua la reserva normal.
-  const handleModeSelected = async (mode: "discover" | "collect") => {
-    await registerOwnershipMode(mode)
+  const handleModeSelected = async (mode: "discover" | "collect", weeklyAccepted?: boolean) => {
+    await registerOwnershipMode(mode, weeklyAccepted)
     setModeConfirmed(mode)
     // Disparar la reserva real tras cerrar el modal
     setTimeout(() => {
@@ -1187,6 +1187,7 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
           purchasePrice={bag.purchase_price ?? null}
           monthlyPrice={Number.parseFloat(String(bag.price).replace(/[^\d.]/g, "")) || null}
           onSelect={handleModeSelected}
+          weeklyPass={userMembership.tier === "petite" ? "authorize" : undefined}
         />
 
         {/* Login Modal */}

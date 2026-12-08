@@ -6,7 +6,8 @@
  * la autorizacion de la socia, los importes y quien esta cubierta por la renovacion automatica.
  */
 import type { SupabaseClient } from "@supabase/supabase-js"
-import { owesLatestWeek, type PassWeek } from "@/lib/pass-week-rules"
+import { getClientIp, recordLegalAcceptance } from "@/lib/legal-acceptance"
+import { owesLatestWeek, type PassWeek, type WeeklyAuthorization } from "@/lib/pass-week-rules"
 
 export const AUTOCHARGE_CONTEXT = "colecciona_pass_autocharge"
 export const AUTOCHARGE_REVOKED_CONTEXT = "colecciona_pass_autocharge_revoked"
@@ -53,6 +54,34 @@ export function autochargeConsentText(): string {
     "autorización en cualquier momento desde mi panel o escribiendo a info@semzoprive.com: la revocación evita " +
     "los cobros futuros, pero no me exime de devolver el bolso al terminar el pase en curso."
   )
+}
+
+export const AUTOCHARGE_REQUIRED_MESSAGE =
+  "Para el Modo Colecciona con pase semanal tienes que autorizar el cobro semanal."
+
+/** La autorizacion que la socia acaba de marcar en esta peticion; null si no la marco. */
+export function authorizationFromRequest(request: Request, accepted: unknown): WeeklyAuthorization | null {
+  if (accepted !== true) return null
+  return { acceptedAt: new Date().toISOString(), ipAddress: getClientIp(request), userAgent: request.headers.get("user-agent") }
+}
+
+/** Guarda la autorizacion sobre un Colecciona concreto, con el texto exacto que se le mostro. */
+export async function recordWeeklyAuthorization(
+  supabase: SupabaseClient,
+  input: { userId: string; progressId: string; bagId: string; authorization: WeeklyAuthorization },
+): Promise<boolean> {
+  const id = await recordLegalAcceptance(supabase, {
+    userId: input.userId,
+    context: AUTOCHARGE_CONTEXT,
+    document: AUTOCHARGE_DOCUMENT,
+    documentVersion: AUTOCHARGE_VERSION,
+    referenceId: input.progressId,
+    textSnapshot: autochargeConsentText(),
+    ipAddress: input.authorization.ipAddress,
+    userAgent: input.authorization.userAgent,
+    metadata: { bag_id: input.bagId, accepted_at: input.authorization.acceptedAt, source: "colecciona_start" },
+  })
+  return id !== null
 }
 
 /**

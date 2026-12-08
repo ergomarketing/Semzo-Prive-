@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 // @ts-ignore
-import { isReturnOnItsWay, nextRenewalWeek, owesLatestWeek } from "../lib/pass-week-rules.ts"
+import { authorizationFromMetadata, authorizationToMetadata, isReturnOnItsWay, needsWeeklyAuthorization, nextRenewalWeek, owesLatestWeek } from "../lib/pass-week-rules.ts"
 
 const d = (iso: string) => new Date(iso)
 const EXPIRES = d("2026-11-21T20:30:10.423Z")
@@ -58,4 +58,24 @@ test("con la devolucion ya en camino no se cobra; con la etiqueta sin usar si", 
   assert.equal(isReturnOnItsWay("delivered"), true)
   assert.equal(isReturnOnItsWay("pending"), false)
   assert.equal(isReturnOnItsWay(null), false)
+})
+
+test("la autorizacion semanal es obligatoria para una Petite o un bolso llevado con pase", () => {
+  assert.equal(needsWeeklyAuthorization({ membershipType: "petite", holdsBagByPass: false }), true)
+  assert.equal(needsWeeklyAuthorization({ membershipType: "Petite", holdsBagByPass: false }), true)
+  assert.equal(needsWeeklyAuthorization({ membershipType: "signature", holdsBagByPass: true }), true)
+  assert.equal(needsWeeklyAuthorization({ membershipType: "signature", holdsBagByPass: false }), false)
+  assert.equal(needsWeeklyAuthorization({ membershipType: null, holdsBagByPass: false }), false)
+})
+
+test("la autorizacion marcada en el carrito llega intacta al webhook a traves de Stripe", () => {
+  const authorization = { acceptedAt: "2026-12-08T10:00:00.000Z", ipAddress: "203.0.113.7", userAgent: "x".repeat(900) }
+  const metadata = authorizationToMetadata(authorization)
+  assert.ok(Object.values(metadata).every((v) => v.length <= 500))
+  assert.deepEqual(authorizationFromMetadata(metadata), { ...authorization, userAgent: "x".repeat(500) })
+})
+
+test("un pago sin autorizacion marcada no produce ninguna", () => {
+  assert.equal(authorizationFromMetadata({ ownership_mode: "collect" }), null)
+  assert.equal(authorizationFromMetadata(null), null)
 })

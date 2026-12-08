@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
+import { needsWeeklyAuthorization } from "@/lib/pass-week-rules"
 
 /**
  * GET /api/user/my-bag
@@ -34,6 +35,7 @@ export async function GET() {
       .select(`
         id,
         bag_id,
+        bag_pass_id,
         status,
         start_date,
         end_date,
@@ -78,8 +80,18 @@ export async function GET() {
 
     const mode: "discover" | "collect" = progress?.mode === "collect" ? "collect" : "discover"
 
+    const { data: membership } = await supabase
+      .from("user_memberships")
+      .select("membership_type")
+      .eq("user_id", user.id)
+      .maybeSingle()
+
     return NextResponse.json({
       hasBag: true,
+      weekly_authorization_required: needsWeeklyAuthorization({
+        membershipType: membership?.membership_type,
+        holdsBagByPass: !!reservation.bag_pass_id,
+      }),
       reservation: {
         id: reservation.id,
         status: reservation.status,

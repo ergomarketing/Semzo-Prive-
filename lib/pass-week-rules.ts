@@ -63,3 +63,28 @@ export function owesLatestWeek(weeks: PassWeek[]): boolean {
 export function isReturnOnItsWay(returnStatus: string | null | undefined): boolean {
   return returnStatus === "in_transit" || returnStatus === "out_for_delivery" || returnStatus === "delivered"
 }
+
+/** Con el bolso a pase semanal, Colecciona exige autorizar el cobro de cada semana. */
+export function needsWeeklyAuthorization(input: { membershipType: string | null | undefined; holdsBagByPass: boolean }): boolean {
+  return input.holdsBagByPass || String(input.membershipType ?? "").toLowerCase() === "petite"
+}
+
+/** Cuando y desde donde la socia marco la autorizacion. */
+export type WeeklyAuthorization = { acceptedAt: string; ipAddress: string | null; userAgent: string | null }
+
+// Stripe admite 500 caracteres por valor de metadata.
+const STRIPE_VALUE_MAX = 500
+
+/** En el pago con tarjeta el Colecciona lo activa el webhook: la autorizacion viaja en la sesion de Stripe. */
+export function authorizationToMetadata(a: WeeklyAuthorization): Record<string, string> {
+  return {
+    autocharge_at: a.acceptedAt,
+    autocharge_ip: (a.ipAddress ?? "").slice(0, STRIPE_VALUE_MAX),
+    autocharge_ua: (a.userAgent ?? "").slice(0, STRIPE_VALUE_MAX),
+  }
+}
+
+export function authorizationFromMetadata(metadata: Record<string, string> | null | undefined): WeeklyAuthorization | null {
+  if (!metadata?.autocharge_at) return null
+  return { acceptedAt: metadata.autocharge_at, ipAddress: metadata.autocharge_ip || null, userAgent: metadata.autocharge_ua || null }
+}

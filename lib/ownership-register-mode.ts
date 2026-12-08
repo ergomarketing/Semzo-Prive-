@@ -8,6 +8,8 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { startCollectProgress, type StartCollectResult } from "@/lib/ownership-collect-start"
+import { getConsentedProgressIds, recordWeeklyAuthorization } from "@/lib/colecciona-autocharge"
+import type { WeeklyAuthorization } from "@/lib/pass-week-rules"
 
 export type OwnershipMode = "discover" | "collect"
 
@@ -20,6 +22,7 @@ export async function registerOwnershipMode(
   userId: string,
   bagId: string,
   mode: OwnershipMode,
+  authorization?: WeeklyAuthorization | null,
 ): Promise<RegisterModeResult> {
   const { data: existing } = await supabase
     .from("ownership_progress")
@@ -30,11 +33,15 @@ export async function registerOwnershipMode(
     .maybeSingle()
 
   if (existing && (mode === "discover" || existing.mode === "collect")) {
+    // Ya estaba en Colecciona y acaba de autorizar de nuevo (nuevo pase del mismo bolso): se guarda si no constaba.
+    if (mode === "collect" && authorization && !(await getConsentedProgressIds(supabase, [existing.id])).has(existing.id)) {
+      await recordWeeklyAuthorization(supabase, { userId, progressId: existing.id, bagId, authorization })
+    }
     return { ok: true, progress: existing, reused: true }
   }
 
   if (mode === "collect") {
-    const result = await startCollectProgress(userId, bagId, { supabase })
+    const result = await startCollectProgress(userId, bagId, { supabase, authorization })
     if (!result.ok) return { ok: false, status: result.status, code: result.code, message: result.message }
     return { ok: true, progress: result.progress, reused: false, collect: result }
   }

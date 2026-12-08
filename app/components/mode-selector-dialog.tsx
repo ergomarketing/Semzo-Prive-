@@ -4,6 +4,7 @@ import { useState } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Repeat, Heart, Check, Loader2 } from "lucide-react"
+import { WeeklyAuthorizationCheck } from "@/app/components/weekly-authorization-check"
 
 interface ModeSelectorDialogProps {
   open: boolean
@@ -12,7 +13,12 @@ interface ModeSelectorDialogProps {
   bagBrand: string
   purchasePrice?: number | null
   monthlyPrice?: number | null
-  onSelect: (mode: "discover" | "collect") => Promise<void> | void
+  onSelect: (mode: "discover" | "collect", weeklyAccepted?: boolean) => Promise<void> | void
+  /**
+   * Socia con pase semanal: "authorize" pide aqui la autorizacion obligatoria; "inform" solo la anuncia,
+   * porque se pide en el paso siguiente (carrito o eleccion del pase).
+   */
+  weeklyPass?: "authorize" | "inform"
 }
 
 /**
@@ -28,7 +34,9 @@ export function ModeSelectorDialog({
   purchasePrice,
   monthlyPrice,
   onSelect,
+  weeklyPass,
 }: ModeSelectorDialogProps) {
+  const [weeklyAccepted, setWeeklyAccepted] = useState(false)
   const [selected, setSelected] = useState<"discover" | "collect" | null>(null)
   const [submitting, setSubmitting] = useState(false)
 
@@ -36,11 +44,13 @@ export function ModeSelectorDialog({
   const monthsEstimate =
     canCollect && monthlyPrice && monthlyPrice > 0 ? Math.ceil(Number(purchasePrice) / monthlyPrice) : null
 
+  const missingAuthorization = selected === "collect" && weeklyPass === "authorize" && !weeklyAccepted
+
   const handleConfirm = async () => {
-    if (!selected) return
+    if (!selected || missingAuthorization) return
     setSubmitting(true)
     try {
-      await onSelect(selected)
+      await onSelect(selected, selected === "collect" && weeklyAccepted)
       onOpenChange(false)
     } finally {
       setSubmitting(false)
@@ -49,7 +59,7 @@ export function ModeSelectorDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl text-indigo-dark">¿Cómo quieres disfrutar este bolso?</DialogTitle>
           <DialogDescription className="text-slate-600">
@@ -153,13 +163,23 @@ export function ModeSelectorDialog({
           </div>
         )}
 
+        {selected === "collect" && weeklyPass === "authorize" && (
+          <WeeklyAuthorizationCheck checked={weeklyAccepted} onChange={setWeeklyAccepted} />
+        )}
+        {selected === "collect" && weeklyPass === "inform" && (
+          <p className="text-xs text-slate-600">
+            Con pase semanal, en Colecciona el pase se cobra cada semana mientras tengas el bolso. Te pediremos que lo
+            autorices antes de confirmar.
+          </p>
+        )}
+
         <div className="flex justify-end gap-3 mt-4">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
             Cancelar
           </Button>
           <Button
             onClick={handleConfirm}
-            disabled={!selected || submitting}
+            disabled={!selected || submitting || missingAuthorization}
             className="bg-indigo-dark hover:bg-indigo-dark/90 text-white"
           >
             {submitting ? (

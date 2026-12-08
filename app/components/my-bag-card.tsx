@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { ColeccionaAutochargeBox } from "@/app/components/colecciona-autocharge-box"
+import { WeeklyAuthorizationCheck } from "@/app/components/weekly-authorization-check"
 import { ColeccionaPurchaseDialog, type PurchaseConfirmation } from "@/app/components/colecciona-purchase-dialog"
 import { getAmountDue, getAppliedCredit, getMaxCredit } from "@/lib/ownership-credit"
 import {
@@ -27,6 +28,7 @@ const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
 interface MyBagData {
   hasBag: boolean
+  weekly_authorization_required?: boolean
   bag?: {
     id: string
     name: string
@@ -57,6 +59,7 @@ export function MyBagCard() {
   const [busy, setBusy] = useState<null | "complete" | "cancel" | "convert">(null)
   const [confirmCancel, setConfirmCancel] = useState(false)
   const [confirmConvert, setConfirmConvert] = useState(false)
+  const [weeklyAccepted, setWeeklyAccepted] = useState(false)
   const [confirmPurchase, setConfirmPurchase] = useState(false)
 
   const handleComplete = async (payload: PurchaseConfirmation) => {
@@ -124,7 +127,7 @@ export function MyBagCard() {
       const res = await fetch("/api/user/ownership/convert-to-collect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bag_id: bagId }),
+        body: JSON.stringify({ bag_id: bagId, autochargeAccepted: weeklyAccepted }),
       })
       const json = await res.json()
       if (res.ok && json.success) {
@@ -296,7 +299,10 @@ export function MyBagCard() {
                   {bag.purchase_price != null && bag.purchase_price > 0 && (
                     <Button
                       variant="outline"
-                      onClick={() => setConfirmConvert(true)}
+                      onClick={() => {
+                        setWeeklyAccepted(false)
+                        setConfirmConvert(true)
+                      }}
                       disabled={busy !== null}
                       className="border-indigo-dark/30 text-indigo-dark hover:bg-rose-nude/50"
                     >
@@ -344,7 +350,7 @@ export function MyBagCard() {
 
       {/* Confirmación: convertir a Colecciona */}
       <AlertDialog open={confirmConvert} onOpenChange={setConfirmConvert}>
-        <AlertDialogContent>
+        <AlertDialogContent className="max-h-[90vh] overflow-y-auto">
           <AlertDialogHeader>
             <AlertDialogTitle>¿Quieres hacer tuyo este bolso?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -355,10 +361,14 @@ export function MyBagCard() {
               de SEMZO PRIVÉ.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          {data.weekly_authorization_required && (
+            <WeeklyAuthorizationCheck checked={weeklyAccepted} onChange={setWeeklyAccepted} />
+          )}
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => handleConvert(bag.id)}
+              disabled={data.weekly_authorization_required && !weeklyAccepted}
               className="bg-indigo-dark text-white hover:bg-indigo-dark/90"
             >
               Sí, hacerlo mío

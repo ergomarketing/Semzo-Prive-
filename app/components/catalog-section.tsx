@@ -15,6 +15,7 @@ import { useRouter } from "next/navigation"
 import { LoginModal } from "@/app/components/login-modal"
 import { UpgradeMembershipDialog } from "@/app/components/upgrade-membership-dialog"
 import { ModeSelectorDialog } from "@/app/components/mode-selector-dialog"
+import { WeeklyAuthorizationCheck } from "@/app/components/weekly-authorization-check"
 import { useTranslations, useLocale } from "next-intl"
 import { useNextBag } from "@/hooks/use-next-bag"
 
@@ -360,6 +361,7 @@ function BagCard({
   const [showModeSelector, setShowModeSelector] = useState(false)
   const selectedModeRef = useRef<"discover" | "collect" | null>(null)
   const activeModeRef = useRef<"discover" | "collect" | null>(null)
+  const [weeklyAccepted, setWeeklyAccepted] = useState(false)
   const [upgradeRequiredTier, setUpgradeRequiredTier] = useState<string>("prive")
   const [activeBagDialog, setActiveBagDialog] = useState<{ open: boolean; bagLabel: string; opensAt?: string | null }>({
     open: false,
@@ -545,6 +547,7 @@ function BagCard({
         return
       }
 
+      setWeeklyAccepted(false)
       setShowPassSelector(true)
       return
     }
@@ -630,7 +633,7 @@ function BagCard({
           const modeRes = await fetch("/api/user/ownership-progress", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ bag_id: bag.id, mode: "collect" }),
+            body: JSON.stringify({ bag_id: bag.id, mode: "collect", autochargeAccepted: weeklyAccepted }),
           })
           if (!modeRes.ok) {
             const modeJson = await modeRes.json().catch(() => ({}))
@@ -834,7 +837,7 @@ function BagCard({
       </div>
 
       <Dialog open={showPassSelector} onOpenChange={setShowPassSelector}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle>{t("passSelectorTitle")}</DialogTitle>
             <DialogDescription>
@@ -886,6 +889,9 @@ function BagCard({
               </button>
             ))}
           </div>
+          {activeModeRef.current === "collect" && (
+            <WeeklyAuthorizationCheck checked={weeklyAccepted} onChange={setWeeklyAccepted} />
+          )}
           <div className="flex gap-2 pt-4">
             <Button
               variant="outline"
@@ -899,7 +905,7 @@ function BagCard({
             </Button>
             <Button
               onClick={() => executeReservation(selectedPassId)}
-              disabled={!selectedPassId || isReserving}
+              disabled={!selectedPassId || isReserving || (activeModeRef.current === "collect" && !weeklyAccepted)}
               className="flex-1 bg-indigo-dark text-white hover:bg-indigo-dark/90"
             >
               {isReserving ? t("processing") : t("confirmReserve")}
@@ -917,6 +923,7 @@ function BagCard({
         purchasePrice={bag.purchase_price != null ? Number(bag.purchase_price) : null}
         // Para Petite no se estima en meses: su crédito mezcla cuota y pases.
         monthlyPrice={userMembership === "petite" ? null : monthlyPrice}
+        weeklyPass={userMembership === "petite" ? "inform" : undefined}
         onSelect={(mode) => {
           selectedModeRef.current = mode
           setShowModeSelector(false)

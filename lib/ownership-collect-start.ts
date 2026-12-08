@@ -8,12 +8,16 @@ import {
 import { notifyReadyToFinalize } from "@/lib/ownership-ready-email"
 import { getMaxCredit } from "@/lib/ownership-credit"
 import { carryOverCredit, restoreCarriedCredit, type CarriedEntry } from "@/lib/ownership-credit-carry"
+import { AUTOCHARGE_REQUIRED_MESSAGE, recordWeeklyAuthorization } from "@/lib/colecciona-autocharge"
+import { needsWeeklyAuthorization, type WeeklyAuthorization } from "@/lib/pass-week-rules"
 
 /**
  * UNICA via para empezar Modo Colecciona. La usan convert-to-collect y
  * ownership-progress (POST con mode='collect').
  *
  * 0) Exige membresia 'active' (403 membership_required). Solo al crear.
+ * 0b) Con el bolso a pase semanal (Petite o reserva con pase) exige la autorizacion del cobro semanal
+ *     (409 autocharge_required) y la guarda sobre el progreso creado.
  * 1) Calcula las facturas pagadas elegibles (previewRentalConversion).
  * 2) Crea el progreso 'active'.
  * 3) Las registra en ownership_credit_entries (source='rental_conversion').
@@ -29,6 +33,7 @@ export type StartCollectFailureCode =
   | "bag_not_collectable"
   | "already_collect"
   | "membership_required"
+  | "autocharge_required"
   | "ledger_unavailable"
   | "invoices_unavailable"
   | "insert_failed"
@@ -58,6 +63,8 @@ const COLLECT_ALLOWED_MEMBERSHIP_STATUSES: readonly string[] = ["active"]
 interface Deps {
   supabase?: SupabaseClient
   stripe?: Stripe
+  /** Lo que la socia marco al activar Colecciona con un pase semanal. */
+  authorization?: WeeklyAuthorization | null
 }
 
 const fail = (
@@ -110,7 +117,7 @@ export async function startCollectProgress(
   // Solo al crear: un Colecciona ya activo no se ve afectado por cambios posteriores de la membresia.
   const { data: membership, error: membershipErr } = await supabase
     .from("user_memberships")
-    .select("status")
+    .select("status, membership_type")
     .eq("user_id", userId)
     .maybeSingle()
   if (membershipErr) {
@@ -123,6 +130,26 @@ export async function startCollectProgress(
       403,
       "Necesitas una membresía activa para empezar el Modo Colecciona",
     )
+  }
+
+  const { data: passReservations, error: passErr } = await supabase
+    .from("reservations")
+    .select("id")
+    .eq("user_id", userId)
+    .eq("bag_id", bagId)
+    .in("status", ["active", "confirmed", "overdue"])
+    .not("bag_pass_id", "is", null)
+    .limit(1)
+  if (passErr) {
+    console.error("[v0] startCollectProgress no se pudo leer la reserva:", passErr)
+    return fail("insert_failed", 503, "No se pudo comprobar tu reserva. Inténtalo de nuevo.")
+  }
+  const weekly = needsWeeklyAuthorization({
+    membershipType: membership.membership_type,
+    holdsBagByPass: (passReservations ?? []).length > 0,
+  })
+  if (weekly && !deps.authorization) {
+    return fail("autocharge_required", 409, AUTOCHARGE_REQUIRED_MESSAGE)
   }
 
   let preview
@@ -185,6 +212,17 @@ export async function startCollectProgress(
         .update({ accumulated: initialCredit, updated_at: new Date().toISOString() })
         .eq("id", created.id)
       if (updateErr) throw updateErr
+    }
+
+    // Lo ultimo antes de dar el Colecciona por activado: sin autorizacion guardada no hay Colecciona a pase.
+    if (weekly && deps.authorization) {
+      const saved = await recordWeeklyAuthorization(supabase, {
+        userId,
+        progressId: created.id,
+        bagId,
+        authorization: deps.authorization,
+      })
+      if (!saved) throw new Error("No se pudo guardar la autorizacion del cobro semanal")
     }
   } catch (err) {
     console.error("[v0] startCollectProgress error aplicando el credito:", err)

@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { createServerSupabaseClient } from "@/lib/supabase-server"
 import { startCollectProgress } from "@/lib/ownership-collect-start"
+import { authorizationFromRequest } from "@/lib/colecciona-autocharge"
 
 export const dynamic = "force-dynamic"
 
@@ -30,7 +31,9 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "bag_id requerido" }, { status: 400 })
     }
 
-    const result = await startCollectProgress(user.id, bagId)
+    const result = await startCollectProgress(user.id, bagId, {
+      authorization: authorizationFromRequest(req, body.autochargeAccepted),
+    })
     if (!result.ok) {
       return NextResponse.json(
         { error: result.message, code: result.code, ownership_progress_id: result.progress_id },

@@ -24,6 +24,7 @@ import { getInvoiceSubscriptionId } from "@/lib/stripe-invoice";
 import { closeColeccionaSale } from "@/lib/ownership-sale-close";
 import { klaviyoTrackForUser } from "@/lib/klaviyo";
 import { registerOwnershipMode } from "@/lib/ownership-register-mode";
+import { authorizationFromMetadata } from "@/lib/pass-week-rules";
 import { getNextBagState } from "@/lib/next-bag-queue";
 import { sendNextBagQueuedEmail } from "@/lib/next-bag-email";
 import { creditPassPurchase } from "@/lib/ownership-pass-credit";
@@ -551,7 +552,13 @@ export async function POST(req: NextRequest) {
             try {
               const chosenMode = (session.metadata as any)?.ownership_mode;
               if (passReservationCreated && bagId && chosenMode === "collect" && !nextBagState?.hasBagInHand) {
-                const registered = await registerOwnershipMode(supabase, userId, bagId, "collect");
+                const registered = await registerOwnershipMode(
+                  supabase,
+                  userId,
+                  bagId,
+                  "collect",
+                  authorizationFromMetadata(session.metadata as Record<string, string> | null),
+                );
                 if (!registered.ok) {
                   throw new Error(`No se pudo activar Colecciona (${registered.code || registered.status}): ${registered.message}`);
                 }

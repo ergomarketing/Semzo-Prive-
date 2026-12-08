@@ -6,6 +6,8 @@ import { getNextBagState, nextBagBlockMessage } from "@/lib/next-bag-queue"
 import { getServiceClient } from "@/lib/supabase-service"
 import { getValidStripeCustomerId } from "@/lib/stripe-customer"
 import { couponDiscountCents, PETITE_MEMBERSHIP_CENTS, type CartCoupon } from "@/lib/cart-discount"
+import { AUTOCHARGE_REQUIRED_MESSAGE, authorizationFromRequest } from "@/lib/colecciona-autocharge"
+import { authorizationToMetadata } from "@/lib/pass-week-rules"
 
 export const dynamic = "force-dynamic"
 
@@ -64,6 +66,12 @@ export async function POST(req: NextRequest) {
     }
 
     const userId = session.user.id
+
+    // Pase en Modo Colecciona: sin autorizar el cobro semanal no se abre el pago.
+    const authorization = bagId && ownershipMode ? authorizationFromRequest(req, body.autochargeAccepted) : null
+    if (bagId && ownershipMode && !authorization) {
+      return NextResponse.json({ error: AUTOCHARGE_REQUIRED_MESSAGE, code: "autocharge_required" }, { status: 400 })
+    }
 
     // ========================================================================
     // VALIDACION: 1 bolso a la vez para socias Petite
@@ -277,8 +285,11 @@ export async function POST(req: NextRequest) {
         ...(giftCardId ? { gift_card_id: giftCardId } : {}),
         ...(bagId ? { bag_id: bagId, type: "bag_pass" } : {}),
         ...(bagId && ownershipMode ? { ownership_mode: ownershipMode } : {}),
+        ...(authorization ? authorizationToMetadata(authorization) : {}),
       },
       payment_intent_data: {
+        // Con la autorizacion dada, la tarjeta queda guardada para los cobros semanales.
+        ...(authorization ? { setup_future_usage: "off_session" as const } : {}),
         metadata: {
           intent_id: intentId,
           user_id: userId,

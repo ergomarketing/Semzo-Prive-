@@ -1,5 +1,6 @@
 import { getSupabaseServer } from "@/lib/supabase-server"
 import { registerOwnershipMode } from "@/lib/ownership-register-mode"
+import { AUTOCHARGE_REQUIRED_MESSAGE, authorizationFromRequest } from "@/lib/colecciona-autocharge"
 import { createClient } from "@supabase/supabase-js"
 import { NextResponse } from "next/server"
 import { canCreateReservations } from "@/lib/membership-state-mapper"
@@ -67,6 +68,12 @@ export async function POST(request: Request) {
       )
     }
     const quantity = 1
+
+    // Pase en Modo Colecciona: sin autorizar el cobro semanal no se crea el pase ni se toca la gift card.
+    const authorization = authorizationFromRequest(request, body.autochargeAccepted)
+    if (ownershipMode === "collect" && bagId && !authorization) {
+      return NextResponse.json({ error: AUTOCHARGE_REQUIRED_MESSAGE, code: "autocharge_required" }, { status: 400 })
+    }
 
     // Precios de pases según tier
     const passPrices: Record<string, number> = {
@@ -389,7 +396,7 @@ export async function POST(request: Request) {
           // Modo Colecciona elegido en el catalogo: se registra ahora que la reserva existe.
           // Best-effort: la socia ya tiene pase y reserva; si falla podra usar "Convertir en mio".
           if (ownershipMode === "collect" && !nextBag.hasBagInHand) {
-            const registered = await registerOwnershipMode(supabase, finalUserId, bagId, "collect")
+            const registered = await registerOwnershipMode(supabase, finalUserId, bagId, "collect", authorization)
             if (!registered.ok) {
               console.error("[v0] [purchase] No se pudo activar Colecciona (no bloquea)", registered.message)
             }
