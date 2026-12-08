@@ -1,15 +1,18 @@
 "use client"
 
 import { useTranslations } from "next-intl"
-import { Badge } from "@/components/ui/badge"
 
 export function BlogHero() {
   const t = useTranslations("blog")
   return (
-    <div className="relative z-10 text-center max-w-3xl mx-auto px-4">
-      <Badge className="bg-white/90 backdrop-blur-sm text-indigo-dark border-0 mb-6">{t("badge")}</Badge>
-      <h1 className="text-4xl md:text-6xl font-serif text-white mb-6">{t("heroTitle")}</h1>
-      <p className="text-lg md:text-xl text-white/90">{t("heroSubtitle")}</p>
+    <div className="relative z-10 mx-auto max-w-4xl px-5 text-center text-white">
+      <p className="text-xs font-semibold uppercase tracking-[0.3em] text-rose-pastel">{t("badge")}</p>
+      <h1 className="mt-4 text-balance font-serif text-3xl leading-tight drop-shadow-sm md:text-5xl xl:text-6xl">
+        {t("heroTitle")}
+      </h1>
+      <p className="mx-auto mt-5 max-w-2xl text-balance font-serif text-base italic text-white/90 md:mt-7 md:text-xl">
+        {t("heroSubtitle")}
+      </p>
     </div>
   )
 }

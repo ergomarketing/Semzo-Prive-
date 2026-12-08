@@ -7,6 +7,7 @@ import { BlogHero, BlogSectionIntro, BlogEmptyState } from "./blog-texts"
 import { listPosts } from "@/lib/blog-supabase"
 import { publicBlogSlug } from "@/lib/blog-slug-map"
 import { BLOG_CATEGORIES, getBlogCategory } from "@/lib/blog-categories"
+import { getCoverSize } from "@/lib/blog-cover-size"
 
 /**
  * Portada del blog (todas las secciones) o de una sola seccion.
@@ -17,6 +18,8 @@ export async function BlogIndex({ categorySlug }: { categorySlug?: string }) {
   const all = await listPosts()
   const current = getBlogCategory(categorySlug)
   const posts = current ? all.filter((p) => p.category === current.slug) : all
+  // Las portadas horizontales no se recortan en las tarjetas verticales.
+  const sizes = await Promise.all(posts.map((p) => getCoverSize(p.image_url)))
 
   const tab = (active: boolean) =>
     `whitespace-nowrap rounded-full px-5 py-2 text-sm transition-colors border ${
@@ -27,16 +30,22 @@ export async function BlogIndex({ categorySlug }: { categorySlug?: string }) {
 
   return (
     <main className="min-h-screen bg-white">
-      <section className="relative h-[60vh] md:h-[70vh] flex items-center justify-center overflow-hidden">
-        <Image
-          src="/images/fendi-beige-hero.jpeg"
-          alt="Fendi luxury handbag lifestyle"
-          fill
-          className="object-cover object-center"
-          priority
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/30 to-black/40" />
-        <BlogHero />
+      {/* Portada: en movil la foto va arriba y el texto debajo, para que no tape el bolso */}
+      <section className="relative bg-indigo-dark pt-16">
+        <div className="relative aspect-[4/3] w-full md:aspect-auto md:h-[calc(100svh-4rem)] md:max-h-[56rem] md:min-h-[32rem]">
+          <Image
+            src="/images/fendi-beige-hero.jpeg"
+            alt="Fendi luxury handbag lifestyle"
+            fill
+            sizes="100vw"
+            className="object-cover object-[49%_72%]"
+            priority
+          />
+          <div className="absolute inset-0 hidden bg-[#1e2d3c]/45 md:block" />
+        </div>
+        <div className="flex items-center justify-center py-10 md:absolute md:inset-x-0 md:bottom-0 md:top-16 md:py-0">
+          <BlogHero />
+        </div>
       </section>
 
       <section className="py-16 bg-gray-50">
@@ -75,8 +84,10 @@ export async function BlogIndex({ categorySlug }: { categorySlug?: string }) {
             <BlogEmptyState />
           ) : (
             <BlogScrollContainer>
-              {posts.map((post) => {
+              {posts.map((post, i) => {
                 const cat = getBlogCategory(post.category)
+                const size = sizes[i]
+                const landscape = size ? size.width > size.height : false
                 return (
                   <Link
                     key={post.slug}
@@ -84,13 +95,23 @@ export async function BlogIndex({ categorySlug }: { categorySlug?: string }) {
                     className="flex-shrink-0 w-[85vw] md:w-[45vw] lg:w-[30vw] group"
                   >
                     <div className="flex flex-col rounded-2xl overflow-hidden shadow-sm hover:shadow-lg transition-all duration-300 border border-gray-100 bg-white">
-                      <div className="relative aspect-[3/4] w-full overflow-hidden">
+                      <div className="relative aspect-[3/4] w-full overflow-hidden bg-indigo-dark">
+                        {landscape && (
+                          <Image
+                            src={post.image_url!}
+                            alt=""
+                            aria-hidden="true"
+                            fill
+                            sizes="10vw"
+                            className="scale-110 object-cover opacity-60 blur-xl"
+                          />
+                        )}
                         <Image
                           src={post.image_url || "/placeholder.svg?height=800&width=600"}
                           alt={post.title}
                           fill
                           sizes="(max-width: 768px) 85vw, (max-width: 1024px) 45vw, 30vw"
-                          className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500"
+                          className={`${landscape ? "object-contain" : "object-cover"} group-hover:scale-105 transition-transform duration-500`}
                         />
                       </div>
 

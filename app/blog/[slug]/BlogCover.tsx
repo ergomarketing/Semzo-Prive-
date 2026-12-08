@@ -69,10 +69,10 @@ export default function BlogCover({ post, size }: { post: BlogPost; size: ImageS
 
   if (layout === "wide") {
     return (
-      <header className="w-full bg-indigo-dark pt-16 md:pt-20">
+      <header className="w-full bg-indigo-dark pt-16">
         <div className="grid">
           <div
-            className="relative w-full overflow-hidden md:max-h-[calc(100svh-5rem)] md:[grid-area:1/1]"
+            className="relative w-full overflow-hidden md:max-h-[calc(100svh-4rem)] md:[grid-area:1/1]"
             style={{ aspectRatio: `${width} / ${height}` }}
           >
             <Image src={post.image_url!} alt={post.title} fill sizes="100vw" className="object-cover" priority />
@@ -90,12 +90,12 @@ export default function BlogCover({ post, size }: { post: BlogPost; size: ImageS
 
   if (layout === "tall") {
     return (
-      <header className="relative w-full overflow-hidden bg-indigo-dark pt-16 md:pt-20">
+      <header className="relative w-full overflow-hidden bg-indigo-dark pt-16">
         <div className="absolute inset-0 hidden md:block" aria-hidden="true">
           <Image src={post.image_url!} alt="" fill sizes="20vw" className="scale-110 object-cover blur-2xl" />
           <div className="absolute inset-0 bg-[#1e2d3c]/70" />
         </div>
-        <div className="relative md:grid md:min-h-[calc(100svh-5rem)] md:grid-cols-[1fr_auto] md:items-center md:gap-10 md:px-10 md:py-8 lg:gap-16 lg:px-16">
+        <div className="relative md:grid md:min-h-[calc(100svh-4rem)] md:grid-cols-[1fr_auto] md:items-center md:gap-10 md:px-10 md:py-8 lg:gap-16 lg:px-16">
           <div className="relative md:order-2">
             <Image
               src={post.image_url!}
@@ -103,7 +103,7 @@ export default function BlogCover({ post, size }: { post: BlogPost; size: ImageS
               width={width}
               height={height}
               sizes="(min-width: 768px) 50vw, 100vw"
-              className="h-auto w-full md:max-h-[calc(100svh-9rem)] md:w-auto md:max-w-[44vw] md:shadow-2xl"
+              className="h-auto w-full md:max-h-[calc(100svh-8rem)] md:w-auto md:max-w-[44vw] md:shadow-2xl"
               priority
             />
             <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-indigo-dark to-transparent md:hidden" />
@@ -118,7 +118,7 @@ export default function BlogCover({ post, size }: { post: BlogPost; size: ImageS
   }
 
   return (
-    <header className="w-full bg-indigo-dark pt-16 md:pt-20">
+    <header className="w-full bg-indigo-dark pt-16">
       <div className="px-5 py-6 md:px-10 md:pb-16">
         <div className="mb-8">{backLink}</div>
         {heading}

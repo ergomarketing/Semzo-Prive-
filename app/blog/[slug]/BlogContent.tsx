@@ -4,7 +4,7 @@ import Link from "next/link"
 import { Share2, Link2, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
-import ReactMarkdown from "react-markdown"
+import ArticleBody, { ReadingProgress } from "./ArticleBody"
 import type { BlogPost } from "@/utils/blog"
 import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
@@ -285,14 +285,13 @@ export default function BlogContent({
 
   return (
     <main className="min-h-screen bg-white">
+        <ReadingProgress />
         <BlogCover post={post} size={coverSize} />
 
         {/* Content */}
-        <article className="py-12">
-          <div className="container mx-auto max-w-3xl px-4">
-            <div className="prose prose-lg max-w-none prose-headings:font-serif prose-headings:text-indigo-dark prose-p:text-indigo-dark/80 prose-strong:text-indigo-dark prose-a:text-rose-pastel hover:prose-a:text-indigo-dark prose-li:text-indigo-dark/80">
-              <ReactMarkdown>{post.content}</ReactMarkdown>
-            </div>
+        <article className="py-12 md:py-20">
+          <div className="mx-auto max-w-[46rem] px-5">
+            <ArticleBody content={post.content} title={post.title} />
 
             {/* Share */}
             <div className="mt-12 pt-8 border-t border-gray-200">

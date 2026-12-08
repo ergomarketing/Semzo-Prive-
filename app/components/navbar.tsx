@@ -73,7 +73,7 @@ export default function Navbar() {
         <div className="flex items-center justify-between">
           <Link href="/" className="flex items-center flex-shrink-0">
             <span
-              className="text-lg sm:text-xl tracking-[0.15em] font-light"
+              className="text-base sm:text-xl tracking-[0.08em] sm:tracking-[0.15em] font-light"
               style={{
                 color: "#1a2c4e",
                 fontFamily: "var(--font-playfair), Playfair Display, Georgia, serif",
@@ -86,11 +86,11 @@ export default function Navbar() {
               alt="Semzo Privé Monogram"
               width={40}
               height={50}
-              className="mx-1 sm:mx-2 object-contain"
+              className="w-8 sm:w-10 h-auto mx-1 sm:mx-2 object-contain"
               priority
             />
             <span
-              className="text-lg sm:text-xl tracking-[0.15em] font-light"
+              className="text-base sm:text-xl tracking-[0.08em] sm:tracking-[0.15em] font-light"
               style={{
                 color: "#1a2c4e",
                 fontFamily: "var(--font-playfair), Playfair Display, Georgia, serif",
@@ -100,7 +100,7 @@ export default function Navbar() {
             </span>
           </Link>
 
-          <div className="flex-1 mx-4 sm:mx-8">
+          <div className="flex-1 mx-2 sm:mx-8">
             <nav className="hidden md:flex items-center justify-center space-x-6 lg:space-x-10">
               <NavLink href="/catalog">{t("collection")}</NavLink>
               <NavLink href="/membresias">{t("memberships")}</NavLink>
@@ -132,7 +132,7 @@ export default function Navbar() {
           </div>
 
           <div className="flex-shrink-0">
-            <div className="flex items-center space-x-2">
+            <div className="flex items-center sm:space-x-2">
               {/* Language switcher — hidden on mobile to avoid clutter */}
               <div className="hidden md:flex items-center mr-1">
                 <LanguageSwitcher />
@@ -203,7 +203,7 @@ export default function Navbar() {
                 </div>
               ) : (
                 <Link href="/auth/login">
-                  <Button className="rounded-none px-3 sm:px-6 py-2 text-xs uppercase tracking-widest font-medium transition-all duration-300 bg-slate-900 text-white hover:bg-slate-800">
+                  <Button className="rounded-none px-3 sm:px-6 py-2 text-xs uppercase tracking-wider sm:tracking-widest font-medium transition-all duration-300 bg-slate-900 text-white hover:bg-slate-800">
                     {t("login")}
                   </Button>
                 </Link>
