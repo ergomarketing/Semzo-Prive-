@@ -1,18 +1,17 @@
 "use client"
 
 import Link from "next/link"
-import Image from "next/image"
-import { ArrowLeft, Calendar, User, Share2, Link2, Check } from "lucide-react"
+import { Share2, Link2, Check } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
 
 import ReactMarkdown from "react-markdown"
 import type { BlogPost } from "@/utils/blog"
 import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { usePathname } from "next/navigation"
-import { useTranslations, useLocale } from "next-intl"
-import { getBlogCategory } from "@/lib/blog-categories"
+import { useTranslations } from "next-intl"
+import BlogCover from "./BlogCover"
+import type { ImageSize } from "@/lib/blog-cover"
 
 function ShareMenu({ title, slug, imageUrl, excerpt }: { title: string; slug: string; imageUrl?: string; excerpt?: string }) {
   const t = useTranslations("blog")
@@ -250,12 +249,18 @@ function ShareMenu({ title, slug, imageUrl, excerpt }: { title: string; slug: st
   )
 }
 
-export default function BlogContent({ post, slug }: { post: BlogPost; slug: string }) {
+export default function BlogContent({
+  post,
+  slug,
+  coverSize,
+}: {
+  post: BlogPost
+  slug: string
+  coverSize: ImageSize | null
+}) {
   const t = useTranslations("blog")
-  const locale = useLocale()
   const router = useRouter()
   const pathname = usePathname()
-  const category = getBlogCategory(post.category)
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -280,54 +285,7 @@ export default function BlogContent({ post, slug }: { post: BlogPost; slug: stri
 
   return (
     <main className="min-h-screen bg-white">
-        {/* Hero Image */}
-        <header className="w-full bg-indigo-dark pt-16 md:pt-20">
-          {post.image_url && (
-            <div className="flex w-full justify-center">
-              <Image
-                src={post.image_url || "/placeholder.svg"}
-                alt={post.title}
-                width={1600}
-                height={1600}
-                sizes="100vw"
-                className="h-auto w-full max-h-[80svh] object-contain"
-                priority
-              />
-            </div>
-          )}
-          <div className="flex">
-            <div className="container mx-auto max-w-4xl px-4 py-8 md:p-8">
-              <Link href="/blog">
-                <Button variant="ghost" className="text-white hover:bg-white/20 mb-4">
-                  <ArrowLeft className="mr-2 h-4 w-4" />
-                  {t("backToBlog")}
-                </Button>
-              </Link>
-              {category ? (
-                <Link href={`/blog/seccion/${category.slug}`} className="inline-block mb-4">
-                  <Badge className="bg-rose-pastel text-indigo-dark hover:bg-rose-pastel/80">{category.label}</Badge>
-                </Link>
-              ) : (
-                <Badge className="bg-rose-pastel text-indigo-dark mb-4">{t("badge")}</Badge>
-              )}
-              <h1 className="text-3xl md:text-4xl lg:text-5xl font-serif text-white mb-4">{post.title}</h1>
-              <div className="flex flex-wrap items-center gap-4 text-white/80">
-                <span className="flex items-center gap-2">
-                  <Calendar className="h-4 w-4" />
-                  {post.created_at ? new Date(post.created_at).toLocaleDateString(locale === "en" ? "en-GB" : "es-ES", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                  }) : "—"}
-                </span>
-                <span className="flex items-center gap-2">
-                  <User className="h-4 w-4" />
-                  {post.author}
-                </span>
-              </div>
-            </div>
-          </div>
-        </header>
+        <BlogCover post={post} size={coverSize} />
 
         {/* Content */}
         <article className="py-12">

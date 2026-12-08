@@ -2,6 +2,7 @@ import { notFound, permanentRedirect } from "next/navigation"
 import BlogContent from "./BlogContent"
 import type { Metadata } from "next"
 import { dbBlogSlug, publicBlogSlug } from "@/lib/blog-slug-map"
+import { readImageSize, type ImageSize } from "@/lib/blog-cover"
 
 export const dynamic = "force-dynamic"
 export const fetchCache = "force-no-store"
@@ -52,6 +53,28 @@ async function getPost(slug: string): Promise<BlogPost | null> {
     return response.json()
   } catch {
     return null
+  }
+}
+
+// Medidas de la portada (para saber si es horizontal o vertical): solo se lee la cabecera de la foto.
+const coverSizes = new Map<string, ImageSize>()
+
+async function getCoverSize(imageUrl?: string): Promise<ImageSize | null> {
+  if (!imageUrl) return null
+  const url = imageUrl.startsWith("/") ? `https://semzoprive.com${imageUrl}` : imageUrl
+  const cached = coverSizes.get(url)
+  if (cached) return cached
+  try {
+    const response = await fetch(url, {
+      headers: { Range: "bytes=0-262143" },
+      signal: AbortSignal.timeout(2500),
+    })
+    if (!response.ok) return null
+    const size = readImageSize(new Uint8Array(await response.arrayBuffer()))
+    if (size) coverSizes.set(url, size)
+    return size
+  } catch {
+    return null // sin medidas se usa la portada que nunca recorta
   }
 }
 
@@ -152,6 +175,7 @@ export default async function BlogPostPage(props: PageProps) {
   }
 
   const url = `https://semzoprive.com/blog/${slug}`
+  const coverSize = await getCoverSize(post.image_url)
 
   const blogPostingSchema = {
     "@context": "https://schema.org",
@@ -190,7 +214,7 @@ export default async function BlogPostPage(props: PageProps) {
           __html: JSON.stringify(blogPostingSchema),
         }}
       />
-      <BlogContent post={post} slug={slug} />
+      <BlogContent post={post} slug={slug} coverSize={coverSize} />
     </>
   )
 }
