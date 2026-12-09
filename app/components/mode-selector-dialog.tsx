@@ -158,8 +158,8 @@ export function ModeSelectorDialog({
 
         {selected === "collect" && (
           <div className="rounded-lg bg-rose-nude/30 border border-rose-pastel/40 p-3 text-xs text-slate-700">
-            <strong className="text-indigo-dark">Nota:</strong> Si cancelas la membresía o cambias de bolso, el crédito
-            acumulado se pierde.
+            <strong className="text-indigo-dark">Nota:</strong> Tu crédito acumulado es tuyo: si cambias de bolso se
+            mantiene. Solo se pierde si das de baja la membresía.
           </div>
         )}
 
