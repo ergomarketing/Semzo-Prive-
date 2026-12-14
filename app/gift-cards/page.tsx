@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -15,11 +15,32 @@ import Link from "next/link"
 import Image from "next/image"
 import { createClient } from "@/utils/supabase/client"
 import { LoginModal } from "@/app/components/login-modal"
-import { useTranslations } from "next-intl"
+import { useLocale, useTranslations } from "next-intl"
+import { GIFT_CARD_PROMO, giftCardPrice } from "@/lib/gift-card-rules"
+import { MEMBERSHIP_PLANS } from "@/lib/plan-config"
 
 const stripePromise = getStripePromise()
 
 const PRESET_AMOUNTS = [50, 100, 150, 200, 300, 500]
+
+// Atajos "un mes de membresía": solo rellenan el importe; la tarjeta sigue siendo un saldo en euros.
+const MONTH_SHORTCUTS = [MEMBERSHIP_PLANS.essentiel, MEMBERSHIP_PLANS.signature, MEMBERSHIP_PLANS.prive]
+
+// La promoción se comprueba ya en el navegador: la página se genera antes y no puede llevar la fecha fijada.
+function usePromoActive() {
+  const [active, setActive] = useState(false)
+  useEffect(() => setActive(giftCardPrice(10000, new Date()).promoId !== null), [])
+  return active
+}
+
+function useEuros() {
+  const locale = useLocale()
+  return (cents: number) =>
+    new Intl.NumberFormat(locale === "en" ? "en-GB" : "es-ES", {
+      minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
+      maximumFractionDigits: 2,
+    }).format(cents / 100)
+}
 
 // Logo SP component - usa la imagen real
 function LogoSP({ size = 56 }: { size?: number }) {
@@ -46,6 +67,11 @@ function GiftCardForm() {
   const [clientSecret, setClientSecret] = useState("")
   const [giftCardCode, setGiftCardCode] = useState("")
   const [loading, setLoading] = useState(false)
+  const [chargeCents, setChargeCents] = useState(0)
+  const promoActive = usePromoActive()
+  const euros = useEuros()
+  const priceFor = (value: number) =>
+    promoActive ? giftCardPrice(Math.round(value * 100), new Date()).chargeCents : Math.round(value * 100)
 
   const handleAmountSelect = (value: number) => {
     setAmount(value)
@@ -103,6 +129,7 @@ function GiftCardForm() {
 
       const data = await res.json()
       setClientSecret(data.clientSecret)
+      setChargeCents(data.chargeCents)
       setGiftCardCode(data.code)
       setStep("payment")
     } catch (error: any) {
@@ -150,7 +177,7 @@ function GiftCardForm() {
   if (step === "payment" && clientSecret) {
     return (
       <Elements stripe={stripePromise} options={{ clientSecret }}>
-        <PaymentForm amount={amount} onSuccess={() => setStep("success")} onBack={() => setStep("details")} />
+        <PaymentForm chargeCents={chargeCents} onSuccess={() => setStep("success")} onBack={() => setStep("details")} />
       </Elements>
     )
   }
@@ -170,6 +197,15 @@ function GiftCardForm() {
       </div>
 
       <div className="px-8 pb-10 space-y-8">
+        {promoActive && (
+          <p
+            className="text-center text-sm font-medium py-3 px-4 rounded-xl"
+            style={{ backgroundColor: "#1a1a4b", color: "#f4c4cc" }}
+          >
+            {t("promoBanner", { percent: GIFT_CARD_PROMO.percent })}
+          </p>
+        )}
+
         {/* Selector de monto */}
         <div>
           <Label className="mb-4 block text-sm uppercase tracking-wider" style={{ color: "#1a1a4b" }}>
@@ -188,6 +224,11 @@ function GiftCardForm() {
                 }}
               >
                 {preset}€
+                {promoActive && (
+                  <span className="block text-xs font-normal opacity-70">
+                    {t("youPay", { amount: euros(priceFor(preset)) })}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -203,6 +244,32 @@ function GiftCardForm() {
               className="w-28 h-12 rounded-lg border-gray-200 focus:border-[#1a1a4b] focus:ring-[#1a1a4b]"
             />
             <span className="text-sm text-gray-500">€</span>
+          </div>
+
+          <p className="mt-6 mb-3 text-sm text-gray-500">{t("monthShortcutsLabel")}</p>
+          <div className="space-y-2">
+            {MONTH_SHORTCUTS.map((plan) => {
+              const selected = amount === plan.price_monthly && !customAmount
+              return (
+                <button
+                  key={plan.label}
+                  type="button"
+                  onClick={() => handleAmountSelect(plan.price_monthly)}
+                  className="w-full flex items-center justify-between gap-3 rounded-lg border-2 px-4 py-3 text-left transition-all duration-200"
+                  style={{
+                    backgroundColor: selected ? "#1a1a4b" : "transparent",
+                    color: selected ? "#ffffff" : "#1a1a4b",
+                    borderColor: selected ? "#1a1a4b" : "#e5e7eb",
+                  }}
+                >
+                  <span className="text-sm font-medium">{t("monthShortcut", { plan: plan.label })}</span>
+                  <span className="text-sm whitespace-nowrap">
+                    {promoActive && <s className="opacity-60 mr-2">{plan.price_monthly}€</s>}
+                    {euros(priceFor(plan.price_monthly))}€
+                  </span>
+                </button>
+              )
+            })}
           </div>
         </div>
 
@@ -248,8 +315,14 @@ function GiftCardForm() {
         {/* Resumen */}
         <div className="p-5 rounded-xl" style={{ backgroundColor: "#fff0f3" }}>
           <div className="flex justify-between items-center">
-            <span className="text-gray-600">{t("summary")}</span>
-            <span className="text-2xl font-serif font-semibold" style={{ color: "#1a1a4b" }}>{amount}€</span>
+            <span className="text-gray-600">
+              {t("summary")}
+              {promoActive && <span className="block text-xs text-gray-500">{t("cardValue", { amount })}</span>}
+            </span>
+            <span className="text-2xl font-serif font-semibold" style={{ color: "#1a1a4b" }}>
+              {promoActive && <s className="text-base font-normal opacity-50 mr-2">{amount}€</s>}
+              {euros(priceFor(amount))}€
+            </span>
           </div>
         </div>
 
@@ -281,15 +354,16 @@ function GiftCardForm() {
 }
 
 function PaymentForm({
-  amount,
+  chargeCents,
   onSuccess,
   onBack,
 }: {
-  amount: number
+  chargeCents: number
   onSuccess: () => void
   onBack: () => void
 }) {
   const t = useTranslations("giftCards")
+  const euros = useEuros()
   const stripe = useStripe()
   const elements = useElements()
   const [processing, setProcessing] = useState(false)
@@ -327,7 +401,7 @@ function PaymentForm({
           <LogoSP size={56} />
         </div>
         <h2 className="font-serif text-3xl mb-2" style={{ color: "#1a1a4b" }}>{t("paymentTitle")}</h2>
-        <p className="text-gray-500">{t("paymentTotal", { amount })}</p>
+        <p className="text-gray-500">{t("paymentTotal", { amount: euros(chargeCents) })}</p>
       </div>
       
       <div className="px-8 pb-10">
@@ -349,7 +423,7 @@ function PaymentForm({
               className="flex-1 h-14 rounded-none text-sm uppercase tracking-widest font-medium"
               style={{ backgroundColor: "#1a1a4b", color: "#ffffff" }}
             >
-              {processing ? t("processing") : t("pay", { amount })}
+              {processing ? t("processing") : t("pay", { amount: euros(chargeCents) })}
             </Button>
           </div>
         </form>

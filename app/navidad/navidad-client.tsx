@@ -5,6 +5,7 @@ import Link from "next/link"
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { ArrowRight, Check, Copy } from "lucide-react"
 import LpHeader from "../lp/lp-header"
+import { GIFT_CARD_PROMO, giftCardPrice } from "@/lib/gift-card-rules"
 import MembershipSection from "../components/membership-section"
 import HowItWorks from "../components/how-it-works"
 import "./navidad.css"
@@ -479,6 +480,18 @@ function Cupon() {
   )
 }
 
+// Solo se muestra mientras dura la promoción; se comprueba en el navegador porque la página se genera antes.
+function GiftPromoNote() {
+  const [active, setActive] = useState(false)
+  useEffect(() => setActive(giftCardPrice(10000, new Date()).promoId !== null), [])
+  if (!active) return null
+  return (
+    <p className="mb-4 inline-block bg-rose-pastel px-4 py-2 text-xs font-medium uppercase tracking-[0.2em] text-indigo-dark">
+      Gift Card -{GIFT_CARD_PROMO.percent} % hasta el 24
+    </p>
+  )
+}
+
 function ParaRegalar() {
   return (
     <section id="para-regalar" className="scroll-mt-20 overflow-hidden bg-indigo-dark text-white">
@@ -507,6 +520,7 @@ function ParaRegalar() {
           <p className="mb-3 text-pretty font-serif text-lg leading-relaxed text-white/90 md:text-xl">
             {"Regala un mes de L'Essentiel, Signature o Privé."}
           </p>
+          <GiftPromoNote />
           <p className="mb-8 max-w-md text-pretty text-sm leading-relaxed text-white/70 md:text-base">
             Ella elige el bolso de lujo que quiere llevar, se lo enviamos a casa y lo cambia cuando quiera.
           </p>

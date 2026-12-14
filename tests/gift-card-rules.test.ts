@@ -2,7 +2,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 // @ts-ignore node --experimental-strip-types necesita la extension .ts
-import { giftCardWebhookAction, giftCardEmailPlan } from "../lib/gift-card-rules.ts"
+import { giftCardWebhookAction, giftCardEmailPlan, giftCardPrice, isValidGiftCardAmount } from "../lib/gift-card-rules.ts"
 // @ts-ignore
 import { GIFT_CARD_RECIPIENT_HTML, giftCardBuyerTemplate } from "../lib/service-emails/gift-card-recipient.ts"
 
@@ -42,4 +42,26 @@ test("el diseño de quien recibe el regalo conserva sus textos", () => {
   assert.match(GIFT_CARD_RECIPIENT_HTML, /Alguien quiere que disfrutes del lujo/)
   assert.match(GIFT_CARD_RECIPIENT_HTML, /ha pensado en ti/)
   assert.match(GIFT_CARD_RECIPIENT_HTML, /Canjear mi regalo/)
+})
+
+const EN_PROMO = new Date("2026-12-14T12:00:00+01:00")
+
+test("Navidad: la tarjeta conserva su valor y se cobra un 20 % menos", () => {
+  assert.deepEqual(giftCardPrice(10000, EN_PROMO), { chargeCents: 8000, discountCents: 2000, percent: 20, promoId: "navidad2026" })
+  assert.equal(giftCardPrice(2500, EN_PROMO).chargeCents, 2000)
+  assert.equal(giftCardPrice(5900, EN_PROMO).chargeCents, 4720)
+  assert.equal(giftCardPrice(27900, EN_PROMO).chargeCents, 22320)
+})
+test("la promocion vale todo el dia 24 (hora de Madrid)", () => {
+  assert.equal(giftCardPrice(10000, new Date("2026-12-24T23:59:59+01:00")).chargeCents, 8000)
+})
+test("desde el dia 25 se cobra el valor completo", () => {
+  assert.deepEqual(giftCardPrice(10000, new Date("2026-12-25T00:00:00+01:00")), { chargeCents: 10000, discountCents: 0, percent: 0, promoId: null })
+})
+test("solo se venden tarjetas de 25 a 500 euros", () => {
+  assert.equal(isValidGiftCardAmount(2500), true)
+  assert.equal(isValidGiftCardAmount(50000), true)
+  assert.equal(isValidGiftCardAmount(2499), false)
+  assert.equal(isValidGiftCardAmount(50001), false)
+  assert.equal(isValidGiftCardAmount(Number.NaN), false)
 })

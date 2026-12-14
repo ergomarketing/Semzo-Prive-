@@ -903,7 +903,7 @@
         ]
       },
       {
-        "title": "Úsalo. Est�� asegurado y es tuyo mientras lo tengas.",
+        "title": "Úsalo. Está asegurado y es tuyo mientras lo tengas.",
         "desc": "Cada bolso sale de nuestras manos perfectamente preparado. Envío express en 24-48h, seguro incluido, soporte directo si lo necesitas.",
         "features": [
           "Seguro completo contra daños accidentales incluido",
@@ -1021,6 +1021,11 @@
     "ctaSecondary": "Explorar la colección"
   },
   "giftCards": {
+    "promoBanner": "Navidad: -{percent} % en tu Gift Card, hasta el 24 de diciembre",
+    "youPay": "pagas {amount}€",
+    "cardValue": "Valor de la tarjeta: {amount}€",
+    "monthShortcutsLabel": "O regala un mes de membresía:",
+    "monthShortcut": "1 mes de {plan}",
     "eyebrow": "El regalo perfecto",
     "pageTitle": "Gift Cards Semzo Prive",
     "pageSubtitle": "Regala la experiencia de llevar bolsos de lujo. Válidas para cualquier membresía o reserva.",

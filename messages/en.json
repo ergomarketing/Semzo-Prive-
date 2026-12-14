@@ -1021,6 +1021,11 @@
     "ctaSecondary": "Explore the collection"
   },
   "giftCards": {
+    "promoBanner": "Christmas: {percent}% off your Gift Card, until 24 December",
+    "youPay": "you pay €{amount}",
+    "cardValue": "Card value: €{amount}",
+    "monthShortcutsLabel": "Or gift one month of membership:",
+    "monthShortcut": "1 month of {plan}",
     "eyebrow": "The perfect gift",
     "pageTitle": "Semzo Prive Gift Cards",
     "pageSubtitle": "Gift the experience of carrying luxury bags. Valid for any membership or reservation.",
@@ -1049,7 +1054,7 @@
     "saveCode": "Save this code to use on your next purchase",
     "explore": "Explore Collection",
     "paymentTitle": "Gift Card Payment",
-    "paymentTotal": "Total: ��{amount}",
+    "paymentTotal": "Total: €{amount}",
     "back": "Back",
     "pay": "Pay €{amount}",
     "paymentError": "Payment error",

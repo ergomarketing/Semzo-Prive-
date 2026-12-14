@@ -2,6 +2,7 @@ import { createClient } from "@/utils/supabase/server"
 import { NextResponse } from "next/server"
 import Stripe from "stripe"
 import { getServiceClient } from "@/lib/supabase-service"
+import { giftCardPrice, isValidGiftCardAmount } from "@/lib/gift-card-rules"
 
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
   apiVersion: "2024-06-20",
@@ -31,13 +32,16 @@ export async function POST(request: Request) {
 
     // Validar monto (mínimo 25€, máximo 500€)
     const amountCents = Math.round(amount * 100)
-    if (amountCents < 2500 || amountCents > 50000) {
+    if (!isValidGiftCardAmount(amountCents)) {
       return NextResponse.json({ error: "El monto debe ser entre 25€ y 500€" }, { status: 400 })
     }
 
+    // El precio se decide aqui, nunca en el navegador. La tarjeta guarda amountCents (su valor); se cobra chargeCents.
+    const price = giftCardPrice(amountCents, new Date())
+
     // Crear PaymentIntent en Stripe
     const paymentIntent = await stripe.paymentIntents.create({
-      amount: amountCents,
+      amount: price.chargeCents,
       currency: "eur",
       payment_method_types: ["card"],
       description: `Gift Card Semzo Prive - ${recipientName || recipientEmail || "sin destinatario"}`,
@@ -46,6 +50,8 @@ export async function POST(request: Request) {
         user_id: user.id,
         recipient_email: recipientEmail || "",
         recipient_name: recipientName || "",
+        face_value_cents: String(amountCents),
+        ...(price.promoId ? { promo: price.promoId, discount_cents: String(price.discountCents) } : {}),
       },
     })
 
@@ -90,6 +96,7 @@ export async function POST(request: Request) {
       clientSecret: paymentIntent.client_secret,
       giftCardId: giftCard.id,
       code: giftCard.code,
+      chargeCents: price.chargeCents,
     })
   } catch (error) {
     console.error("Error in gift card purchase:", error)
