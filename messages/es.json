@@ -1021,7 +1021,7 @@
     "ctaSecondary": "Explorar la colección"
   },
   "giftCards": {
-    "promoBanner": "Navidad: -{percent} % en tu Gift Card, hasta el 24 de diciembre",
+    "promoBanner": "Navidad y Reyes: -{percent} % en tu Gift Card, hasta el 6 de enero",
     "youPay": "pagas {amount}€",
     "cardValue": "Valor de la tarjeta: {amount}€",
     "monthShortcutsLabel": "O regala un mes de membresía:",

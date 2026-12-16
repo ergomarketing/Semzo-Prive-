@@ -487,7 +487,7 @@ function GiftPromoNote() {
   if (!active) return null
   return (
     <p className="mb-4 inline-block bg-rose-pastel px-4 py-2 text-xs font-medium uppercase tracking-[0.2em] text-indigo-dark">
-      Gift Card -{GIFT_CARD_PROMO.percent} % hasta el 24
+      Gift Card -{GIFT_CARD_PROMO.percent} % hasta Reyes
     </p>
   )
 }
@@ -566,11 +566,11 @@ function FechasEntrega() {
           </Reveal>
 
           <Reveal delay={120} className="flex items-center gap-6 md:pl-10 lg:gap-8">
-            <p className="font-serif text-6xl leading-[0.8] lg:text-7xl">24</p>
+            <p className="font-serif text-6xl leading-[0.8] lg:text-7xl">6</p>
             <div>
               <p className={`mb-2 text-indigo-dark/70 ${EYEBROW}`}>Gift Card digital</p>
               <p className="text-pretty font-serif text-xl leading-snug lg:text-2xl">
-                Al momento, <span className="italic">hasta el 24.</span>
+                Al momento, <span className="italic">hasta Reyes.</span>
               </p>
             </div>
           </Reveal>

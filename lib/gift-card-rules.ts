@@ -43,9 +43,9 @@ export function isValidGiftCardAmount(faceCents: number): boolean {
 
 /**
  * Promocion de Navidad: se cobra un 20 % menos y la tarjeta conserva su valor completo.
- * Termina sola al acabar el 24 de diciembre (hora de Madrid).
+ * Termina sola al acabar el 6 de enero, dia de Reyes (hora de Madrid).
  */
-export const GIFT_CARD_PROMO = { id: "navidad2026", percent: 20, endsAt: "2026-12-25T00:00:00+01:00" }
+export const GIFT_CARD_PROMO = { id: "navidad2026", percent: 20, endsAt: "2027-01-07T00:00:00+01:00" }
 
 export function giftCardPrice(
   faceCents: number,

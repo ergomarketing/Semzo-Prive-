@@ -52,11 +52,13 @@ test("Navidad: la tarjeta conserva su valor y se cobra un 20 % menos", () => {
   assert.equal(giftCardPrice(5900, EN_PROMO).chargeCents, 4720)
   assert.equal(giftCardPrice(27900, EN_PROMO).chargeCents, 22320)
 })
-test("la promocion vale todo el dia 24 (hora de Madrid)", () => {
-  assert.equal(giftCardPrice(10000, new Date("2026-12-24T23:59:59+01:00")).chargeCents, 8000)
+test("la promocion sigue en Navidad y vale todo el dia de Reyes (hora de Madrid)", () => {
+  assert.equal(giftCardPrice(10000, new Date("2026-12-25T10:00:00+01:00")).chargeCents, 8000)
+  assert.equal(giftCardPrice(10000, new Date("2027-01-05T12:00:00+01:00")).chargeCents, 8000)
+  assert.equal(giftCardPrice(10000, new Date("2027-01-06T23:59:59+01:00")).chargeCents, 8000)
 })
-test("desde el dia 25 se cobra el valor completo", () => {
-  assert.deepEqual(giftCardPrice(10000, new Date("2026-12-25T00:00:00+01:00")), { chargeCents: 10000, discountCents: 0, percent: 0, promoId: null })
+test("desde el 7 de enero se cobra el valor completo", () => {
+  assert.deepEqual(giftCardPrice(10000, new Date("2027-01-07T00:00:00+01:00")), { chargeCents: 10000, discountCents: 0, percent: 0, promoId: null })
 })
 test("solo se venden tarjetas de 25 a 500 euros", () => {
   assert.equal(isValidGiftCardAmount(2500), true)

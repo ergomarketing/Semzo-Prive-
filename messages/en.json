@@ -1021,7 +1021,7 @@
     "ctaSecondary": "Explore the collection"
   },
   "giftCards": {
-    "promoBanner": "Christmas: {percent}% off your Gift Card, until 24 December",
+    "promoBanner": "Christmas and Three Kings: {percent}% off your Gift Card, until 6 January",
     "youPay": "you pay €{amount}",
     "cardValue": "Card value: €{amount}",
     "monthShortcutsLabel": "Or gift one month of membership:",
