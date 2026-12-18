@@ -3,7 +3,7 @@
  * (las verticales se recortarian por la cabeza). Sin imports, para poder probarlo con node.
  */
 export type ImageSize = { width: number; height: number }
-export type CoverLayout = "wide" | "tall"
+export type CoverLayout = "wide" | "tall" | "framed"
 
 const u16 = (b: Uint8Array, o: number, little = false) => (little ? b[o] | (b[o + 1] << 8) : (b[o] << 8) | b[o + 1])
 const u24le = (b: Uint8Array, o: number) => b[o] | (b[o + 1] << 8) | (b[o + 2] << 16)
@@ -67,10 +67,16 @@ export function readImageSize(b: Uint8Array): ImageSize | null {
   return null
 }
 
-/** "wide": a todo el ancho con el titulo encima. "tall": la foto entera, sin recortes. */
+/**
+ * "wide": a todo el ancho con el titulo encima (foto horizontal y grande).
+ * "framed": titulo arriba y la foto entera y grande debajo (horizontal o casi cuadrada que no da para pantalla completa).
+ * "tall": la foto vertical entera al lado del titulo, sin recortes.
+ */
 export function coverLayout(size: ImageSize | null): CoverLayout {
   if (!size || !size.height) return "tall"
-  return size.width >= 1000 && size.width / size.height >= 1.3 ? "wide" : "tall"
+  const ratio = size.width / size.height
+  if (size.width >= 1000 && ratio >= 1.3) return "wide"
+  return ratio >= 1 ? "framed" : "tall"
 }
 
 /** Frase corta bajo el titulo: la primera del extracto, sin markdown. */

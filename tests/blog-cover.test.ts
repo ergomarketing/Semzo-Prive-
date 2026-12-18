@@ -49,8 +49,13 @@ test("una foto vertical no se estira a lo ancho", () => {
   assert.equal(coverLayout({ width: 1024, height: 1536 }), "tall")
 })
 
-test("una horizontal pequena no se estira (se veria borrosa)", () => {
-  assert.equal(coverLayout({ width: 700, height: 400 }), "tall")
+test("una horizontal pequena no se estira a pantalla completa (se veria borrosa): va entera bajo el titulo", () => {
+  assert.equal(coverLayout({ width: 630, height: 500 }), "framed")
+  assert.equal(coverLayout({ width: 700, height: 400 }), "framed")
+})
+
+test("una foto casi cuadrada y grande tambien va entera bajo el titulo", () => {
+  assert.equal(coverLayout({ width: 1200, height: 1000 }), "framed")
 })
 
 test("sin tamano conocido se usa la version que nunca recorta", () => {

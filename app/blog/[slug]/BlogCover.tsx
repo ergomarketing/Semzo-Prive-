@@ -10,8 +10,9 @@ import { coverLayout, coverSubtitle, type ImageSize } from "@/lib/blog-cover"
 
 /**
  * Portada del articulo, estilo revista: titulo grande centrado, firma y frase en cursiva.
- * Las fotos horizontales van a todo el ancho con el titulo encima; las verticales se muestran
- * enteras (nunca recortadas) sobre un fondo desenfocado de la misma foto.
+ * Las fotos horizontales grandes van a todo el ancho con el titulo encima; las horizontales pequenas
+ * van enteras y grandes bajo el titulo; las verticales se muestran enteras (nunca recortadas) sobre
+ * un fondo desenfocado de la misma foto.
  */
 export default function BlogCover({ post, size }: { post: BlogPost; size: ImageSize | null }) {
   const t = useTranslations("blog")
@@ -82,6 +83,28 @@ export default function BlogCover({ post, size }: { post: BlogPost; size: ImageS
           <div className="relative flex flex-col px-5 pb-10 md:px-10 md:py-8 md:[grid-area:1/1]">
             <div className="py-4 md:py-0">{backLink}</div>
             <div className="flex flex-1 items-center md:py-8">{heading}</div>
+          </div>
+        </div>
+      </header>
+    )
+  }
+
+  if (layout === "framed") {
+    return (
+      <header className="w-full bg-indigo-dark pt-16">
+        <div className="px-5 pb-10 pt-6 md:px-10 md:pb-16 md:pt-8">
+          <div className="mb-8 md:mb-10">{backLink}</div>
+          {heading}
+          <div className="mx-auto mt-10 w-full max-w-4xl md:mt-14">
+            <Image
+              src={post.image_url!}
+              alt={post.title}
+              width={width}
+              height={height}
+              sizes="(min-width: 1024px) 896px, 100vw"
+              className="h-auto w-full shadow-2xl"
+              priority
+            />
           </div>
         </div>
       </header>
