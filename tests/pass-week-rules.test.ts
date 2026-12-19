@@ -1,7 +1,7 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 // @ts-ignore
-import { authorizationFromMetadata, authorizationToMetadata, isReturnOnItsWay, needsWeeklyAuthorization, nextRenewalWeek, owesLatestWeek } from "../lib/pass-week-rules.ts"
+import { authorizationFromMetadata, authorizationToMetadata, isReturnOnItsWay, needsWeeklyAuthorization, nextRenewalWeek, owesLatestWeek, summarizeUnpaidPasses, arrearsToCollect, MAX_UNPAID_WEEKS, consentCoversArrears } from "../lib/pass-week-rules.ts"
 
 const d = (iso: string) => new Date(iso)
 const EXPIRES = d("2026-11-21T20:30:10.423Z")
@@ -78,4 +78,63 @@ test("la autorizacion marcada en el carrito llega intacta al webhook a traves de
 test("un pago sin autorizacion marcada no produce ninguna", () => {
   assert.equal(authorizationFromMetadata({ ownership_mode: "collect" }), null)
   assert.equal(authorizationFromMetadata(null), null)
+})
+
+test("con 3 pases sin pagar ya no se generan semanas nuevas: manda el vencimiento normal de la membresia", () => {
+  const weeks = [
+    week("2026-11-21T20:30:10.423Z", "gave_up"),
+    week("2026-11-28T20:30:10.423Z", "gave_up"),
+    week("2026-12-05T20:30:10.423Z", "gave_up"),
+  ]
+  assert.equal(MAX_UNPAID_WEEKS, 3)
+  assert.equal(next("2026-12-12T09:00:00Z", weeks), null)
+})
+
+test("con 2 pases sin pagar todavia se genera la tercera semana", () => {
+  const weeks = [week("2026-11-21T20:30:10.423Z", "gave_up"), week("2026-11-28T20:30:10.423Z", "gave_up")]
+  assert.equal(next("2026-12-04T09:00:00Z", weeks), "2026-12-05T20:30:10.423Z")
+})
+
+test("un pase pagado despues de rendirse deja de contar como impago", () => {
+  const weeks = [
+    week("2026-11-21T20:30:10.423Z", "succeeded"),
+    week("2026-11-28T20:30:10.423Z", "gave_up"),
+    week("2026-12-05T20:30:10.423Z", "gave_up"),
+  ]
+  assert.equal(next("2026-12-11T09:00:00Z", weeks, 3), "2026-12-12T20:30:10.423Z")
+})
+
+test("resumen de lo que debe: cuenta los pases rendidos y los que ya fallaron, no los avisados ni los pagados", () => {
+  const rows = [
+    { status: "gave_up", amount_cents: 5200 },
+    { status: "failed", amount_cents: 5200 },
+    { status: "notified", amount_cents: 5200 },
+    { status: "succeeded", amount_cents: 5200 },
+  ]
+  assert.deepEqual(summarizeUnpaidPasses(rows), { weeks: 2, totalCents: 10400 })
+  assert.deepEqual(summarizeUnpaidPasses([]), { weeks: 0, totalCents: 0 })
+})
+
+test("atrasados que se cobran: solo los rendidos, del mas antiguo al mas nuevo, maximo 3", () => {
+  const rows = [
+    { period_end: "2026-12-05T00:00:00Z", status: "gave_up" },
+    { period_end: "2026-11-21T00:00:00Z", status: "gave_up" },
+    { period_end: "2026-11-28T00:00:00Z", status: "succeeded" },
+    { period_end: "2026-12-12T00:00:00Z", status: "gave_up" },
+    { period_end: "2026-12-19T00:00:00Z", status: "gave_up" },
+    { period_end: "2026-12-26T00:00:00Z", status: "failed" },
+  ]
+  assert.deepEqual(arrearsToCollect(rows).map((r) => r.period_end), [
+    "2026-11-21T00:00:00Z",
+    "2026-12-05T00:00:00Z",
+    "2026-12-12T00:00:00Z",
+  ])
+})
+
+test("solo la autorizacion v2 en adelante permite cobrar pases atrasados; la v1 no lo decia", () => {
+  assert.equal(consentCoversArrears("v1"), false)
+  assert.equal(consentCoversArrears("v2"), true)
+  assert.equal(consentCoversArrears("v3"), true)
+  assert.equal(consentCoversArrears(null), false)
+  assert.equal(consentCoversArrears("raro"), false)
 })

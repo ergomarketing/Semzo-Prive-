@@ -14,6 +14,9 @@ export const NOTICE_LEAD_DAYS = 2
 /** Si nunca se intento cobrar y el pase termino hace mas de esto, no se empieza ahora. */
 const FIRST_WEEK_LOOKBACK_DAYS = 14
 
+/** Pases semanales sin pagar que se acumulan como maximo; con 3 manda el vencimiento normal de la membresia. */
+export const MAX_UNPAID_WEEKS = 3
+
 export type PassWeek = { period_end: string; status: string }
 
 const isClosed = (w: PassWeek) => w.status === "succeeded" || w.status === "gave_up"
@@ -21,7 +24,7 @@ const startOf = (w: PassWeek) => new Date(w.period_end).getTime()
 
 /**
  * Inicio de la semana que hay que avisar o cobrar ahora, o null si no toca. Las semanas que ya pasaron sin
- * cobrarse no se cargan despues de golpe.
+ * cobrarse no se cargan aqui: se cobran aparte (arrearsToCollect) cuando la tarjeta ya ha funcionado.
  */
 export function nextRenewalWeek(input: {
   passExpiresAt: Date
@@ -40,6 +43,8 @@ export function nextRenewalWeek(input: {
   const last = chain[chain.length - 1]
 
   if (last && !isClosed(last)) return new Date(startOf(last))
+  // Con 3 pases sin pagar no se acumulan mas: sigue el vencimiento normal de la membresia.
+  if (chain.filter((w) => w.status === "gave_up").length >= MAX_UNPAID_WEEKS) return null
   if (input.closedWeeks >= input.maxWeeks) return null
 
   if (!last) {
@@ -51,6 +56,26 @@ export function nextRenewalWeek(input: {
   // Si se retoma tarde, la semana cuenta desde hoy: cada cobro da 7 dias completos.
   if (start < now - NOTICE_LEAD_DAYS * DAY_MS) start = now
   return start <= horizon ? new Date(start) : null
+}
+
+/** Lo que la socia debe de sus pases: los que se rindieron y los que ya fallaron un cobro (aun reintentandose). */
+export function summarizeUnpaidPasses(rows: { status: string; amount_cents: number }[]): { weeks: number; totalCents: number } {
+  const owed = rows.filter((r) => r.status === "gave_up" || r.status === "failed")
+  return { weeks: owed.length, totalCents: owed.reduce((sum, r) => sum + (r.amount_cents || 0), 0) }
+}
+
+/** Pases atrasados que se vuelven a cobrar cuando la tarjeta funciona: del mas antiguo al mas nuevo, hasta 3. */
+export function arrearsToCollect<T extends PassWeek>(rows: T[]): T[] {
+  return rows
+    .filter((r) => r.status === "gave_up")
+    .sort((a, b) => startOf(a) - startOf(b))
+    .slice(0, MAX_UNPAID_WEEKS)
+}
+
+/** La autorizacion v2 en adelante incluye cobrar los pases atrasados; la v1 solo hablaba de cada semana. */
+export function consentCoversArrears(version: string | null | undefined): boolean {
+  const n = Number(String(version ?? "").replace(/^v/i, ""))
+  return Number.isFinite(n) && n >= 2
 }
 
 /** La ultima semana cerrada quedo sin cobrar: la reserva vuelve al circuito normal de devolucion. */

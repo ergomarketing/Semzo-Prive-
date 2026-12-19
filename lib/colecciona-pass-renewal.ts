@@ -8,8 +8,10 @@
  *      guardada (cobro sin la socia presente). Si falla reintenta cada dia, hasta 3 intentos.
  *   3. Si cobra: alarga la reserva 7 dias, suma el credito Colecciona y avisa.
  *   4. Si agota los intentos de una semana: avisa a la socia y a administracion y la reserva vence (se le pide la
- *      devolucion). Mientras conserve el bolso se vuelve a intentar con el pase de la semana siguiente; las
- *      semanas que no se cobraron no se cargan despues de golpe. Con la devolucion ya en Correos no se cobra.
+ *      devolucion). Mientras conserve el bolso se vuelve a intentar con el pase de la semana siguiente, hasta
+ *      3 pases sin pagar (despues manda el vencimiento normal de la membresia). Con la devolucion ya en Correos
+ *      no se cobra.
+ *   5. Cuando una semana se cobra, las atrasadas (hasta 3, autorizacion v2) se cobran aparte, una a una.
  *
  * Idempotencia: colecciona_pass_renewals tiene (reserva, fin del pase) unico y cada intento usa una clave de
  * idempotencia de Stripe distinta solo cuando el intento anterior fallo de verdad.
@@ -20,12 +22,14 @@ import {
   MAX_AUTO_RENEWALS,
   PASS_DAYS,
   PASS_PRICE_CENTS,
+  getArrearsConsentedProgressIds,
   getConsentedProgressIds,
   normalizePassTier,
 } from "@/lib/colecciona-autocharge"
 import { creditPassPurchase } from "@/lib/ownership-pass-credit"
-import { isReturnOnItsWay, nextRenewalWeek, owesLatestWeek, type PassWeek } from "@/lib/pass-week-rules"
+import { arrearsToCollect, isReturnOnItsWay, nextRenewalWeek, owesLatestWeek, type PassWeek } from "@/lib/pass-week-rules"
 import {
+  sendArrearsCollected,
   sendRenewalFailed,
   sendRenewalGaveUp,
   sendRenewalNotice,
@@ -51,7 +55,7 @@ export interface RenewalRunSummary {
   errors: string[]
 }
 
-type WeekRow = PassWeek & { reservation_id: string; ownership_progress_id: string }
+type WeekRow = PassWeek & { id: string; reservation_id: string; ownership_progress_id: string; amount_cents: number; attempts: number }
 
 /** Datos de la semana que se esta cobrando, para cuando hay que rendirse. */
 type WeekContext = { periodEnd: Date; endDate: string | null; unpaidWeeks: number; closedWeeks: number }
@@ -167,10 +171,11 @@ export async function runColeccionaPassRenewals(supabase: SupabaseClient, now = 
 
   const progressIds = (progressRes.data ?? []).map((p) => p.id as string)
   const consented = await getConsentedProgressIds(supabase, progressIds)
+  const arrearsConsented = await getArrearsConsentedProgressIds(supabase, progressIds)
   const { data: weekRows, error: weeksError } = progressIds.length
     ? await supabase
         .from("colecciona_pass_renewals")
-        .select("reservation_id, ownership_progress_id, period_end, status")
+        .select("id, reservation_id, ownership_progress_id, period_end, status, amount_cents, attempts")
         .in("ownership_progress_id", progressIds)
     : { data: [] as WeekRow[], error: null }
   // Sin saber que semanas ya se intentaron no se puede cobrar con seguridad.
@@ -199,6 +204,8 @@ export async function runColeccionaPassRenewals(supabase: SupabaseClient, now = 
         continue
       }
       const weeks = allWeeks.filter((w) => w.reservation_id === r.id)
+      // Pases atrasados que se cobran junto a esta semana: solo con la autorizacion v2 y hasta 3.
+      const arrears = arrearsConsented.has(progress.id) ? arrearsToCollect(weeks) : []
       const closedWeeks = allWeeks.filter(
         (w) => w.ownership_progress_id === progress.id && (w.status === "succeeded" || w.status === "gave_up"),
       ).length
@@ -272,6 +279,7 @@ export async function runColeccionaPassRenewals(supabase: SupabaseClient, now = 
           amountCents,
           chargeDate: formatDay(new Date(Math.max(periodEnd.getTime(), now.getTime() + DAY))),
           afterUnpaid: owesLatestWeek(weeks),
+          arrears: arrears.length > 0 ? { weeks: arrears.length, cents: arrears.reduce((sum, a) => sum + a.amount_cents, 0) } : undefined,
           renewalsDone: closedWeeks,
           maxRenewals: MAX_AUTO_RENEWALS,
         })
@@ -297,6 +305,7 @@ export async function runColeccionaPassRenewals(supabase: SupabaseClient, now = 
         if (pi.status === "succeeded") {
           await finishSuccess(supabase, current, r, pi.id, amountCents, periodEnd, base, now)
           summary.charged++
+          await collectArrears(supabase, stripe, arrears, { customerId: (membership?.stripe_customer_id as string | null) || (profile.stripe_customer_id as string | null), subscriptionId: (membership?.stripe_subscription_id as string | null) ?? null, reservation: r, base, now, summary })
         } else if (pi.status === "processing") {
           summary.skipped++
         } else {
@@ -373,6 +382,7 @@ export async function runColeccionaPassRenewals(supabase: SupabaseClient, now = 
         if (pi.status === "succeeded") {
           await finishSuccess(supabase, current, r, pi.id, amountCents, periodEnd, base, now)
           summary.charged++
+          await collectArrears(supabase, stripe, arrears, { customerId, subscriptionId: (membership?.stripe_subscription_id as string | null) ?? null, reservation: r, base, now, summary })
         } else if (pi.status === "processing") {
           await supabase.from("colecciona_pass_renewals").update({ status: "processing", updated_at: now.toISOString() }).eq("id", current.id)
         } else {
@@ -399,6 +409,96 @@ export async function runColeccionaPassRenewals(supabase: SupabaseClient, now = 
     }
   }
   return summary
+}
+
+/**
+ * Pases atrasados (semanas que se rindieron sin cobrar): cuando la tarjeta ya ha funcionado con la semana en curso
+ * se cobran uno a uno, del mas antiguo al mas nuevo. Cada uno es un cobro aparte y suma su credito, pero no
+ * alarga la reserva. Si falla, el pase sigue como atrasado (visible en administracion y en el panel de la socia).
+ */
+async function collectArrears(
+  supabase: SupabaseClient,
+  stripe: Stripe,
+  rows: WeekRow[],
+  ctx: {
+    customerId: string | null
+    subscriptionId: string | null
+    reservation: { id: string; user_id: string; bag_id: string }
+    base: { to: string; name: string; bagName: string; reservationId: string }
+    now: Date
+    summary: RenewalRunSummary
+  },
+) {
+  if (rows.length === 0 || !ctx.customerId) return
+  try {
+    const paymentMethod = await resolvePaymentMethod(stripe, ctx.customerId, ctx.subscriptionId)
+    if (!paymentMethod) return
+    for (const row of rows) {
+      // Bloqueo optimista: solo una ejecucion pasa del pase atrasado a "charging".
+      const { data: locked } = await supabase
+        .from("colecciona_pass_renewals")
+        .update({ status: "charging", last_attempt_at: ctx.now.toISOString(), updated_at: ctx.now.toISOString() })
+        .eq("id", row.id)
+        .eq("status", "gave_up")
+        .select("id")
+      if (!locked || locked.length === 0) continue
+      try {
+        const pi = await stripe.paymentIntents.create(
+          {
+            amount: row.amount_cents,
+            currency: "eur",
+            customer: ctx.customerId,
+            payment_method: paymentMethod,
+            off_session: true,
+            confirm: true,
+            description: `Pase atrasado · ${ctx.base.bagName} · reserva ${ctx.reservation.id}`,
+            metadata: {
+              type: "colecciona_pass_arrears",
+              renewal_id: row.id,
+              reservation_id: ctx.reservation.id,
+              user_id: ctx.reservation.user_id,
+              bag_id: ctx.reservation.bag_id,
+            },
+          },
+          // Cada intento sobre el mismo pase atrasado usa su propia clave: un fallo no se repite por idempotencia.
+          { idempotencyKey: `colecciona-arrears-${row.id}-${row.attempts}` },
+        )
+        if (pi.status === "succeeded") {
+          await supabase
+            .from("colecciona_pass_renewals")
+            .update({ status: "succeeded", stripe_payment_intent_id: pi.id, charged_at: ctx.now.toISOString(), attempts: row.attempts + 1, last_error: null, updated_at: ctx.now.toISOString() })
+            .eq("id", row.id)
+          let accumulated: number | null = null
+          try {
+            const credit = await creditPassPurchase(supabase, { userId: ctx.reservation.user_id, sessionId: pi.id, amountPaidCents: row.amount_cents })
+            if (credit.credited) accumulated = credit.accumulated
+          } catch (err) {
+            await notifyAdmin(supabase, "Colecciona: pase atrasado cobrado pero no se sumó el crédito",
+              `Se cobraron ${row.amount_cents / 100} € (${pi.id}) del pase atrasado de la reserva ${ctx.reservation.id} pero el crédito falló: ${err instanceof Error ? err.message : String(err)}. Súmalo a mano.`,
+              { reservation_id: ctx.reservation.id, payment_intent: pi.id })
+          }
+          await sendArrearsCollected({ ...ctx.base, amountCents: row.amount_cents, weekLabel: formatDay(new Date(row.period_end)), accumulated })
+          ctx.summary.charged++
+        } else {
+          await supabase
+            .from("colecciona_pass_renewals")
+            .update({ status: "gave_up", attempts: row.attempts + 1, last_error: `Stripe: ${pi.status}`, updated_at: ctx.now.toISOString() })
+            .eq("id", row.id)
+        }
+      } catch (err) {
+        const stripeErr = err as Stripe.errors.StripeError
+        await supabase
+          .from("colecciona_pass_renewals")
+          .update({ status: "gave_up", attempts: row.attempts + 1, last_error: `${stripeErr?.code || stripeErr?.type || "error"}: ${stripeErr?.message || String(err)}`.slice(0, 300), updated_at: ctx.now.toISOString() })
+          .eq("id", row.id)
+        ctx.summary.errors.push(`pase atrasado ${row.id}: ${stripeErr?.message || String(err)}`)
+      }
+    }
+  } catch (err) {
+    // El cobro de la semana en curso ya esta hecho: un fallo aqui no debe romperlo.
+    console.error("[colecciona-renewal] Error cobrando pases atrasados", ctx.reservation.id, err)
+    ctx.summary.errors.push(`pases atrasados ${ctx.reservation.id}: ${err instanceof Error ? err.message : String(err)}`)
+  }
 }
 
 /** Cobro confirmado: alarga el pase 7 dias, suma el credito y avisa. Cada paso falla por separado y avisa a administracion. */

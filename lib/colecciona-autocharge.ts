@@ -7,12 +7,19 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js"
 import { getClientIp, recordLegalAcceptance } from "@/lib/legal-acceptance"
-import { owesLatestWeek, type PassWeek, type WeeklyAuthorization } from "@/lib/pass-week-rules"
+import {
+  MAX_UNPAID_WEEKS,
+  consentCoversArrears,
+  owesLatestWeek,
+  type PassWeek,
+  type WeeklyAuthorization,
+} from "@/lib/pass-week-rules"
 
 export const AUTOCHARGE_CONTEXT = "colecciona_pass_autocharge"
 export const AUTOCHARGE_REVOKED_CONTEXT = "colecciona_pass_autocharge_revoked"
 export const AUTOCHARGE_DOCUMENT = "Autorización de renovación semanal del pase (Modo Colecciona)"
-export const AUTOCHARGE_VERSION = "v1"
+/** v2: añade cobrar los pases atrasados (hasta 3). Las autorizaciones v1 siguen valiendo para el cobro semanal. */
+export const AUTOCHARGE_VERSION = "v2"
 
 /** Tope de renovaciones seguidas por bolso: evita cobros sin fin; al llegar se avisa a administracion. */
 export const MAX_AUTO_RENEWALS = 8
@@ -50,7 +57,10 @@ export function autochargeConsentText(): string {
     "(52 €, 99 € o 137 €, IVA incluido, según su categoría), hasta que complete la compra del bolso, lo devuelva, " +
     "cancele el Modo Colecciona o cancele mi membresía. Recibiré un aviso por correo antes de cada cobro y cada " +
     "pase pagado suma crédito Colecciona por su importe íntegro. El número máximo de renovaciones automáticas " +
-    `seguidas es ${MAX_AUTO_RENEWALS}; después tendré que comprar el bolso o devolverlo. Puedo revocar esta ` +
+    `seguidas es ${MAX_AUTO_RENEWALS}; después tendré que comprar el bolso o devolverlo. Si un cobro semanal no ` +
+    "pudiera realizarse, autorizo a recuperarlo más adelante en la misma tarjeta, hasta un máximo de " +
+    `${MAX_UNPAID_WEEKS} pases atrasados mientras conserve el bolso; con ${MAX_UNPAID_WEEKS} pases sin pagar no se ` +
+    "acumularán más y seguirán las condiciones normales de mi membresía. Puedo revocar esta " +
     "autorización en cualquier momento desde mi panel o escribiendo a info@semzoprive.com: la revocación evita " +
     "los cobros futuros, pero no me exime de devolver el bolso al terminar el pase en curso."
   )
@@ -92,11 +102,25 @@ export async function getConsentedProgressIds(
   supabase: SupabaseClient,
   progressIds: string[],
 ): Promise<Set<string>> {
-  const result = new Set<string>()
+  return new Set((await getLatestConsents(supabase, progressIds)).keys())
+}
+
+/** Progresos cuya autorizacion vigente ya incluye cobrar pases atrasados (v2 en adelante). */
+export async function getArrearsConsentedProgressIds(
+  supabase: SupabaseClient,
+  progressIds: string[],
+): Promise<Set<string>> {
+  const latest = await getLatestConsents(supabase, progressIds)
+  return new Set([...latest].filter(([, version]) => consentCoversArrears(version)).map(([id]) => id))
+}
+
+/** Progreso -> version de la autorizacion vigente. Los revocados no aparecen. */
+async function getLatestConsents(supabase: SupabaseClient, progressIds: string[]): Promise<Map<string, string | null>> {
+  const result = new Map<string, string | null>()
   if (progressIds.length === 0) return result
   const { data, error } = await supabase
     .from("legal_acceptances")
-    .select("reference_id, context, accepted_at")
+    .select("reference_id, context, document_version, accepted_at")
     .in("context", [AUTOCHARGE_CONTEXT, AUTOCHARGE_REVOKED_CONTEXT])
     .in("reference_id", progressIds)
     .order("accepted_at", { ascending: true })
@@ -104,7 +128,7 @@ export async function getConsentedProgressIds(
   // Orden ascendente: la ultima fila de cada progreso decide.
   for (const row of data ?? []) {
     const id = String(row.reference_id)
-    if (row.context === AUTOCHARGE_CONTEXT) result.add(id)
+    if (row.context === AUTOCHARGE_CONTEXT) result.set(id, (row.document_version as string | null) ?? null)
     else result.delete(id)
   }
   return result

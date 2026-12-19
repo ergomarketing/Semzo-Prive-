@@ -42,6 +42,7 @@ interface Ficha {
     stripe_subscription_id: string | null
   } | null
   passes: { available: number; used: number; expired: number }
+  unpaid_passes: { weeks: number; amount: number }
   reservations: Array<{
     id: string
     status: string
@@ -347,6 +348,13 @@ export default function MemberFichaPage() {
             {membership?.past_due_since && <Row label="Impago desde">{day(membership.past_due_since)}</Row>}
             <Row label="Crédito Colecciona">{euro(data.colecciona.credit)}</Row>
             <Row label="Pases de bolso">{data.passes.available}</Row>
+            {data.unpaid_passes?.weeks > 0 && (
+              <Row label="Pases sin pagar">
+                <span className="font-medium text-rose-700">
+                  {data.unpaid_passes.weeks} {data.unpaid_passes.weeks === 1 ? "pase" : "pases"} · {euro(data.unpaid_passes.amount)}
+                </span>
+              </Row>
+            )}
           </CardContent>
         </Card>
 

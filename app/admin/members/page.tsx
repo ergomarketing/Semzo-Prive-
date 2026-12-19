@@ -22,6 +22,8 @@ interface Member {
   status: string
   totalRentals: number
   passesAvailable: number
+  unpaidPassWeeks?: number
+  unpaidPassCents?: number
 }
 
 const PLAN_LABEL: Record<string, string> = {
@@ -306,6 +308,11 @@ export default function MembersAdminPage() {
                       <Chip tone={live ? "gold" : m.membershipStatus === "past_due" ? "rose" : "slate"}>
                         {STATUS_LABEL[m.membershipStatus] || "Sin membresía"}
                       </Chip>
+                      {(m.unpaidPassWeeks ?? 0) > 0 && (
+                        <Chip tone="rose">
+                          {m.unpaidPassWeeks} {m.unpaidPassWeeks === 1 ? "pase sin pagar" : "pases sin pagar"} · {(m.unpaidPassCents ?? 0) / 100} €
+                        </Chip>
+                      )}
                     </span>
                     <span className="font-serif text-lg text-indigo-dark">
                       {m.totalRentals}

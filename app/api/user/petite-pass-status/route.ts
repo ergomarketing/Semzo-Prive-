@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/utils/supabase/server"
+import { getUnpaidPassesByUser } from "@/lib/unpaid-passes"
 
 export const dynamic = "force-dynamic"
 
@@ -72,6 +73,7 @@ export async function GET() {
   }
 
   const bag: any = (reservation as any).bags
+  const unpaid = (await getUnpaidPassesByUser(supabaseAdmin, [user.id])).get(user.id)
 
   return NextResponse.json({
     has_active_pass: true,
@@ -81,5 +83,7 @@ export async function GET() {
     pass_expires_at: (reservation as any).pass_expires_at,
     state,
     days_remaining: daysRemaining,
+    unpaid_weeks: unpaid?.weeks ?? 0,
+    unpaid_cents: unpaid?.totalCents ?? 0,
   })
 }

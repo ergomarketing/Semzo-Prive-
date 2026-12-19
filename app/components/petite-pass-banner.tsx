@@ -18,6 +18,8 @@ interface PetitePassStatus {
   pass_expires_at?: string | null
   state?: "pending_delivery" | "active" | "expiring_soon" | "expired"
   days_remaining?: number | null
+  unpaid_weeks?: number
+  unpaid_cents?: number
 }
 
 /**
@@ -32,9 +34,12 @@ export function PetitePassBanner() {
   })
 
   if (!data?.has_active_pass) return null
-  if (data.state !== "expiring_soon" && data.state !== "expired") return null
+  const unpaidWeeks = data.unpaid_weeks ?? 0
+  if (data.state !== "expiring_soon" && data.state !== "expired" && unpaidWeeks === 0) return null
 
-  const isExpired = data.state === "expired"
+  const isExpired = data.state === "expired" || unpaidWeeks > 0
+  const unpaidEuros = (data.unpaid_cents ?? 0) / 100
+  const unpaidAmount = Number.isInteger(unpaidEuros) ? String(unpaidEuros) : unpaidEuros.toFixed(2).replace(".", ",")
   const bagName = data.bag_name || "tu bolso"
 
   return (
@@ -57,6 +62,15 @@ export function PetitePassBanner() {
             <>
               <strong>Tu pase ha vencido.</strong> {bagName} sigue contigo. Devuelvelo o
               renueva tu semana para evitar cargos por retraso.
+              {unpaidWeeks > 0 && (
+                <>
+                  {" "}
+                  <strong>
+                    Tienes {unpaidWeeks} {unpaidWeeks === 1 ? "pase sin pagar" : "pases sin pagar"}: {unpaidAmount} €.
+                  </strong>{" "}
+                  Para regularizarlo escribe a info@semzoprive.com.
+                </>
+              )}
             </>
           ) : (
             <>

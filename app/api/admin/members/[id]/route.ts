@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js"
 import Stripe from "stripe"
 import { requireAdminAuth } from "@/lib/admin-auth"
 import { getCreditBalanceCents } from "@/lib/ownership-credit-carry"
+import { getUnpaidPassesByUser } from "@/lib/unpaid-passes"
 
 export const dynamic = "force-dynamic"
 
@@ -105,6 +106,8 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
       }
     }
 
+    const unpaidPasses = (await getUnpaidPassesByUser(supabase, [id])).get(id) ?? { weeks: 0, totalCents: 0 }
+
     const passes = { available: 0, used: 0, expired: 0 }
     for (const pass of passesResult.data || []) {
       const key = pass.status as keyof typeof passes
@@ -171,6 +174,7 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
         stripe_subscription_id: membership.stripe_subscription_id,
       },
       passes,
+      unpaid_passes: { weeks: unpaidPasses.weeks, amount: unpaidPasses.totalCents / 100 },
       reservations: reservations.map((r: any) => {
         const bag = Array.isArray(r.bags) ? r.bags[0] : r.bags
         const shipment = (shipments || []).find((s: any) => s.reservation_id === r.id)

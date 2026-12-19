@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { requireAdminAuth } from "@/lib/admin-auth"
 import { isReturnWindowOpen } from "@/lib/return-window"
+import { describeUnpaidPasses, getUnpaidPassesByUser } from "@/lib/unpaid-passes"
 
 export const dynamic = "force-dynamic"
 
@@ -115,6 +116,16 @@ export async function GET() {
     }
     const [pastDueNames, verifyNames] = await Promise.all([memberNames(pastDueRes.data), memberNames(verifyRes.data)])
 
+    // Pases semanales sin pagar (socias que conservan el bolso): quien y cuanto debe.
+    const unpaidByUser = await getUnpaidPassesByUser(supabase)
+    const unpaidIds = [...unpaidByUser.keys()]
+    const { data: unpaidProfiles } = unpaidIds.length
+      ? await supabase.from("profiles").select("id, full_name, email").in("id", unpaidIds)
+      : { data: [] as any[] }
+    const unpaidNames = (unpaidProfiles || []).map(
+      (p: any) => `${p.full_name || p.email || "—"} · ${describeUnpaidPasses(unpaidByUser.get(p.id)!)}`,
+    )
+
     const items: Item[] = [
       {
         key: "overdue",
@@ -133,6 +144,15 @@ export async function GET() {
         href: "/admin/reservations",
         tone: "rose",
         names: (sepaRes.data || []).map((r: any) => label(one(r.profiles), one(r.bags))),
+      },
+      {
+        key: "unpaid_passes",
+        title: "Pases sin pagar",
+        hint: "Conservan el bolso y el cobro semanal del pase no ha pasado",
+        count: unpaidNames.length,
+        href: "/admin/members",
+        tone: "rose",
+        names: unpaidNames,
       },
       {
         key: "past_due",

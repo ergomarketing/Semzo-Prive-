@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { requireAdminAuth } from "@/lib/admin-auth"
+import { getUnpaidPassesByUser } from "@/lib/unpaid-passes"
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
 const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!
@@ -58,6 +59,8 @@ export async function GET(_request: NextRequest) {
       supabase.from("bag_passes").select("user_id, status, pass_tier"),
     ])
 
+    const unpaidPasses = await getUnpaidPassesByUser(supabase)
+
     const rentalCountMap: Record<string, number> = {}
     reservationCounts?.forEach((r) => {
       rentalCountMap[r.user_id] = (rentalCountMap[r.user_id] || 0) + 1
@@ -97,6 +100,8 @@ export async function GET(_request: NextRequest) {
         passesAvailable: passes.available,
         passesUsed: passes.used,
         passesExpired: passes.expired,
+        unpaidPassWeeks: unpaidPasses.get(profile.id)?.weeks ?? 0,
+        unpaidPassCents: unpaidPasses.get(profile.id)?.totalCents ?? 0,
         shippingAddress: profile.shipping_address,
         shippingCity: profile.shipping_city,
         shippingPostalCode: profile.shipping_postal_code,

@@ -10,7 +10,7 @@ import { getResendApiKey } from "@/lib/resend-api-key"
 const FROM = "Semzo Privé <hola@semzoprive.com>"
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://semzoprive.com"
 
-type EmailKind = "notice" | "success" | "failed" | "gave_up"
+type EmailKind = "notice" | "success" | "failed" | "gave_up" | "arrears"
 
 interface Base {
   to: string
@@ -61,7 +61,17 @@ const eur = (cents: number) => {
 }
 
 /** Aviso previo: el dia X se cobra otra semana. */
-export function sendRenewalNotice(p: Base & { amountCents: number; chargeDate: string; renewalsDone: number; maxRenewals: number; afterUnpaid?: boolean }) {
+export function sendRenewalNotice(
+  p: Base & {
+    amountCents: number
+    chargeDate: string
+    renewalsDone: number
+    maxRenewals: number
+    afterUnpaid?: boolean
+    /** Pases atrasados que se cobrarán a la vez, si la socia lo autorizó (v2). */
+    arrears?: { weeks: number; cents: number }
+  },
+) {
   const html = layout(
     p.afterUnpaid ? `El ${p.chargeDate} cobraremos tu pase de esta semana` : `Tu pase se renueva el ${p.chargeDate}`,
     [
@@ -69,9 +79,12 @@ export function sendRenewalNotice(p: Base & { amountCents: number; chargeDate: s
       p.afterUnpaid
         ? `Sigues teniendo <strong>${p.bagName}</strong> y el pase anterior no se pudo cobrar. Mientras lo conserves, cada semana se cobra su pase: el <strong>${p.chargeDate}</strong> cobraremos <strong>${eur(p.amountCents)}</strong> en tu tarjeta guardada. Si ya lo has enviado de vuelta, no se cobrará cuando Correos registre el envío.`
         : `El <strong>${p.chargeDate}</strong> termina tu pase semanal de <strong>${p.bagName}</strong>. Como lo tienes en Modo Colecciona, lo renovaremos automáticamente: cobraremos <strong>${eur(p.amountCents)}</strong> en tu tarjeta guardada y podrás quedártelo una semana más.`,
+      p.arrears && p.arrears.weeks > 0
+        ? `Además, como autorizaste, cuando se cobre esta semana también cobraremos ${p.arrears.weeks === 1 ? "el pase atrasado" : `los ${p.arrears.weeks} pases atrasados`}: <strong>${eur(p.arrears.cents)}</strong> (un cobro por semana).`
+        : "",
       `Ese importe <strong>suma crédito Colecciona</strong> para cuando decidas hacerlo tuyo.`,
       `Si prefieres comprarlo ya, devolverlo o dejar de renovar, hazlo antes de esa fecha desde tu panel. Esta sería la renovación ${p.renewalsDone + 1} de un máximo de ${p.maxRenewals} seguidas.`,
-    ],
+    ].filter(Boolean),
     { label: "Ir a mi panel", url: `${SITE}/dashboard` },
   )
   const subject = p.afterUnpaid
@@ -125,4 +138,18 @@ export function sendRenewalGaveUp(p: Base & { amountCents: number; willRetry: bo
     { label: "Ir a mi panel", url: `${SITE}/dashboard` },
   )
   return send("gave_up", p, `Tu pase de ${p.bagName} no se ha podido renovar`, html, { amountCents: p.amountCents })
+}
+
+/** Se cobró un pase atrasado (una semana que no se pudo cobrar en su momento). */
+export function sendArrearsCollected(p: Base & { amountCents: number; weekLabel: string; accumulated: number | null }) {
+  const html = layout(
+    "Hemos cobrado un pase atrasado",
+    [
+      `Hola ${p.name},`,
+      `Hemos cobrado <strong>${eur(p.amountCents)}</strong> por el pase de <strong>${p.bagName}</strong> de la semana del <strong>${p.weekLabel}</strong>, que no se pudo cobrar en su momento. Es el cobro que autorizaste al activar el Modo Colecciona.`,
+      p.accumulated != null ? `Ese importe suma crédito Colecciona: tu crédito acumulado es ahora de <strong>${eur(Math.round(p.accumulated * 100))}</strong>.` : "",
+    ].filter(Boolean),
+    { label: "Ir a mi panel", url: `${SITE}/dashboard` },
+  )
+  return send("arrears", p, `Pase atrasado cobrado: ${p.bagName} (${eur(p.amountCents)})`, html, { amountCents: p.amountCents })
 }
