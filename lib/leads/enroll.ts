@@ -10,6 +10,7 @@ import { Resend } from "resend"
 import { logEmail } from "@/lib/email-logger"
 import { getResendApiKey } from "@/lib/resend-api-key"
 import { ensureUnsubscribeFooter, rewriteLeadEmailLinks } from "@/lib/email-tracking"
+import { recordInterest } from "@/lib/record-interest"
 
 function getServiceClient() {
   return createClient(
@@ -254,4 +255,9 @@ export async function stopLeadSequenceForMember(email: string): Promise<void> {
   } catch (e) {
     console.error("[stopLeadSequenceForMember] fallo (no bloquea):", e)
   }
+}
+
+/** Anota en Leads una cuenta recién creada, sin correos. Nunca lanza. */
+export async function recordMemberInterest(email: string, name?: string | null, phone?: string | null): Promise<void> {
+  await recordInterest(getServiceClient(), { email, name, phone })
 }

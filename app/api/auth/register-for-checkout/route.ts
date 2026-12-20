@@ -66,7 +66,8 @@ export async function POST(request: NextRequest) {
 
     // Registrarse como socia NO mete en la secuencia de leads; si ya estaba como lead, se le paran los correos.
     try {
-      const { stopLeadSequenceForMember } = await import("@/lib/leads/enroll")
+      const { stopLeadSequenceForMember, recordMemberInterest } = await import("@/lib/leads/enroll")
+      await recordMemberInterest(normalizedEmail)
       await stopLeadSequenceForMember(normalizedEmail)
     } catch {
       // nunca bloquea el registro
