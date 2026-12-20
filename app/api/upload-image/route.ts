@@ -34,6 +34,8 @@ export async function POST(request: NextRequest) {
     })
   } catch (error) {
     console.error("Error uploading image:", error)
-    return NextResponse.json({ error: "Error al subir la imagen" }, { status: 500 })
+    // La ruta es solo de administracion, asi que puede devolver el motivo para diagnosticarlo.
+    const detail = error instanceof Error ? error.message : String(error)
+    return NextResponse.json({ error: "Error al subir la imagen", detail }, { status: 500 })
   }
 }

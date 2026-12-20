@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Upload, X, Loader2, Copy, Check } from "lucide-react"
+import { describeUploadError } from "@/lib/upload-error"
 
 interface ImageUploaderProps {
   onImageUploaded?: (url: string) => void
@@ -43,7 +44,8 @@ export function ImageUploader({ onImageUploaded, label = "Imagen del Artículo" 
       })
 
       if (!response.ok) {
-        throw new Error("Error al subir la imagen")
+        const body = await response.json().catch(() => null)
+        throw new Error(describeUploadError(response.status, body?.detail))
       }
 
       const data = await response.json()
@@ -51,8 +53,9 @@ export function ImageUploader({ onImageUploaded, label = "Imagen del Artículo" 
       onImageUploaded?.(data.url)
     } catch (error) {
       console.error("Error uploading image:", error)
-      alert("Error al subir la imagen")
+      alert(error instanceof Error ? error.message : "Error al subir la imagen")
       setPreviewUrl("")
+      e.target.value = ""
     } finally {
       setUploading(false)
     }
