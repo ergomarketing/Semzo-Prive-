@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label"
 import { Eye, EyeOff, Loader2 } from "lucide-react"
 import { createClient } from "@/utils/supabase/client"
 import { toast } from "sonner"
+import { useTranslations } from "next-intl"
 
 interface LoginModalProps {
   open: boolean
@@ -21,6 +22,7 @@ interface LoginModalProps {
 }
 
 export function LoginModal({ open, onOpenChange, onSuccess, onClose, plan, bag }: LoginModalProps) {
+  const t = useTranslations("loginModal")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
@@ -50,9 +52,9 @@ export function LoginModal({ open, onOpenChange, onSuccess, onClose, plan, bag }
 
       if (authError) {
         if (authError.message.includes("Invalid login")) {
-          setError("Email o contraseña incorrectos")
+          setError(t("badCredentials"))
         } else if (authError.message.includes("Email not confirmed")) {
-          setError("Por favor confirma tu email antes de iniciar sesión")
+          setError(t("unconfirmed"))
         } else {
           setError(authError.message)
         }
@@ -61,7 +63,7 @@ export function LoginModal({ open, onOpenChange, onSuccess, onClose, plan, bag }
       }
 
       if (data.user) {
-        toast.success("Sesión iniciada correctamente")
+        toast.success(t("signedIn"))
         // Reset form
         setEmail("")
         setPassword("")
@@ -70,7 +72,7 @@ export function LoginModal({ open, onOpenChange, onSuccess, onClose, plan, bag }
         onSuccess()
       }
     } catch {
-      setError("Error al iniciar sesión. Intenta de nuevo.")
+      setError(t("genericError"))
     } finally {
       setLoading(false)
     }
@@ -85,7 +87,7 @@ export function LoginModal({ open, onOpenChange, onSuccess, onClose, plan, bag }
             <div className="absolute inset-0">
               <Image
                 src="/images/login-modal-chanel.jpg"
-                alt="Bolso de lujo Semzo Prive"
+                alt={t("imageAlt")}
                 fill
                 className="object-cover"
                 priority
@@ -98,7 +100,7 @@ export function LoginModal({ open, onOpenChange, onSuccess, onClose, plan, bag }
                   SEMZO PRIVE
                 </p>
                 <p className="text-xs text-slate-600 mt-1">
-                  Acceso exclusivo al lujo
+                  {t("tagline")}
                 </p>
               </div>
             </div>
@@ -113,10 +115,10 @@ export function LoginModal({ open, onOpenChange, onSuccess, onClose, plan, bag }
                   className="font-serif text-3xl font-light mb-2"
                   style={{ color: "#1a1a4b" }}
                 >
-                  Iniciar Sesion
+                  {t("signIn")}
                 </h2>
                 <p className="text-sm text-slate-600">
-                  Accede a tu cuenta para continuar
+                  {t("subtitle")}
                 </p>
               </div>
 
@@ -135,7 +137,7 @@ export function LoginModal({ open, onOpenChange, onSuccess, onClose, plan, bag }
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="tu@email.com"
+                    placeholder={t("emailPlaceholder")}
                     required
                     className="h-12 border-gray-200 focus:border-[#1a1a4b] focus:ring-[#1a1a4b] rounded-lg"
                   />
@@ -147,7 +149,7 @@ export function LoginModal({ open, onOpenChange, onSuccess, onClose, plan, bag }
                     className="text-sm font-medium"
                     style={{ color: "#1a1a4b" }}
                   >
-                    Contraseña
+                    {t("password")}
                   </Label>
                   <div className="relative">
                     <Input
@@ -171,12 +173,12 @@ export function LoginModal({ open, onOpenChange, onSuccess, onClose, plan, bag }
 
                 <div className="text-right">
                   <Link 
-                    href="/forgot-password" 
+                    href="/auth/forgot-password" 
                     className="text-sm hover:underline"
                     style={{ color: "#1a1a4b" }}
                     onClick={handleClose}
                   >
-                    ¿Olvidaste tu contraseña?
+                    {t("forgot")}
                   </Link>
                 </div>
 
@@ -199,7 +201,7 @@ export function LoginModal({ open, onOpenChange, onSuccess, onClose, plan, bag }
                     {loading ? (
                       <Loader2 className="w-5 h-5 animate-spin" />
                     ) : (
-                      "Iniciar Sesion"
+                      t("signIn")
                     )}
                   </Button>
 
@@ -220,16 +222,16 @@ export function LoginModal({ open, onOpenChange, onSuccess, onClose, plan, bag }
                       window.location.href = `/signup${query ? `?${query}` : ""}`
                     }}
                   >
-                    Unirse al Club
+                    {t("join")}
                   </Button>
                 </div>
               </form>
 
               {/* Footer */}
               <p className="text-center text-xs text-slate-500 mt-6">
-                Al continuar, aceptas nuestros{" "}
-                <Link href="/terminos" className="underline hover:text-slate-700" onClick={handleClose}>
-                  Terminos y Condiciones
+                {t("agree")}{" "}
+                <Link href="/legal/terms" className="underline hover:text-slate-700" onClick={handleClose}>
+                  {t("terms")}
                 </Link>
               </p>
             </div>

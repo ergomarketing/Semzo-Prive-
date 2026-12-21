@@ -66,6 +66,23 @@ export function autochargeConsentText(): string {
   )
 }
 
+/** Traducción orientativa para la web en inglés. La que vale y se guarda es la española de arriba. */
+export function autochargeConsentTextEn(): string {
+  return (
+    "Automatic renewal of the weekly pass. If I keep the bag when my weekly pass ends, I authorise " +
+    "SEMZO PRIVÉ to charge my saved card, each week, the price of the pass for that bag " +
+    "(€52, €99 or €137, VAT included, depending on its category), until I complete the purchase of the bag, return it, " +
+    "cancel Colecciona Mode or cancel my membership. I will receive an email notice before each charge and each " +
+    "paid pass adds Colecciona credit for its full amount. The maximum number of consecutive automatic renewals " +
+    `is ${MAX_AUTO_RENEWALS}; after that I will have to buy the bag or return it. If a weekly charge cannot ` +
+    "be made, I authorise it to be recovered later on the same card, up to a maximum of " +
+    `${MAX_UNPAID_WEEKS} overdue passes while I keep the bag; with ${MAX_UNPAID_WEEKS} unpaid passes no more will ` +
+    "accrue and the normal conditions of my membership will apply. I may revoke this " +
+    "authorisation at any time from my dashboard or by writing to info@semzoprive.com: revoking it stops " +
+    "future charges, but does not release me from returning the bag when the current pass ends."
+  )
+}
+
 export const AUTOCHARGE_REQUIRED_MESSAGE =
   "Para el Modo Colecciona con pase semanal tienes que autorizar el cobro semanal."
 

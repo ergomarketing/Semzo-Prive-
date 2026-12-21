@@ -1,5 +1,7 @@
 "use client"
 
+import { useTranslations, useLocale } from "next-intl"
+
 /**
  * ============================================================================
  * FLUJO VALIDADO — NO MODIFICAR SIN CONSULTAR
@@ -33,6 +35,10 @@ import { Button } from "@/components/ui/button"
 const stripePromise = getStripePromise()
 
 function SepaForm({ onComplete }: { onComplete: () => void }) {
+  const t = useTranslations("sepaStep")
+  const isEnglish = useLocale() === "en"
+  // Los errores del servidor y de Stripe llegan en español: en inglés se usa el mensaje propio.
+  const apiError = (serverMessage: string | undefined, fallback: string) => (isEnglish ? fallback : serverMessage || fallback)
   const stripe = useStripe()
   const elements = useElements()
   const [loading, setLoading] = useState(false)
@@ -69,7 +75,7 @@ function SepaForm({ onComplete }: { onComplete: () => void }) {
 
       if (!intentRes.ok) {
         const errData = await intentRes.json()
-        throw new Error(errData.error || "Error creando el mandato")
+        throw new Error(apiError(errData.error, t("createError")))
       }
 
       const { clientSecret } = await intentRes.json()
@@ -77,7 +83,7 @@ function SepaForm({ onComplete }: { onComplete: () => void }) {
       // 2. Confirmar el SetupIntent con IBAN
       const ibanElement = elements.getElement(IbanElement)
       if (!ibanElement) {
-        throw new Error("No se pudo cargar el formulario bancario")
+        throw new Error(t("noForm"))
       }
 
       const { error: stripeError, setupIntent } = await stripe.confirmSepaDebitSetup(clientSecret, {
@@ -91,7 +97,7 @@ function SepaForm({ onComplete }: { onComplete: () => void }) {
       })
 
       if (stripeError) {
-        throw new Error(stripeError.message || "Error al procesar el mandato SEPA")
+        throw new Error(stripeError.message || t("stripeError"))
       }
 
       if (setupIntent?.status === "succeeded") {
@@ -106,7 +112,7 @@ function SepaForm({ onComplete }: { onComplete: () => void }) {
 
         if (!mandateRes.ok) {
           const mandateData = await mandateRes.json()
-          throw new Error(mandateData.error || "Error guardando el mandato bancario")
+          throw new Error(apiError(mandateData.error, t("saveError")))
         }
 
         // 4. Activar membresía (Identity + SEPA completados)
@@ -118,15 +124,15 @@ function SepaForm({ onComplete }: { onComplete: () => void }) {
         const activateData = await activateRes.json()
 
         if (!activateRes.ok) {
-          throw new Error(activateData.error || "Error activando la membresía")
+          throw new Error(apiError(activateData.error, t("activateError")))
         }
 
         onComplete()
       } else {
-        throw new Error("El mandato no se pudo completar")
+        throw new Error(t("notCompleted"))
       }
     } catch (err: any) {
-      setError(err.message || "Error inesperado")
+      setError(err.message || t("unexpected"))
     } finally {
       setLoading(false)
     }
@@ -137,7 +143,7 @@ function SepaForm({ onComplete }: { onComplete: () => void }) {
       <div className="space-y-4">
         <div>
           <label htmlFor="name" className="block text-sm font-medium text-foreground mb-1.5">
-            Nombre del titular
+            {t("holder")}
           </label>
           <input
             id="name"
@@ -146,7 +152,7 @@ function SepaForm({ onComplete }: { onComplete: () => void }) {
             onChange={(e) => setName(e.target.value)}
             required
             className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-md focus:outline-none focus:ring-1 focus:ring-foreground"
-            placeholder="Nombre completo"
+            placeholder={t("holderPlaceholder")}
           />
         </div>
 
@@ -161,7 +167,7 @@ function SepaForm({ onComplete }: { onComplete: () => void }) {
             onChange={(e) => setEmail(e.target.value)}
             required
             className="w-full px-3 py-2 border border-border bg-background text-foreground rounded-md focus:outline-none focus:ring-1 focus:ring-foreground"
-            placeholder="tu@email.com"
+            placeholder={t("emailPlaceholder")}
           />
         </div>
 
@@ -202,14 +208,11 @@ function SepaForm({ onComplete }: { onComplete: () => void }) {
         <div className="flex items-start gap-2">
           <Shield className="h-4 w-4 mt-0.5 flex-shrink-0" />
           <p>
-            Al proporcionar tu IBAN y confirmar este pago, autorizas a SEMZO PRIVE a enviar instrucciones 
-            a tu banco para debitar tu cuenta de acuerdo con dichas instrucciones. Tienes derecho a un 
-            reembolso de tu banco bajo los terminos y condiciones de tu acuerdo con tu banco.
+            {t("mandate")}
           </p>
         </div>
         <p className="pl-6">
-          Este mandato SEPA solo se utilizara como mecanismo de seguridad en caso de incidencias graves 
-          (no devolucion, perdida o dano grave del bolso). No se realizaran cargos ordinarios.
+          {t("mandateUse")}
         </p>
       </div>
 
@@ -221,12 +224,12 @@ function SepaForm({ onComplete }: { onComplete: () => void }) {
         {loading ? (
           <>
             <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-            Procesando...
+            {t("processing")}
           </>
         ) : (
           <>
             <CreditCard className="h-4 w-4 mr-2" />
-            Autorizar mandato SEPA
+            {t("authorise")}
           </>
         )}
       </Button>
@@ -235,10 +238,11 @@ function SepaForm({ onComplete }: { onComplete: () => void }) {
 }
 
 function OnboardingCompleteContent() {
+  const t = useTranslations("sepaStep")
   const router = useRouter()
   const [sepaCompleted, setSepaCompleted] = useState(false)
   const [redirecting, setRedirecting] = useState(false)
-  const [redirectMessage, setRedirectMessage] = useState("Tu cuenta esta lista. Redirigiendo al dashboard...")
+  const [redirectMessage, setRedirectMessage] = useState("ready")
 
   const handleSepaComplete = () => {
     setSepaCompleted(true)
@@ -252,7 +256,7 @@ function OnboardingCompleteContent() {
         const parsed = JSON.parse(pending)
         if (parsed?.bagId) {
           nextUrl = `/catalog/${parsed.bagId}?reserve=1`
-          setRedirectMessage("Membresía activa. Redirigiendo a tu bolso para completar la reserva...")
+          setRedirectMessage("toBag")
           // Limpiar para evitar loops en futuros logins
           localStorage.removeItem("semzo_pending_reservation")
         }
@@ -277,7 +281,7 @@ function OnboardingCompleteContent() {
               <div className="w-8 h-8 rounded-full bg-green-600 flex items-center justify-center">
                 <Check className="h-4 w-4 text-white" />
               </div>
-              <span className="text-sm text-muted-foreground hidden sm:inline">Pago</span>
+              <span className="text-sm text-muted-foreground hidden sm:inline">{t("stepPayment")}</span>
             </div>
 
             <div className="w-8 h-px bg-green-600" />
@@ -287,7 +291,7 @@ function OnboardingCompleteContent() {
               <div className="w-8 h-8 rounded-full bg-green-600 flex items-center justify-center">
                 <Check className="h-4 w-4 text-white" />
               </div>
-              <span className="text-sm text-muted-foreground hidden sm:inline">Identidad</span>
+              <span className="text-sm text-muted-foreground hidden sm:inline">{t("stepIdentity")}</span>
             </div>
 
             <div className={`w-8 h-px ${sepaCompleted ? "bg-green-600" : "bg-border"}`} />
@@ -306,7 +310,7 @@ function OnboardingCompleteContent() {
                 )}
               </div>
               <span className={`text-sm hidden sm:inline ${sepaCompleted ? "text-muted-foreground" : "text-foreground font-medium"}`}>
-                Cuenta bancaria
+                {t("stepBank")}
               </span>
             </div>
           </div>
@@ -320,10 +324,10 @@ function OnboardingCompleteContent() {
                 <Check className="h-8 w-8 text-white" />
               </div>
               <h1 className="font-serif text-2xl text-foreground">
-                Configuracion completada
+                {t("doneTitle")}
               </h1>
               <p className="text-muted-foreground">
-                {redirectMessage}
+                {t(redirectMessage)}
               </p>
               {redirecting && (
                 <Loader2 className="h-5 w-5 mx-auto animate-spin text-muted-foreground" />
@@ -333,10 +337,10 @@ function OnboardingCompleteContent() {
             <>
               <div className="text-center mb-6">
                 <h1 className="font-serif text-2xl text-foreground mb-2">
-                  Ultimo paso
+                  {t("lastStep")}
                 </h1>
                 <p className="text-muted-foreground text-sm">
-                  Anade tu cuenta bancaria para completar la configuracion de tu membresia
+                  {t("addAccount")}
                 </p>
               </div>
 
@@ -354,7 +358,7 @@ function OnboardingCompleteContent() {
               onClick={() => router.push("/dashboard")}
               className="text-xs text-muted-foreground hover:text-foreground underline"
             >
-              Completar mas tarde (acceso limitado)
+              {t("later")}
             </button>
           </div>
         )}

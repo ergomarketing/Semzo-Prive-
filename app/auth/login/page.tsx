@@ -10,16 +10,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Eye, EyeOff, Loader2, CheckCircle, AlertCircle, Smartphone } from "lucide-react"
 import { getSupabaseBrowser } from "@/app/lib/supabase"
 import { useAuth } from "../../hooks/useAuth"
+import { useTranslations } from "next-intl"
 import { SMSAuthModal } from "@/app/components/sms-auth-modal"
 import { hydrateCartFromUrl } from "@/app/lib/hydrate-cart"
 
 
 export default function LoginPage() {
+  const t = useTranslations("loginPage")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [message, setMessage] = useState("")
+  const isSuccess = ["registered", "confirmed", "confirmedCanSignIn", "passwordUpdated", "redirecting"].includes(message)
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null)
   const [showSMSModal, setShowSMSModal] = useState(false)
   const router = useRouter()
@@ -36,11 +39,11 @@ export default function LoginPage() {
     }
 
     if (registered === "true") {
-      setMessage("Registro exitoso. Ahora puedes iniciar sesión para continuar con tu membresía.")
+      setMessage("registered")
     }
 
     if (confirmed === "true") {
-      setMessage("¡Email confirmado exitosamente! Por favor inicia sesión.")
+      setMessage("confirmed")
     }
   }, [searchParams])
 
@@ -66,21 +69,21 @@ export default function LoginPage() {
     const urlError = searchParams.get("error")
 
     if (urlMessage === "email_confirmed") {
-      setMessage("¡Email confirmado exitosamente! Ya puedes iniciar sesión.")
+      setMessage("confirmedCanSignIn")
     } else if (urlMessage === "password_updated") {
-      setMessage("¡Contraseña actualizada! Ya puedes iniciar sesión con tu nueva contraseña.")
+      setMessage("passwordUpdated")
     } else if (urlMessage === "already_confirmed") {
-      setMessage("Tu email ya está confirmado. Puedes iniciar sesión.")
+      setMessage("alreadyConfirmed")
     } else if (urlError === "confirmation_failed") {
-      setMessage("Error al confirmar el email. Intenta nuevamente.")
+      setMessage("confirmationFailed")
     } else if (urlError === "invalid_link") {
-      setMessage("Enlace de confirmación inválido o expirado.")
+      setMessage("invalidLink")
     } else if (urlError === "invalid_token") {
-      setMessage("Token de confirmación inválido. Solicita un nuevo enlace.")
+      setMessage("invalidToken")
     } else if (urlError === "config_error") {
-      setMessage("Error de configuración del servidor.")
+      setMessage("serverConfig")
     } else if (urlError === "unexpected_error") {
-      setMessage("Error inesperado. Intenta más tarde.")
+      setMessage("unexpected")
     }
   }, [searchParams])
 
@@ -90,20 +93,20 @@ export default function LoginPage() {
     setMessage("")
 
     if (!email || !password) {
-      setMessage("Email y contraseña son requeridos")
+      setMessage("required")
       setIsLoading(false)
       return
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (!emailRegex.test(email.trim())) {
-      setMessage("Por favor ingresa un email válido")
+      setMessage("invalidEmail")
       setIsLoading(false)
       return
     }
 
     if (password.trim().length < 6) {
-      setMessage("La contraseña debe tener al menos 6 caracteres")
+      setMessage("shortPassword")
       setIsLoading(false)
       return
     }
@@ -112,7 +115,7 @@ export default function LoginPage() {
       const supabase = getSupabaseBrowser()
 
       if (!supabase) {
-        setMessage("Error de configuración. Contacta al administrador.")
+        setMessage("config")
         setIsLoading(false)
         return
       }
@@ -128,17 +131,17 @@ export default function LoginPage() {
           error.message.includes("Email not confirmed") ||
           error.message.includes("Invalid email or password")
         ) {
-          setMessage("Email o contraseña incorrectos")
+          setMessage("badCredentials")
         } else if (error.message.includes("Email not confirmed")) {
-          setMessage("Por favor confirma tu email antes de iniciar sesión")
+          setMessage("unconfirmed")
         } else {
-          setMessage("Error de autenticación. Inténtalo de nuevo.")
+          setMessage("authError")
         }
         return
       }
 
       if (data.user) {
-        setMessage("¡Login exitoso! Redirigiendo...")
+        setMessage("redirecting")
         
         // Leer returnUrl del localStorage (guardado en signup)
         const savedUrl = localStorage.getItem("semzo_post_confirm_url")
@@ -164,14 +167,14 @@ export default function LoginPage() {
         }, 1000)
       }
     } catch (error: any) {
-      setMessage("Error de conexión. Inténtalo de nuevo.")
+      setMessage("connection")
     } finally {
       setIsLoading(false)
     }
   }
 
   const handleSMSSuccess = async (user: any) => {
-    setMessage("¡Login exitoso! Redirigiendo...")
+    setMessage("redirecting")
     const plan = searchParams.get("plan")
     const bag = searchParams.get("bag")
 
@@ -209,13 +212,13 @@ export default function LoginPage() {
           <div className="relative hidden md:block min-h-[600px]">
             <img
               src="/images/login-modal-chanel.jpg"
-              alt="Bolso de lujo Semzo Prive"
+              alt={t("imageAlt")}
               className="absolute inset-0 w-full h-full object-cover"
             />
             <div className="absolute bottom-8 left-8 right-8">
               <div className="bg-white/90 backdrop-blur-sm rounded-xl p-4">
                 <p className="text-sm font-medium" style={{ color: "#1a1a4b" }}>SEMZO PRIVE</p>
-                <p className="text-xs text-slate-600 mt-1">Acceso exclusivo al lujo</p>
+                <p className="text-xs text-slate-600 mt-1">{t("tagline")}</p>
               </div>
             </div>
           </div>
@@ -225,13 +228,13 @@ export default function LoginPage() {
             <div className="w-full max-w-sm mx-auto">
               <div className="text-center mb-8">
                 <h2 className="font-serif text-3xl font-light mb-2" style={{ color: "#1a1a4b" }}>
-                  Iniciar Sesion
+                  {t("signIn")}
                 </h2>
-                <p className="text-sm text-slate-600">Accede a tu cuenta para continuar</p>
+                <p className="text-sm text-slate-600">{t("subtitle")}</p>
                 {selectedPlan && (
                   <div className="mt-3 p-2 bg-slate-50 border border-slate-200 rounded-lg">
                     <p className="text-xs text-slate-700">
-                      Plan seleccionado: <span className="font-semibold capitalize">{selectedPlan}</span>
+                      {t("selectedPlan")} <span className="font-semibold capitalize">{selectedPlan}</span>
                     </p>
                   </div>
                 )}
@@ -248,7 +251,7 @@ export default function LoginPage() {
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="tu@email.com"
+                    placeholder={t("emailPlaceholder")}
                     className="h-12 border-gray-200 focus:border-[#1a1a4b] rounded-lg"
                     disabled={isLoading}
                   />
@@ -256,7 +259,7 @@ export default function LoginPage() {
 
                 <div className="space-y-2">
                   <Label htmlFor="password" className="text-sm font-medium" style={{ color: "#1a1a4b" }}>
-                    Contraseña
+                    {t("password")}
                   </Label>
                   <div className="relative">
                     <Input
@@ -281,21 +284,21 @@ export default function LoginPage() {
 
                 <div className="text-right">
                   <a href="/auth/forgot-password" className="text-sm hover:underline" style={{ color: "#1a1a4b" }}>
-                    ¿Olvidaste tu contraseña?
+                    {t("forgot")}
                   </a>
                 </div>
 
                 {message && (
                   <div className={`p-3 rounded-lg flex items-center gap-2 text-sm ${
-                    message.includes("exitoso") || message.includes("confirmado") || message.includes("actualizada")
+                    isSuccess
                       ? "bg-green-50 border border-green-200 text-green-700"
                       : "bg-red-50 border border-red-200 text-red-700"
                   }`}>
-                    {message.includes("exitoso") || message.includes("confirmado") || message.includes("actualizada")
+                    {isSuccess
                       ? <CheckCircle className="h-4 w-4 shrink-0" />
                       : <AlertCircle className="h-4 w-4 shrink-0" />
                     }
-                    {message}
+                    {t(message)}
                   </div>
                 )}
 
@@ -306,7 +309,7 @@ export default function LoginPage() {
                     className="w-full h-12 rounded-lg text-sm uppercase tracking-widest font-medium"
                     style={{ backgroundColor: "#1a1a4b", color: "#ffffff" }}
                   >
-                    {isLoading ? <Loader2 className="animate-spin h-4 w-4" /> : "Iniciar Sesion"}
+                    {isLoading ? <Loader2 className="animate-spin h-4 w-4" /> : t("signIn")}
                   </Button>
 
                   <Button
@@ -316,14 +319,14 @@ export default function LoginPage() {
                     style={{ borderColor: "#1a1a4b", color: "#1a1a4b" }}
                     onClick={() => router.push(selectedPlan ? `/signup?plan=${selectedPlan}` : "/signup")}
                   >
-                    Unirse al Club
+                    {t("join")}
                   </Button>
                 </div>
               </form>
 
               <p className="text-center text-xs text-slate-500 mt-6">
-                Al continuar, aceptas nuestros{" "}
-                <a href="/terminos" className="underline hover:text-slate-700">Terminos y Condiciones</a>
+                {t("agree")}{" "}
+                <a href="/legal/terms" className="underline hover:text-slate-700">{t("terms")}</a>
               </p>
             </div>
           </div>

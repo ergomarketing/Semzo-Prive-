@@ -1,4 +1,5 @@
 import type { Metadata } from "next"
+import { SpanishOnlySection } from "@/app/components/spanish-only"
 import { notFound } from "next/navigation"
 
 import { BlogIndex } from "../../blog-index"
@@ -45,5 +46,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function BlogCategoryPage({ params }: PageProps) {
   const { categoria } = await params
   if (!getBlogCategory(categoria)) notFound()
-  return <BlogIndex categorySlug={categoria} />
+  return (
+    <SpanishOnlySection>
+      <BlogIndex categorySlug={categoria} />
+    </SpanishOnlySection>
+  )
 }

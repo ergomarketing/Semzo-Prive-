@@ -1,6 +1,7 @@
 "use client"
 
 import { useState } from "react"
+import { useTranslations, useLocale } from "next-intl"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
 import { Repeat, Heart, Check, Loader2 } from "lucide-react"
@@ -36,6 +37,8 @@ export function ModeSelectorDialog({
   onSelect,
   weeklyPass,
 }: ModeSelectorDialogProps) {
+  const t = useTranslations("modeDialog")
+  const locale = useLocale()
   const [weeklyAccepted, setWeeklyAccepted] = useState(false)
   const [selected, setSelected] = useState<"discover" | "collect" | null>(null)
   const [submitting, setSubmitting] = useState(false)
@@ -61,9 +64,9 @@ export function ModeSelectorDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="font-serif text-2xl text-indigo-dark">¿Cómo quieres disfrutar este bolso?</DialogTitle>
+          <DialogTitle className="font-serif text-2xl text-indigo-dark">{t("title")}</DialogTitle>
           <DialogDescription className="text-slate-600">
-            Elige el modo para {bagBrand} {bagName}. Puedes cambiar de modo más adelante.
+            {t("choose", { bag: `${bagBrand} ${bagName}` })}
           </DialogDescription>
         </DialogHeader>
 
@@ -88,20 +91,20 @@ export function ModeSelectorDialog({
                 </div>
               )}
             </div>
-            <h3 className="font-serif text-lg text-indigo-dark mb-1">Modo Descubre</h3>
-            <p className="text-sm text-slate-600 mb-3">Cámbialo cuando quieras por otro de tu colección.</p>
+            <h3 className="font-serif text-lg text-indigo-dark mb-1">{t("discover")}</h3>
+            <p className="text-sm text-slate-600 mb-3">{t("discoverText")}</p>
             <ul className="space-y-1.5 text-xs text-slate-700">
               <li className="flex items-start gap-2">
                 <Check className="h-3.5 w-3.5 text-indigo-dark mt-0.5 shrink-0" />
-                Libertad total para rotar
+                {t("rotate")}
               </li>
               <li className="flex items-start gap-2">
                 <Check className="h-3.5 w-3.5 text-indigo-dark mt-0.5 shrink-0" />
-                Seguro de uso incluido
+                {t("insurance")}
               </li>
               <li className="flex items-start gap-2">
                 <Check className="h-3.5 w-3.5 text-indigo-dark mt-0.5 shrink-0" />
-                Sin compromiso de compra
+                {t("noCommitment")}
               </li>
             </ul>
           </button>
@@ -129,27 +132,27 @@ export function ModeSelectorDialog({
                 </div>
               )}
             </div>
-            <h3 className="font-serif text-lg text-indigo-dark mb-1">Modo Colecciona</h3>
+            <h3 className="font-serif text-lg text-indigo-dark mb-1">{t("collect")}</h3>
             <p className="text-sm text-slate-600 mb-3">
               {canCollect
-                ? "Cada cuota y cada pase que pagues suman hacia su compra. Cuando completes el precio, es tuyo."
-                : "No disponible para este bolso."}
+                ? t("collectText")
+                : t("unavailable")}
             </p>
             {canCollect && (
               <ul className="space-y-1.5 text-xs text-slate-700">
                 <li className="flex items-start gap-2">
                   <Check className="h-3.5 w-3.5 text-indigo-dark mt-0.5 shrink-0" />
-                  Precio fijado: {Number(purchasePrice).toLocaleString("es-ES")}€
+                  {t("fixedPrice", { price: `${Number(purchasePrice).toLocaleString(locale === "en" ? "en-GB" : "es-ES")}€` })}
                 </li>
                 {monthsEstimate && (
                   <li className="flex items-start gap-2">
                     <Check className="h-3.5 w-3.5 text-indigo-dark mt-0.5 shrink-0" />
-                    Estimado: ~{monthsEstimate} meses
+                    {t("estimate", { months: monthsEstimate })}
                   </li>
                 )}
                 <li className="flex items-start gap-2">
                   <Check className="h-3.5 w-3.5 text-indigo-dark mt-0.5 shrink-0" />
-                  Certificado de autenticidad desde el día 1
+                  {t("certificate")}
                 </li>
               </ul>
             )}
@@ -158,8 +161,7 @@ export function ModeSelectorDialog({
 
         {selected === "collect" && (
           <div className="rounded-lg bg-rose-nude/30 border border-rose-pastel/40 p-3 text-xs text-slate-700">
-            <strong className="text-indigo-dark">Nota:</strong> Tu crédito acumulado es tuyo: si cambias de bolso se
-            mantiene. Solo se pierde si das de baja la membresía.
+            <strong className="text-indigo-dark">{t("note")}</strong> {t("creditNote")}
           </div>
         )}
 
@@ -168,14 +170,13 @@ export function ModeSelectorDialog({
         )}
         {selected === "collect" && weeklyPass === "inform" && (
           <p className="text-xs text-slate-600">
-            Con pase semanal, en Colecciona el pase se cobra cada semana mientras tengas el bolso. Te pediremos que lo
-            autorices antes de confirmar.
+            {t("weeklyInfo")}
           </p>
         )}
 
         <div className="flex justify-end gap-3 mt-4">
           <Button variant="outline" onClick={() => onOpenChange(false)} disabled={submitting}>
-            Cancelar
+            {t("cancel")}
           </Button>
           <Button
             onClick={handleConfirm}
@@ -185,10 +186,10 @@ export function ModeSelectorDialog({
             {submitting ? (
               <>
                 <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                Confirmando...
+                {t("confirming")}
               </>
             ) : (
-              "Confirmar y reservar"
+              t("confirm")
             )}
           </Button>
         </div>

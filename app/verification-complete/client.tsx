@@ -1,5 +1,7 @@
 "use client"
 
+import { useTranslations } from "next-intl"
+
 import { useEffect, useState, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { CheckCircle, Loader2, AlertCircle } from "lucide-react"
@@ -15,6 +17,7 @@ export default function VerificationCompleteClient({
   sessionId?: string
 }) {
   const router = useRouter()
+  const t = useTranslations("verificationComplete")
   const [status, setStatus] = useState<"checking" | "verified" | "pending">("checking")
   const attemptsRef = useRef(0)
   const activeRef = useRef(true)
@@ -79,16 +82,15 @@ export default function VerificationCompleteClient({
         {status === "checking" && (
           <>
             <Loader2 className="h-16 w-16 text-[#1a1a4b] mx-auto animate-spin" />
-            <h1 className="text-2xl font-semibold text-[#1a1a4b] mt-4">Verificando tu identidad...</h1>
+            <h1 className="text-2xl font-semibold text-[#1a1a4b] mt-4">{t("checkingTitle")}</h1>
             <p className="text-gray-600 mt-2">
-              Estamos procesando tu verificación de identidad. Esto puede tomar unos momentos.
+              {t("checkingText")}
             </p>
-            <p className="text-sm text-gray-500 mt-4">Consultando estado... ({attemptsRef.current + 1}/20)</p>
+            <p className="text-sm text-gray-500 mt-4">{t("attempt", { count: attemptsRef.current + 1 })}</p>
             {attemptsRef.current > 5 && (
               <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                 <p className="text-sm text-blue-800">
-                  El proceso está tomando más tiempo de lo usual. Por favor espera mientras confirmamos tu verificación
-                  con Stripe.
+                  {t("slow")}
                 </p>
               </div>
             )}
@@ -98,34 +100,34 @@ export default function VerificationCompleteClient({
         {status === "verified" && (
           <>
             <CheckCircle className="h-16 w-16 text-green-600 mx-auto" />
-            <h1 className="text-2xl font-semibold text-[#1a1a4b] mt-4">¡Verificación exitosa!</h1>
+            <h1 className="text-2xl font-semibold text-[#1a1a4b] mt-4">{t("okTitle")}</h1>
             <p className="text-gray-600 mt-2">
-              Tu identidad ha sido verificada correctamente. Tu membresía está ahora activa.
+              {t("okText")}
             </p>
-            <p className="text-sm text-gray-500 mt-4">Redirigiendo a tu dashboard...</p>
+            <p className="text-sm text-gray-500 mt-4">{t("redirecting")}</p>
           </>
         )}
 
         {status === "pending" && (
           <>
             <AlertCircle className="h-16 w-16 text-blue-600 mx-auto" />
-            <h1 className="text-2xl font-semibold text-[#1a1a4b] mt-4">Verificación en proceso</h1>
+            <h1 className="text-2xl font-semibold text-[#1a1a4b] mt-4">{t("pendingTitle")}</h1>
             <p className="text-gray-600 mt-2">
-              Tu verificación ha sido enviada y está siendo procesada. Recibirás una confirmación pronto.
+              {t("pendingText")}
             </p>
             <div className="mt-6 space-y-3">
               <Button
                 onClick={() => router.push("/dashboard")}
                 className="w-full bg-[#1a1a4b] hover:bg-[#1a1a4b]/90"
               >
-                Ir a mi dashboard
+                {t("dashboard")}
               </Button>
               <Button onClick={() => router.refresh()} variant="outline" className="w-full">
-                Verificar de nuevo
+                {t("again")}
               </Button>
             </div>
             <p className="text-xs text-gray-500 mt-4">
-              Si completaste la verificación, el estado se actualizará automáticamente en unos minutos.
+              {t("auto")}
             </p>
           </>
         )}

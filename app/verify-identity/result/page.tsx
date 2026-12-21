@@ -1,5 +1,7 @@
 "use client"
 
+import { useTranslations } from "next-intl"
+
 /**
  * ============================================================================
  * FLUJO VALIDADO — NO MODIFICAR SIN CONSULTAR
@@ -26,6 +28,7 @@ import { Suspense } from "react"
 type VerificationStatus = "loading" | "approved" | "approved_no_session" | "rejected" | "error"
 
 function VerifyIdentityResultContent() {
+  const t = useTranslations("verifyResult")
   const searchParams = useSearchParams()
   const sessionId = searchParams.get("session_id")
   const [status, setStatus] = useState<VerificationStatus>("loading")
@@ -99,28 +102,28 @@ function VerifyIdentityResultContent() {
     { title: string; message: string; action?: string; actionLabel?: string }
   > = {
     loading: {
-      title: "Verificando tu identidad...",
-      message: "Por favor espera un momento.",
+      title: t("loadingTitle"),
+      message: t("loadingText"),
     },
     approved: {
-      title: "Verificacion completada",
-      message: "Tu identidad ha sido verificada. Ahora configura tu cuenta bancaria...",
+      title: t("approvedTitle"),
+      message: t("approvedText"),
     },
     approved_no_session: {
-      title: "Verificacion completada",
-      message: "Tu identidad ha sido verificada. Cierra esta ventana y vuelve a la pestana de Semzo Prive en tu navegador (Safari o Chrome) — el proceso continuara automaticamente.",
+      title: t("approvedTitle"),
+      message: t("noSessionText"),
     },
     rejected: {
-      title: "Verificacion no completada",
-      message: "No hemos podido verificar tu identidad. Por favor intentalo de nuevo.",
+      title: t("rejectedTitle"),
+      message: t("rejectedText"),
       action: "/verify-identity",
-      actionLabel: "Reintentar verificacion",
+      actionLabel: t("retryVerification"),
     },
     error: {
-      title: "Error inesperado",
-      message: "Hubo un problema al verificar tu identidad. Por favor intentalo de nuevo.",
+      title: t("errorTitle"),
+      message: t("errorText"),
       action: "/verify-identity",
-      actionLabel: "Reintentar",
+      actionLabel: t("retry"),
     },
   }
 

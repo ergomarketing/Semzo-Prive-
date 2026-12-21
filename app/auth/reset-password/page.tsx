@@ -1,5 +1,7 @@
 "use client"
 
+import { useTranslations } from "next-intl"
+
 import type React from "react"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
@@ -11,6 +13,7 @@ import { AlertCircle, CheckCircle2, Loader2, Eye, EyeOff } from "lucide-react"
 import { getSupabaseBrowser } from "@/app/lib/supabase"
 
 export default function ResetPasswordPage() {
+  const t = useTranslations("resetPassword")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
@@ -30,12 +33,12 @@ export default function ResetPasswordPage() {
     const checkSession = async () => {
       const supabase = getSupabaseBrowser()
       if (!supabase) {
-        setError("Error de configuración. Contacta al administrador.")
+        setError("config")
         return
       }
       const { data: { session }, error: sessionError } = await supabase.auth.getSession()
       if (sessionError || !session) {
-        setError("Enlace inválido o expirado. Solicita un nuevo enlace de recuperación.")
+        setError("badLink")
         setIsReady(false)
         return
       }
@@ -50,19 +53,19 @@ export default function ResetPasswordPage() {
     setError("")
 
     if (!password || !confirmPassword) {
-      setError("Todos los campos son obligatorios")
+      setError("required")
       setIsLoading(false)
       return
     }
 
     if (password !== confirmPassword) {
-      setError("Las contraseñas no coinciden")
+      setError("mismatch")
       setIsLoading(false)
       return
     }
 
     if (password.length < 6) {
-      setError("La contraseña debe tener al menos 6 caracteres")
+      setError("tooShort")
       setIsLoading(false)
       return
     }
@@ -71,7 +74,7 @@ export default function ResetPasswordPage() {
       const supabase = getSupabaseBrowser()
 
       if (!supabase) {
-        setError("Error de configuración. Contacta al administrador.")
+        setError("config")
         setIsLoading(false)
         return
       }
@@ -84,7 +87,7 @@ export default function ResetPasswordPage() {
 
       if (updateError) {
         console.error("[ResetPassword] Error updating password:", updateError)
-        setError("Error al actualizar la contraseña. El enlace puede haber expirado.")
+        setError("updateError")
         setIsLoading(false)
         return
       }
@@ -106,7 +109,7 @@ export default function ResetPasswordPage() {
       }, 3000)
     } catch (error) {
       console.error("[ResetPassword] Exception:", error)
-      setError("Error al actualizar la contraseña. Inténtalo de nuevo.")
+      setError("retryError")
       setIsLoading(false)
     }
   }
@@ -122,18 +125,18 @@ export default function ResetPasswordPage() {
                 <CheckCircle2 className="h-8 w-8 text-green-600" />
               </div>
               <h2 className="font-serif text-2xl text-slate-900 mb-4">
-                {isEmailChange ? "¡Email y contraseña actualizados!" : "¡Contraseña actualizada!"}
+                {isEmailChange ? t("bothUpdated") : t("updatedTitle")}
               </h2>
               <p className="text-slate-600 mb-6">
                 {isEmailChange
-                  ? "Tu email ha sido cambiado y tu nueva contraseña ha sido configurada. Serás redirigido al login."
-                  : "Tu contraseña ha sido actualizada exitosamente. Serás redirigido al login en unos segundos."}
+                  ? t("bothUpdatedText")
+                  : t("updatedText")}
               </p>
               <Button
                 onClick={() => router.push("/auth/login")}
                 className="w-full bg-indigo-dark text-white hover:bg-indigo-dark/90"
               >
-                Ir al login
+                {t("goLogin")}
               </Button>
             </CardContent>
           </Card>
@@ -152,13 +155,13 @@ export default function ResetPasswordPage() {
               <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-red-100 flex items-center justify-center">
                 <AlertCircle className="h-8 w-8 text-red-600" />
               </div>
-              <h2 className="font-serif text-2xl text-slate-900 mb-4">Enlace inválido</h2>
-              <p className="text-slate-600 mb-6">{error}</p>
+              <h2 className="font-serif text-2xl text-slate-900 mb-4">{t("invalidTitle")}</h2>
+              <p className="text-slate-600 mb-6">{t(error)}</p>
               <Button
                 onClick={() => router.push("/auth/forgot-password")}
                 className="w-full bg-indigo-dark text-white hover:bg-indigo-dark/90"
               >
-                Solicitar nuevo enlace
+                {t("requestNew")}
               </Button>
             </CardContent>
           </Card>
@@ -175,7 +178,7 @@ export default function ResetPasswordPage() {
           <Card className="border-0 shadow-xl">
             <CardContent className="p-8 text-center">
               <Loader2 className="animate-spin h-12 w-12 text-indigo-dark mx-auto mb-4" />
-              <p className="text-slate-600">Validando enlace...</p>
+              <p className="text-slate-600">{t("validating")}</p>
             </CardContent>
           </Card>
         </div>
@@ -193,12 +196,12 @@ export default function ResetPasswordPage() {
               <img src="/images/logo-20semzo-20prive.png" alt="" loading="eager" className="h-12 w-auto mx-auto" />
             </div>
             <CardTitle className="font-serif text-3xl text-slate-900">
-              {isEmailChange ? "Configura tu contraseña" : "Nueva contraseña"}
+              {isEmailChange ? t("setupTitle") : t("newPassword")}
             </CardTitle>
             <p className="text-slate-600">
               {isEmailChange
-                ? "Tu email ha sido actualizado. Configura una contraseña para acceder."
-                : "Ingresa tu nueva contraseña"}
+                ? t("setupText")
+                : t("enterNew")}
             </p>
           </CardHeader>
 
@@ -206,14 +209,14 @@ export default function ResetPasswordPage() {
             {error && (
               <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center">
                 <AlertCircle className="h-5 w-5 text-red-500 mr-3" />
-                <span className="text-red-700">{error}</span>
+                <span className="text-red-700">{t(error)}</span>
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
                 <Label htmlFor="password" className="text-slate-700 font-medium mb-2 block">
-                  {isEmailChange ? "Contraseña" : "Nueva contraseña"}
+                  {isEmailChange ? t("password") : t("newPassword")}
                 </Label>
                 <div className="relative">
                   <Input
@@ -221,7 +224,7 @@ export default function ResetPasswordPage() {
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Mínimo 6 caracteres"
+                    placeholder={t("min")}
                     className="h-12 pr-12"
                   />
                   <button
@@ -236,7 +239,7 @@ export default function ResetPasswordPage() {
 
               <div>
                 <Label htmlFor="confirmPassword" className="text-slate-700 font-medium mb-2 block">
-                  Confirmar contraseña
+                  {t("confirmPassword")}
                 </Label>
                 <div className="relative">
                   <Input
@@ -244,7 +247,7 @@ export default function ResetPasswordPage() {
                     type={showConfirmPassword ? "text" : "password"}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Repite la contraseña"
+                    placeholder={t("repeat")}
                     className="h-12 pr-12"
                   />
                   <button
@@ -265,12 +268,12 @@ export default function ResetPasswordPage() {
                 {isLoading ? (
                   <>
                     <Loader2 className="animate-spin h-4 w-4 mr-2" />
-                    {isEmailChange ? "Configurando..." : "Actualizando..."}
+                    {isEmailChange ? t("settingUp") : t("updating")}
                   </>
                 ) : isEmailChange ? (
-                  "Configurar contraseña"
+                  t("setup")
                 ) : (
-                  "Actualizar contraseña"
+                  t("update")
                 )}
               </Button>
             </form>

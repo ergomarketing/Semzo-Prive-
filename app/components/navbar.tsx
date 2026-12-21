@@ -10,10 +10,11 @@ import { User, LogOut, ShoppingBag, Menu, X } from "lucide-react"
 import { useCart } from "@/app/contexts/cart-context"
 import { usePathname } from "next/navigation"
 import LanguageSwitcher from "./language-switcher"
-import { useTranslations } from "next-intl"
+import { useTranslations, useLocale } from "next-intl"
 
 export default function Navbar() {
   const t = useTranslations("nav")
+  const showMagazine = useLocale() !== "en" // la revista solo existe en español
   const [isScrolled, setIsScrolled] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const { user, profile, loading, signOut } = useAuth()
@@ -116,12 +117,14 @@ export default function Navbar() {
               >
                 {t("colecciona")}
               </Link>
+              {showMagazine && (
               <Link
                 href="/blog"
                 className="text-xs uppercase tracking-widest font-medium transition-colors hover:opacity-80 text-slate-600 hover:text-slate-900 whitespace-nowrap"
               >
                 {t("magazine")}
               </Link>
+              )}
               <button
                 onClick={() => scrollToSection("testimonios")}
                 className="text-xs uppercase tracking-widest font-medium transition-colors hover:opacity-80 text-slate-600 hover:text-slate-900 whitespace-nowrap"
@@ -247,6 +250,7 @@ export default function Navbar() {
             >
               {t("colecciona")}
             </Link>
+            {showMagazine && (
             <Link
               href="/blog"
               className="text-sm uppercase tracking-widest font-medium text-slate-700 hover:text-slate-900 py-2"
@@ -254,6 +258,7 @@ export default function Navbar() {
             >
               {t("magazine")}
             </Link>
+            )}
             <Link
               href="/#testimonios"
               className="text-sm uppercase tracking-widest font-medium text-slate-700 hover:text-slate-900 py-2"

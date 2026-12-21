@@ -79,6 +79,7 @@ type Membership = (typeof membershipBase)[number] & {
 
 export default function MembershipSection() {
   const t = useTranslations("memberships")
+  const periodLabel = (period: string) => (period === "/trimestre" ? t("perQuarter") : t("perMonth"))
   // Combinar datos base con texto traducido según el id de cada membresía
   const memberships: Membership[] = membershipBase.map((m) => ({
     ...m,
@@ -187,7 +188,7 @@ export default function MembershipSection() {
           {memberships.map((m) => {
             const useQuarterly = billingCycle === "quarterly" && m.canUseQuarterly
             const displayPrice = useQuarterly ? m.priceQuarterly : m.priceMonthly
-            const displayPeriod = useQuarterly ? m.periodQuarterly : m.periodMonthly
+            const displayPeriod = periodLabel(useQuarterly ? m.periodQuarterly : m.periodMonthly)
 
             return (
               <div
@@ -303,8 +304,8 @@ export default function MembershipSection() {
                   </span>
                   <span className="text-sm text-indigo-dark/60">
                     {billingCycle === "quarterly" && openDetails.canUseQuarterly
-                      ? openDetails.periodQuarterly
-                      : openDetails.periodMonthly}
+                      ? periodLabel(openDetails.periodQuarterly)
+                      : periodLabel(openDetails.periodMonthly)}
                   </span>
                 </div>
 

@@ -1,5 +1,7 @@
 "use client"
 
+import { useTranslations } from "next-intl"
+
 import type React from "react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -11,6 +13,7 @@ import Link from "next/link"
 import { getSupabaseBrowser } from "@/app/lib/supabase"
 
 export default function ForgotPasswordPage() {
+  const t = useTranslations("forgotPassword")
   const [email, setEmail] = useState("")
   const [isLoading, setIsLoading] = useState(false)
   const [isSubmitted, setIsSubmitted] = useState(false)
@@ -22,14 +25,14 @@ export default function ForgotPasswordPage() {
     setError("")
 
     if (!email) {
-      setError("El email es obligatorio")
+      setError(t("required"))
       setIsLoading(false)
       return
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
     if (!emailRegex.test(email)) {
-      setError("Por favor ingresa un email válido")
+      setError(t("invalidEmail"))
       setIsLoading(false)
       return
     }
@@ -44,7 +47,7 @@ export default function ForgotPasswordPage() {
       const checkData = await checkResponse.json()
 
       if (!checkData.exists) {
-        setError("Este email no está registrado en nuestro sistema")
+        setError(t("notRegistered"))
         setIsLoading(false)
         return
       }
@@ -52,7 +55,7 @@ export default function ForgotPasswordPage() {
       const supabase = getSupabaseBrowser()
 
       if (!supabase) {
-        setError("Error de configuración. Contacta al administrador.")
+        setError(t("config"))
         setIsLoading(false)
         return
       }
@@ -62,14 +65,14 @@ export default function ForgotPasswordPage() {
       })
 
       if (resetError) {
-        setError("Error al enviar el email. Inténtalo de nuevo más tarde.")
+        setError(t("sendError"))
         setIsLoading(false)
         return
       }
 
       setIsSubmitted(true)
     } catch (error) {
-      setError("Error al procesar la solicitud. Inténtalo de nuevo.")
+      setError(t("processError"))
       setIsLoading(false)
     } finally {
       setIsLoading(false)
@@ -85,15 +88,15 @@ export default function ForgotPasswordPage() {
               <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-green-100 flex items-center justify-center">
                 <CheckCircle2 className="h-8 w-8 text-green-600" />
               </div>
-              <h2 className="font-serif text-2xl text-slate-900 mb-4">Email enviado</h2>
+              <h2 className="font-serif text-2xl text-slate-900 mb-4">{t("sentTitle")}</h2>
               <p className="text-slate-600 mb-6">
-                Hemos enviado las instrucciones para restablecer tu contraseña a <strong>{email}</strong>
+                {t("sentText")} <strong>{email}</strong>
               </p>
               <p className="text-sm text-slate-500 mb-6">
-                Si no recibes el email en unos minutos, revisa tu carpeta de spam.
+                {t("spam")}
               </p>
               <Link href="/auth/login">
-                <Button className="w-full bg-indigo-dark text-white hover:bg-indigo-dark/90">Volver al login</Button>
+                <Button className="w-full bg-indigo-dark text-white hover:bg-indigo-dark/90">{t("back")}</Button>
               </Link>
             </CardContent>
           </Card>
@@ -110,8 +113,8 @@ export default function ForgotPasswordPage() {
             <div className="mx-auto mb-4">
               <img src="/images/logo-20semzo-20prive.png" alt="" loading="eager" className="h-12 w-auto mx-auto" />
             </div>
-            <CardTitle className="font-serif text-3xl text-slate-900">¿Olvidaste tu contraseña?</CardTitle>
-            <p className="text-slate-600">Te enviaremos un enlace para restablecerla</p>
+            <CardTitle className="font-serif text-3xl text-slate-900">{t("title")}</CardTitle>
+            <p className="text-slate-600">{t("subtitle")}</p>
           </CardHeader>
 
           <CardContent className="px-8 pb-8">
@@ -132,7 +135,7 @@ export default function ForgotPasswordPage() {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="tu@email.com"
+                  placeholder={t("emailPlaceholder")}
                   className="h-12"
                   autoComplete="email"
                 />
@@ -146,10 +149,10 @@ export default function ForgotPasswordPage() {
                 {isLoading ? (
                   <>
                     <Loader2 className="animate-spin h-4 w-4 mr-2" />
-                    Verificando...
+                    {t("checking")}
                   </>
                 ) : (
-                  "Enviar instrucciones"
+                  t("send")
                 )}
               </Button>
             </form>
@@ -157,7 +160,7 @@ export default function ForgotPasswordPage() {
             <div className="mt-8 text-center">
               <Link href="/auth/login" className="text-indigo-dark hover:underline flex items-center justify-center">
                 <ArrowLeft className="h-4 w-4 mr-2" />
-                Volver al login
+                {t("back")}
               </Link>
             </div>
           </CardContent>

@@ -1,6 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
+import { useTranslations } from "next-intl"
 import Image from "next/image"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
@@ -46,6 +47,7 @@ export function UpgradeMembershipDialog({
   onBuyPass,
 }: UpgradeMembershipDialogProps) {
   const router = useRouter()
+  const t = useTranslations("upgradeDialog")
 
   const requiredTierName = TIER_NAMES[requiredTier] || "Privé"
   const currentTierName = currentMembership ? TIER_NAMES[currentMembership] || currentMembership : ""
@@ -64,7 +66,7 @@ export function UpgradeMembershipDialog({
           <div className="relative h-48 w-full bg-gray-50">
             <Image
               src={bagImage || "/placeholder.svg"}
-              alt={`${bagBrand ?? ""} ${bagName ?? ""}`.trim() || "Bolso"}
+              alt={`${bagBrand ?? ""} ${bagName ?? ""}`.trim() || t("bag")}
               fill
               className="object-contain"
             />
@@ -80,7 +82,7 @@ export function UpgradeMembershipDialog({
               </div>
             </div>
             <DialogTitle className="text-center font-serif text-2xl text-slate-900">
-              Acceso reservado a la colección {requiredTierName}
+              {t("title", { tier: requiredTierName })}
             </DialogTitle>
           </DialogHeader>
 
@@ -90,17 +92,16 @@ export function UpgradeMembershipDialog({
                 <span className="font-medium text-slate-900">
                   {bagBrand} {bagName}
                 </span>{" "}
-                pertenece a nuestra coleccion mas exclusiva.
+                {t("exclusive")}
               </p>
             ) : null}
             {currentTierName ? (
               <p className="text-pretty text-sm leading-relaxed text-slate-600">
-                Tu membresia <span className="font-medium">{currentTierName}</span> no incluye este nivel. Elige
-                como continuar:
+                {t("notIncluded", { tier: currentTierName })}
               </p>
             ) : (
               <p className="text-pretty text-sm leading-relaxed text-slate-600">
-                Elige como continuar:
+                {t("choose")}
               </p>
             )}
           </div>
@@ -120,11 +121,11 @@ export function UpgradeMembershipDialog({
                 </div>
                 <div className="flex-1">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-serif text-base text-slate-900">Pase de Bolso</span>
+                    <span className="font-serif text-base text-slate-900">{t("pass")}</span>
                     <span className="text-sm font-medium text-slate-900">{passPrice}€</span>
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-slate-600">
-                    Acceso unico a este bolso por una semana, sin cambiar tu membresia.
+                    {t("passText")}
                   </p>
                 </div>
               </div>
@@ -141,11 +142,11 @@ export function UpgradeMembershipDialog({
                 </div>
                 <div className="flex-1">
                   <div className="flex items-baseline justify-between gap-2">
-                    <span className="font-serif text-base">Membresia {requiredTierName}</span>
-                    <span className="text-sm font-medium">{membershipPrice}€/mes</span>
+                    <span className="font-serif text-base">{t("membership", { tier: requiredTierName })}</span>
+                    <span className="text-sm font-medium">{membershipPrice}€{t("perMonth")}</span>
                   </div>
                   <p className="mt-1 text-xs leading-relaxed text-white/80">
-                    Acceso ilimitado a toda la coleccion {requiredTierName} y los niveles inferiores.
+                    {t("unlimited", { tier: requiredTierName })}
                   </p>
                 </div>
               </div>
@@ -157,7 +158,7 @@ export function UpgradeMembershipDialog({
             className="mt-4 w-full text-sm text-slate-500 hover:bg-transparent hover:text-slate-700"
             onClick={() => onOpenChange(false)}
           >
-            Quizas mas tarde
+            {t("later")}
           </Button>
         </div>
       </DialogContent>

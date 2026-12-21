@@ -1,5 +1,7 @@
 "use client"
 
+import { useTranslations, useLocale } from "next-intl"
+
 import { useState, useEffect } from "react"
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
@@ -18,6 +20,8 @@ interface SMSAuthModalProps {
 }
 
 export function SMSAuthModal({ isOpen, onClose, onSuccess, mode = "signup", plan, bag }: SMSAuthModalProps) {
+  const t = useTranslations("smsModal")
+  const isEnglish = useLocale() === "en"
   const [step, setStep] = useState<"phone" | "code" | "profile">("phone")
   const [phone, setPhone] = useState("")
   const [code, setCode] = useState("")
@@ -87,7 +91,7 @@ export function SMSAuthModal({ isOpen, onClose, onSuccess, mode = "signup", plan
         }
 
         if (phoneTaken) {
-          setError("Este número ya está registrado. Por favor inicia sesión en lugar de crear una nueva cuenta.")
+          setError(t("phoneTaken"))
           setLoading(false)
           return
         }
@@ -105,11 +109,11 @@ export function SMSAuthModal({ isOpen, onClose, onSuccess, mode = "signup", plan
         console.error("[sms-auth] error enviando SMS:", error.message)
         const msg = error.message.toLowerCase()
         if (msg.includes("security purposes") || msg.includes("rate limit") || msg.includes("too many")) {
-          setError("Has pedido el código demasiadas veces. Espera un minuto e inténtalo de nuevo.")
+          setError(t("tooMany"))
         } else if (msg.includes("invalid") && msg.includes("phone")) {
-          setError("El número de teléfono no es válido. Revisa que incluya el código de país (+34 para España).")
+          setError(t("invalidPhone"))
         } else {
-          setError("No hemos podido enviar el SMS ahora mismo. Puedes registrarte con email, es igual de rápido.")
+          setError(t("smsUnavailable"))
         }
       } else {
         if (!isResend) {
@@ -122,7 +126,7 @@ export function SMSAuthModal({ isOpen, onClose, onSuccess, mode = "signup", plan
         }
       }
     } catch (err) {
-      setError("Error enviando código SMS")
+      setError(t("sendError"))
     } finally {
       setLoading(false)
     }
@@ -130,7 +134,7 @@ export function SMSAuthModal({ isOpen, onClose, onSuccess, mode = "signup", plan
 
   const handleResendCode = async () => {
     if (resendAttempts >= 3) {
-      setError("Máximo de reenvíos alcanzado. Intenta con otro número o usa registro por email.")
+      setError(t("maxResend"))
       return
     }
     await handleSendCode(true)
@@ -144,7 +148,7 @@ export function SMSAuthModal({ isOpen, onClose, onSuccess, mode = "signup", plan
       const supabase = getSupabaseBrowser()
 
       if (!supabase) {
-        setError("Error de configuración. Contacta al administrador.")
+        setError(t("config"))
         setLoading(false)
         return
       }
@@ -156,7 +160,7 @@ const { data, error } = await supabase.auth.verifyOtp({
   })
 
       if (error) {
-        setError("Código incorrecto o expirado. Solicita un nuevo código.")
+        setError(t("wrongCode"))
         setCanResend(true)
         setResendCooldown(0)
         setLoading(false)
@@ -164,7 +168,7 @@ const { data, error } = await supabase.auth.verifyOtp({
       }
 
       if (!data?.user) {
-        setError("No se pudo verificar el código. Solicita uno nuevo.")
+        setError(t("unverified"))
         setCanResend(true)
         setResendCooldown(0)
         setLoading(false)
@@ -196,7 +200,7 @@ const { data, error } = await supabase.auth.verifyOtp({
             .upsert(profileData, { onConflict: "id", ignoreDuplicates: false })
 
           if (upsertError && upsertError.code !== "23505") {
-            setError("Error creando perfil. Contacta a soporte.")
+            setError(t("profileError"))
             setLoading(false)
             return
           }
@@ -246,7 +250,7 @@ const { data, error } = await supabase.auth.verifyOtp({
         }
       }
     } catch (err) {
-      setError("Error verificando código")
+      setError(t("verifyError"))
     } finally {
       setLoading(false)
     }
@@ -259,7 +263,7 @@ const { data, error } = await supabase.auth.verifyOtp({
     // Usar el usuario guardado en el step anterior.
     const userId = verifiedUser?.id
     if (!userId) {
-      setError("Sesion no encontrada. Vuelve a verificar tu número.")
+      setError(t("sessionLost"))
       setLoading(false)
       return
     }
@@ -286,7 +290,7 @@ const { data, error } = await supabase.auth.verifyOtp({
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}))
-        setError(`No se pudo guardar el nombre${data?.message ? `: ${data.message}` : ""}. Inténtalo de nuevo.`)
+        setError(!isEnglish && data?.message ? `No se pudo guardar el nombre: ${data.message}. Inténtalo de nuevo.` : t("nameError"))
         setLoading(false)
         return
       }
@@ -317,9 +321,9 @@ const { data, error } = await supabase.auth.verifyOtp({
     } catch (err: any) {
       clearTimeout(timeout)
       if (err?.name === "AbortError") {
-        setError("La conexión tardó demasiado. Revisa tu internet e inténtalo de nuevo.")
+        setError(t("slow"))
       } else {
-        setError("Error completando registro. Inténtalo de nuevo.")
+        setError(t("completeError"))
       }
     } finally {
       setLoading(false)
@@ -331,14 +335,14 @@ const { data, error } = await supabase.auth.verifyOtp({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>
-            {mode === "signup" ? "Verificación por SMS" : "Iniciar sesión por SMS"}
+            {mode === "signup" ? t("titleSignup") : t("titleLogin")}
           </DialogTitle>
         </DialogHeader>
 
         {step === "phone" && (
           <div className="space-y-4">
             <div>
-              <Label htmlFor="phone">Número de teléfono</Label>
+              <Label htmlFor="phone">{t("phoneLabel")}</Label>
               <Input
                 id="phone"
                 type="tel"
@@ -346,14 +350,14 @@ const { data, error } = await supabase.auth.verifyOtp({
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
               />
-              <p className="text-sm text-gray-600 mt-1">Incluye el código de país (+34 para España)</p>
+              <p className="text-sm text-gray-600 mt-1">{t("countryCode")}</p>
             </div>
             {error && <div className="text-sm text-red-600 bg-red-50 p-3 rounded-md whitespace-pre-line">{error}</div>}
             <Button onClick={() => handleSendCode(false)} disabled={!phone || loading} className="w-full">
-              {loading ? "Enviando..." : "Enviar código SMS"}
+              {loading ? t("sending") : t("sendCode")}
             </Button>
             <div className="text-center">
-              <p className="text-sm text-gray-600 mb-2">¿Problemas con SMS?</p>
+              <p className="text-sm text-gray-600 mb-2">{t("smsProblems")}</p>
               <Button
                 variant="outline"
                 onClick={() => {
@@ -365,7 +369,7 @@ const { data, error } = await supabase.auth.verifyOtp({
                 }}
                 className="w-full"
               >
-                Registrarse gratis con email
+                {t("signupEmail")}
               </Button>
             </div>
           </div>
@@ -374,7 +378,7 @@ const { data, error } = await supabase.auth.verifyOtp({
         {step === "code" && (
           <div className="space-y-4">
             <div>
-              <Label htmlFor="code">Código de verificación</Label>
+              <Label htmlFor="code">{t("codeLabel")}</Label>
               <Input
                 id="code"
                 type="text"
@@ -383,15 +387,15 @@ const { data, error } = await supabase.auth.verifyOtp({
                 onChange={(e) => setCode(e.target.value)}
                 maxLength={6}
               />
-              <p className="text-sm text-gray-600 mt-1">Enviado a {phone}</p>
-              <p className="text-xs text-amber-600 mt-1">⏱️ El código expira en 60 segundos</p>
+              <p className="text-sm text-gray-600 mt-1">{t("sentTo", { phone })}</p>
+              <p className="text-xs text-amber-600 mt-1">{t("expires")}</p>
             </div>
             {error && <div className="text-sm text-red-600 bg-red-50 p-3 rounded-md whitespace-pre-line">{error}</div>}
 
             <div className="text-center space-y-2">
-              <p className="text-sm text-gray-600">¿No recibiste el código?</p>
+              <p className="text-sm text-gray-600">{t("noCode")}</p>
               {resendCooldown > 0 ? (
-                <p className="text-sm text-gray-500">Reenviar en {resendCooldown}s</p>
+                <p className="text-sm text-gray-500">{t("resendIn", { seconds: resendCooldown })}</p>
               ) : (
                 <Button
                   variant="outline"
@@ -400,20 +404,20 @@ const { data, error } = await supabase.auth.verifyOtp({
                   disabled={!canResend || loading || resendAttempts >= 3}
                   className="text-sm"
                 >
-                  {resendAttempts >= 3 ? "Máximo alcanzado" : "Reenviar código"}
+                  {resendAttempts >= 3 ? t("maxReached") : t("resend")}
                 </Button>
               )}
               {resendAttempts > 0 && resendAttempts < 3 && (
-                <p className="text-xs text-gray-500">Reenvíos: {resendAttempts}/3</p>
+                <p className="text-xs text-gray-500">{t("resends", { count: resendAttempts })}</p>
               )}
             </div>
 
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setStep("phone")} className="flex-1">
-                Cambiar número
+                {t("changeNumber")}
               </Button>
               <Button onClick={handleVerifyCode} disabled={!code || loading} className="flex-1">
-                {loading ? "Verificando..." : "Verificar"}
+                {loading ? t("verifying") : t("verify")}
               </Button>
             </div>
           </div>
@@ -422,18 +426,18 @@ const { data, error } = await supabase.auth.verifyOtp({
         {step === "profile" && (
           <div className="space-y-4">
             <div>
-              <Label htmlFor="name">Nombre completo</Label>
+              <Label htmlFor="name">{t("fullName")}</Label>
               <Input
                 id="name"
                 type="text"
-                placeholder="Tu nombre"
+                placeholder={t("namePlaceholder")}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
             </div>
             {error && <p className="text-sm text-red-600">{error}</p>}
             <Button onClick={handleCompleteProfile} disabled={!name || loading} className="w-full">
-              {loading ? "Completando..." : "Completar registro"}
+              {loading ? t("completing") : t("complete")}
             </Button>
           </div>
         )}

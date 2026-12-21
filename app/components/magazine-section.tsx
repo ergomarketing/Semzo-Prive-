@@ -48,6 +48,8 @@ export default function MagazineSection() {
   // La portada solo enseña los 3 articulos mas recientes; el resto vive en /blog.
   const latest = posts.slice(0, 3)
 
+  if (locale === "en") return null // los artículos solo existen en español
+
   if (loading) {
     // CLS FIX: el skeleton replica la estructura del estado cargado (mismo
     // header con subtitulo) y reserva el alto de las 3 tarjetas, de modo que

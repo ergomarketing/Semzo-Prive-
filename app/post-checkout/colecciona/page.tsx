@@ -1,5 +1,7 @@
 "use client"
 
+import { useTranslations } from "next-intl"
+
 import { Suspense, useEffect, useRef, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { CheckCircle2 } from "lucide-react"
@@ -9,6 +11,7 @@ type Status = "loading" | "success" | "timeout" | "failed"
 const MAX_ATTEMPTS = 12
 
 function ColeccionaConfirmationContent() {
+  const t = useTranslations("postPurchase")
   const router = useRouter()
   const searchParams = useSearchParams()
   const sessionId = searchParams.get("session_id")
@@ -53,9 +56,9 @@ function ColeccionaConfirmationContent() {
   if (!sessionId) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
-        <p className="text-sm text-muted-foreground">No encontramos esta compra.</p>
+        <p className="text-sm text-muted-foreground">{t("notFound")}</p>
         <button onClick={() => router.push("/dashboard")} className="mt-4 underline text-sm">
-          Ir a mi cuenta
+          {t("myAccount")}
         </button>
       </main>
     )
@@ -66,8 +69,8 @@ function ColeccionaConfirmationContent() {
       <main className="flex min-h-screen flex-col items-center justify-center bg-background">
         <div className="flex max-w-sm flex-col items-center gap-6 px-4 text-center">
           <div className="h-12 w-12 animate-spin rounded-full border-2 border-border border-t-foreground" />
-          <p className="font-serif text-xl text-foreground text-balance">Confirmando tu compra...</p>
-          <p className="text-sm text-muted-foreground">Solo tardará unos segundos. No cierres esta página.</p>
+          <p className="font-serif text-xl text-foreground text-balance">{t("confirming")}</p>
+          <p className="text-sm text-muted-foreground">{t("dontClose")}</p>
         </div>
       </main>
     )
@@ -75,17 +78,17 @@ function ColeccionaConfirmationContent() {
 
   const title =
     status === "success"
-      ? "¡Enhorabuena, ya es tuyo!"
+      ? t("successTitle")
       : status === "failed"
-        ? "El pago no se completó"
-        : "Estamos confirmando tu pago"
+        ? t("failedTitle")
+        : t("pendingTitle")
 
   const message =
     status === "success"
-      ? `${bagLabel ? bagLabel : "Tu bolso"} pasa a formar parte de tu colección. Te hemos enviado la confirmación por email y te escribiremos para coordinar la factura y la entrega.`
+      ? t("successText", { bag: bagLabel || t("yourBag") })
       : status === "failed"
-        ? "No se ha realizado ningún cargo. Puedes volver a intentarlo desde tu cuenta."
-        : "Tu pago está siendo procesado por Stripe. En cuanto se confirme recibirás un email y verás el bolso como tuyo en tu cuenta. No hace falta que hagas nada más."
+        ? t("failedText")
+        : t("pendingText")
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-background px-4">
@@ -100,7 +103,7 @@ function ColeccionaConfirmationContent() {
           onClick={() => router.push("/dashboard")}
           className="mt-2 rounded-full bg-foreground px-10 py-4 text-xs font-medium uppercase tracking-widest text-background transition hover:opacity-90"
         >
-          Ir a mi cuenta
+          {t("myAccount")}
         </button>
       </div>
     </main>

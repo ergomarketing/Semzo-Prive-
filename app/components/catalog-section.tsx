@@ -639,10 +639,9 @@ function BagCard({
             const modeJson = await modeRes.json().catch(() => ({}))
             toast({
               variant: "destructive",
-              title: "Modo Colecciona no activado",
-              description:
-                modeJson.error ||
-                "Tu reserva está hecha, pero no pudimos activar Colecciona. Puedes hacerlo desde tu panel con «Convertir en mío».",
+              title: t("collectFailedTitle"),
+              // El mensaje del servidor llega en español: en inglés se usa el propio.
+              description: (locale !== "en" && modeJson.error) || t("collectFailedDesc"),
               duration: 6000,
             })
           }

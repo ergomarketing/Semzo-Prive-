@@ -5,6 +5,7 @@ import { createClient } from "@supabase/supabase-js"
 import Link from "next/link"
 import { bagSpecs } from "@/lib/bag-specs"
 import { brandPagePath } from "@/lib/brand-pages"
+import BagBreadcrumb from "./BagBreadcrumb"
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_NEXT_PUBLIC_SUPABASE_URL || ""
 const supabaseKey =
@@ -385,41 +386,7 @@ export default async function BagDetailPage({ params }: { params: Promise<{ id: 
     <main>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }} />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
-      <nav aria-label="Ruta de navegacion" className="container mx-auto px-4 pt-6">
-        <ol className="flex flex-wrap items-center gap-1 text-sm text-slate-500">
-          <li>
-            <Link href="/" className="hover:text-indigo-dark hover:underline">
-              Inicio
-            </Link>
-          </li>
-          <li aria-hidden="true" className="text-slate-300">
-            /
-          </li>
-          <li>
-            <Link href="/catalog" className="hover:text-indigo-dark hover:underline">
-              Catalogo
-            </Link>
-          </li>
-          <li aria-hidden="true" className="text-slate-300">
-            /
-          </li>
-          <li>
-            {brandPage ? (
-              <Link href={brandPage} className="hover:text-indigo-dark hover:underline">
-                {bag.brand}
-              </Link>
-            ) : (
-              <span className="text-slate-500">{bag.brand}</span>
-            )}
-          </li>
-          <li aria-hidden="true" className="text-slate-300">
-            /
-          </li>
-          <li className="text-slate-700 font-medium" aria-current="page">
-            {bag.name}
-          </li>
-        </ol>
-      </nav>
+      <BagBreadcrumb brand={bag.brand} brandHref={brandPage} name={bag.name} />
       <BagDetail bag={bag} relatedBags={relatedBags} />
     </main>
   )

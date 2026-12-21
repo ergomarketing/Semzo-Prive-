@@ -18,6 +18,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog"
+import { useTranslations, useLocale } from "next-intl"
 import { IdentityVerificationModal } from "@/app/components/identity-verification-modal"
 import { toast as showToast } from "@/hooks/use-toast"
 
@@ -115,6 +116,10 @@ const MEMBERSHIP_PLANS: Record<string, { name: string; price: number }> = {
 }
 
 export default function CartClient({ initialUser }: { initialUser?: any } = {}) {
+  const t = useTranslations("cartPage")
+  const isEnglish = useLocale() === "en"
+  // Los errores del servidor llegan en español: en inglés se usa el mensaje propio.
+  const apiError = (serverMessage: string | undefined, fallback: string) => (isEnglish ? fallback : serverMessage || fallback)
   const { items, removeItem, total, itemCount, clearCart, addItem, isHydrated } = useCart()
   const { user: authUser } = useAuth()
   const [user, setUser] = useState<any>(initialUser || null)
@@ -353,7 +358,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
         name: membership.name.toUpperCase(),
         price: `${membership.price}€`,
         billingCycle: "monthly",
-        description: bagBrand && bagName ? `${bagBrand} ${bagName}` : `Membresía ${membership.name}`,
+        description: bagBrand && bagName ? `${bagBrand} ${bagName}` : t("membershipName", { name: membership.name }),
         image: bagImage,
         brand: bagBrand || "Semzo Privé",
         itemType: "membership",
@@ -377,7 +382,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
           clearTimeout(timeout)
           setShowVerificationModal(false)
           await refetchUserProfile()
-          toast.success("Verificación completada exitosamente")
+          toast.success(t("verified"))
         }
       }, 15000) // Reduced from 5s to 15s to save function invocations
 
@@ -395,7 +400,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
   const handleSaveExtendedForm = async () => {
     if (!user) {
       setShowAuthModal(true)
-      toast.error("Debes crear una cuenta antes de continuar")
+      toast.error(t("needAccount"))
       return
     }
 
@@ -412,16 +417,16 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
 
       if (response.ok) {
         setExtendedFormCompleted(true)
-        toast.success("Datos guardados correctamente")
+        toast.success(t("saved"))
         await refetchUserProfile()
       } else {
         const error = await response.json()
         console.error("[v0] Error al guardar:", error)
-        toast.error(error.error || "Error al guardar datos")
+        toast.error(apiError(error.error, t("saveDataError")))
       }
     } catch (error) {
       console.error("[v0] Error:", error)
-      toast.error("Error al guardar la información")
+      toast.error(t("saveError"))
     } finally {
       setSavingExtendedForm(false)
     }
@@ -455,7 +460,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
 
       if (data.valid && data.percentOff && membershipCents === 0) {
         // Solo pases en el carrito: un cupon de porcentaje no descuenta nada.
-        if (!silent) setCouponError("Este código descuenta la cuota de la membresía; no se aplica a los Pases de Bolso.")
+        if (!silent) setCouponError(t("couponNotForPass"))
       } else if (data.valid) {
         setAppliedCoupon({
           code: data.code, // ID de Stripe (no el codigo ingresado)
@@ -468,10 +473,10 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
         })
         setCouponCode("")
       } else if (!silent) {
-        setCouponError(data.error || "Cupón no válido")
+        setCouponError(apiError(data.error, t("couponInvalid")))
       }
     } catch (error) {
-      if (!silent) setCouponError("Error al validar cupón")
+      if (!silent) setCouponError(t("couponCheckError"))
     } finally {
       setCouponLoading(false)
     }
@@ -523,17 +528,17 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
         })
         setGiftCardCode("")
       } else {
-        setGiftCardError(data.error || "Gift card no válida")
+        setGiftCardError(apiError(data.error, t("giftInvalid")))
       }
     } catch (error) {
-      setGiftCardError("Error al validar gift card")
+      setGiftCardError(t("giftCheckError"))
     } finally {
       setGiftCardLoading(false)
     }
   }
 
   const handlePaymentSuccess = () => {
-    toast.success("¡Pago procesado! Ahora verifica tu identidad.")
+    toast.success(t("paid"))
     clearCart()
     router.push("/verify-identity")
   }
@@ -579,7 +584,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
       console.error("[CART] Profile sync error (non-blocking):", error)
     }
 
-    toast.success("¡Cuenta creada! Completa tu pedido")
+    toast.success(t("accountCreated"))
   }
 
   const handleAuthSubmit = async (e: React.FormEvent) => {
@@ -602,7 +607,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
         const registerData = await registerRes.json().catch(() => ({}))
 
         if (!registerRes.ok && !registerData.exists) {
-          setAuthError(registerData.error || "No se pudo crear la cuenta")
+          setAuthError(apiError(registerData.error, t("accountError")))
           return
         }
         if (registerRes.ok && !registerData.exists) trackSignUp("checkout")
@@ -617,10 +622,10 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
         if (signInError) {
           if (registerData.exists) {
             setAuthError(
-              "Ya existe una cuenta con ese email. Introduce tu contrasena o usa Iniciar Sesion.",
+              t("accountExists"),
             )
           } else {
-            setAuthError(signInError.message || "Error iniciando sesion")
+            setAuthError(signInError.message || t("loginError"))
           }
           return
         }
@@ -646,7 +651,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
         }
       }
     } catch (error: any) {
-      setAuthError(error.message)
+      setAuthError(error.message || t("accountError"))
     } finally {
       setAuthLoading(false)
     }
@@ -655,13 +660,13 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
   const getBillingCycleLabel = (cycle: string) => {
     switch (cycle) {
       case "weekly":
-        return "Semanal"
+        return t("cycleWeekly")
       case "monthly":
-        return "Mensual"
+        return t("cycleMonthly")
       case "quarterly":
-        return "Trimestral"
+        return t("cycleQuarterly")
       default:
-        return "Mensual"
+        return t("cycleMonthly")
     }
   }
 
@@ -686,7 +691,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
         const data = await response.json()
         if (!cancelled && (!response.ok || data.valid === false)) {
           setAppliedCoupon(null)
-          setCouponError(data.error || "Cupón no válido")
+          setCouponError(apiError(data.error, t("couponInvalid")))
         }
       } catch {
         // Sin red no se quita el cupon: el servidor lo vuelve a comprobar al pagar
@@ -711,7 +716,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
   const handleVerifyIdentity = async () => {
     if (!user) {
       setShowAuthModal(true)
-      toast.error("Debes crear una cuenta para continuar")
+      toast.error(t("needAccountShort"))
       return
     }
 
@@ -722,12 +727,12 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
     return (
       <div className="min-h-screen bg-gradient-to-br from-rose-50 via-white to-purple-50 py-12">
         <div className="max-w-7xl mx-auto px-4">
-          <h1 className="font-serif text-4xl text-center mb-12">Tu Carrito</h1>
+          <h1 className="font-serif text-4xl text-center mb-12">{t("title")}</h1>
           <div className="bg-white rounded-2xl shadow-lg p-12 text-center">
             <ShoppingBag className="w-16 h-16 mx-auto mb-4 text-gray-300" />
-            <p className="text-gray-500 text-lg">Tu carrito está vacío</p>
+            <p className="text-gray-500 text-lg">{t("empty")}</p>
             <Button onClick={() => router.push("/catalog")} className="mt-6 bg-[#2D2A45] hover:bg-[#2D2A45]/90">
-              Explorar Catalogo
+              {t("explore")}
             </Button>
           </div>
         </div>
@@ -750,7 +755,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
       <div className="container mx-auto px-4 max-w-4xl">
         <Link href="/" className="inline-flex items-center gap-2 text-[#1a1a4b]/70 hover:text-[#1a1a4b] mb-6">
           <ArrowLeft className="h-4 w-4" />
-          Volver al resumen
+          {t("back")}
         </Link>
 
         {items.length > 0 && (
@@ -787,16 +792,16 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                             <p className="text-sm text-indigo-dark/60">
                               /
                               {item.billingCycle === "weekly" && !item.id.includes("petite-membership")
-                                ? "semana"
+                                ? t("week")
                                 : item.billingCycle === "monthly" || item.id.includes("petite-membership")
-                                  ? "mes"
-                                  : "trimestre"}
+                                  ? t("month")
+                                  : t("quarter")}
                             </p>
                           </div>
                           <button
                             onClick={() => removeItem(item.id)}
                             className="p-2 text-indigo-dark/40 hover:text-rose-pastel hover:bg-rose-nude rounded-lg transition-colors"
-                            title="Eliminar del carrito"
+                            title={t("remove")}
                           >
                             <Trash2 className="w-5 h-5" />
                           </button>
@@ -816,10 +821,9 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
               <div className="flex items-start gap-3 bg-rose-nude border border-rose-pastel/30 p-4 rounded-lg">
                 <Info className="w-5 h-5 text-indigo-dark flex-shrink-0 mt-0.5" />
                 <div className="text-sm text-indigo-dark">
-                  <p className="font-medium">Membresía Petite + Pase de Bolso</p>
+                  <p className="font-medium">{t("petiteTitle")}</p>
                   <p className="mt-1 text-indigo-dark/70">
-                    Tu reserva incluye la cuota mensual de Petite (19,99 €/mes, sin permanencia) y el pase de 7 días para el bolso seleccionado. Puedes renovar
-                    semanalmente hasta 3 meses.
+                    {t("petiteText")}
                   </p>
                 </div>
               </div>
@@ -835,23 +839,23 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                 <div>
                   <div className="flex items-center gap-2 mb-2">
                     <Tag className="w-4 h-4 text-indigo-dark" />
-                    <span className="text-sm font-medium text-indigo-dark">¿Tienes un código de descuento?</span>
+                    <span className="text-sm font-medium text-indigo-dark">{t("discountQuestion")}</span>
                   </div>
                   {appliedCoupon ? (
                     <div className="flex items-center justify-between bg-rose-nude border border-rose-pastel/30 p-3 rounded-lg">
                       <div className="flex items-center gap-2">
                         <Check className="w-4 h-4 text-indigo-dark" />
                         <span className="text-sm text-indigo-dark">
-                          Cupón {appliedCoupon.displayCode || appliedCoupon.code} aplicado
+                          {t("couponApplied", { code: appliedCoupon.displayCode || appliedCoupon.code })}
                           {!appliedCoupon.hideDiscount &&
                             (appliedCoupon.type === "percent"
-                              ? ` (-${appliedCoupon.discount}% en la cuota)`
+                              ? ` (-${appliedCoupon.discount}% ${t("onTheFee")})`
                               : ` (-${appliedCoupon.discount}€)`)}
                         </span>
                       </div>
                       <button
                         type="button"
-                        aria-label="Quitar cupón"
+                        aria-label={t("removeCoupon")}
                         onClick={() => setAppliedCoupon(null)}
                         className="-m-2 rounded-md p-2 text-indigo-dark/60 hover:bg-white hover:text-indigo-dark"
                       >
@@ -863,7 +867,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                       <Input
                         value={couponCode}
                         onChange={(e) => setCouponCode(e.target.value)}
-                        placeholder="Código de cupón"
+                        placeholder={t("couponPlaceholder")}
                         className="flex-1 border-indigo-dark/20 focus:border-indigo-dark"
                       />
                       <Button
@@ -872,7 +876,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                         variant="outline"
                         className="border-indigo-dark/20 text-indigo-dark hover:bg-rose-nude bg-transparent"
                       >
-                        {couponLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Aplicar"}
+                        {couponLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : t("apply")}
                       </Button>
                     </div>
                   )}
@@ -882,19 +886,19 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                 <div>
                   <div className="flex items-center gap-2 mb-2">
                     <Gift className="w-4 h-4 text-indigo-dark" />
-                    <span className="text-sm font-medium text-indigo-dark">¿Tienes una Gift Card?</span>
+                    <span className="text-sm font-medium text-indigo-dark">{t("giftQuestion")}</span>
                   </div>
                   {appliedGiftCard ? (
                     <div className="flex items-center justify-between bg-rose-nude border border-rose-pastel/30 p-3 rounded-lg">
                       <div className="flex items-center gap-2">
                         <Check className="w-4 h-4 text-indigo-dark" />
                         <span className="text-sm text-indigo-dark">
-                          Gift Card aplicada (Saldo: {appliedGiftCard.balance.toFixed(2)}€)
+                          {t("giftApplied", { balance: appliedGiftCard.balance.toFixed(2) })}
                         </span>
                       </div>
                       <button
                         type="button"
-                        aria-label="Quitar gift card"
+                        aria-label={t("removeGift")}
                         onClick={() => setAppliedGiftCard(null)}
                         className="-m-2 rounded-md p-2 text-indigo-dark/60 hover:bg-white hover:text-indigo-dark"
                       >
@@ -915,7 +919,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                         variant="outline"
                         className="border-indigo-dark/20 text-indigo-dark hover:bg-rose-nude bg-transparent"
                       >
-                        {giftCardLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Aplicar"}
+                        {giftCardLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : t("apply")}
                       </Button>
                     </div>
                   )}
@@ -926,7 +930,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
 
             <Card className="mb-6 border border-indigo-dark/10 shadow-sm">
               <CardContent className="p-6">
-                <h3 className="font-serif text-lg text-indigo-dark mb-4">Resumen del pedido</h3>
+                <h3 className="font-serif text-lg text-indigo-dark mb-4">{t("summary")}</h3>
                 <div className="space-y-3">
                   {items.map((item) => (
                     <div key={item.id} className="flex justify-between text-sm">
@@ -938,8 +942,8 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                   {appliedCoupon && (
                     <div className="flex justify-between text-sm text-rose-pastel">
                       <span>
-                        Descuento {appliedCoupon.displayCode || appliedCoupon.code}
-                        {appliedCoupon.type === "percent" ? " (cuota)" : ""}
+                        {t("discount")} {appliedCoupon.displayCode || appliedCoupon.code}
+                        {appliedCoupon.type === "percent" ? ` (${t("fee")})` : ""}
                       </span>
                       {!appliedCoupon.hideDiscount && <span>-{(couponOffCents / 100).toFixed(2)}€</span>}
                     </div>
@@ -955,8 +959,8 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                   )}
 
                   <div className="flex justify-between text-sm">
-                    <span className="text-indigo-dark/70">Envío</span>
-                    <span className="text-indigo-dark/70">Gratis</span>
+                    <span className="text-indigo-dark/70">{t("shipping")}</span>
+                    <span className="text-indigo-dark/70">{t("free")}</span>
                   </div>
                   <div className="border-t border-indigo-dark/10 pt-3 flex justify-between">
                     <span className="font-medium text-indigo-dark">Total</span>
@@ -975,13 +979,13 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                     className="mt-1 h-4 w-4 rounded border-indigo-dark/30 text-indigo-dark focus:ring-indigo-dark"
                   />
                   <span className="text-sm text-indigo-dark/70">
-                    He leído y acepto los{" "}
+                    {t("readAndAccept")}{" "}
                     <Link href="/legal/terms" className="text-indigo-dark underline hover:text-rose-pastel">
-                      Términos y Condiciones
+                      {t("terms")}
                     </Link>{" "}
-                    y la{" "}
+                    {t("andThe")}{" "}
                     <Link href="/legal/privacy" className="text-indigo-dark underline hover:text-rose-pastel">
-                      Política de Privacidad
+                      {t("privacy")}
                     </Link>
                   </span>
                 </label>
@@ -995,20 +999,20 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
             )}
 
             <div data-payment-section>
-              {/* Mandato SEPA (uso limitado) - copy legal obligatorio */}
+              {/* {t("sepaTitle")} - copy legal obligatorio */}
               <Card className="mb-4 border border-indigo-dark/10 shadow-sm">
                 <CardContent className="p-4">
                   <h4 className="text-sm font-semibold text-slate-900 mb-2">
-                    Mandato SEPA (uso limitado)
+                    {t("sepaTitle")}
                   </h4>
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    {"Como medida de seguridad del servicio, SEMZO PRIV\u00C9 podr\u00E1 solicitar la autorizaci\u00F3n de un mandato SEPA Direct Debit exclusivamente como mecanismo de respaldo para la gesti\u00F3n de incidencias graves, incluyendo la no devoluci\u00F3n, p\u00E9rdida o da\u00F1o grave del bolso, conforme a los "}
+                    {t("sepaText")}{" "}
                     <Link href="/legal/terms" className="text-indigo-dark underline hover:text-rose-pastel" target="_blank" rel="noopener">
-                      {"T\u00E9rminos y Condiciones"}
+                      {t("terms")}
                     </Link>.
                   </p>
                   <p className="text-xs text-slate-600 mt-2">
-                    {"Este mandato no se utiliza para pagos recurrentes ni cargos ordinarios, y solo se ejecutar\u00E1 como \u00FAltimo recurso tras los avisos contractuales."}
+                    {t("sepaNote")}
                   </p>
                 </CardContent>
               </Card>
@@ -1026,7 +1030,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                       setCheckoutLoading(false)
                       await requireAuth(async () => {
                         // Esta accion se ejecutara automaticamente tras login exitoso
-                        toast.info("Sesion iniciada. Procesando checkout...")
+                        toast.info(t("sessionStarted"))
                         // Re-trigger checkout
                         const checkoutBtn = document.querySelector('[data-checkout-btn]') as HTMLButtonElement
                         if (checkoutBtn) checkoutBtn.click()
@@ -1040,7 +1044,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                       body: JSON.stringify({ context: "cart_terms" }),
                     })
                     if (!acceptRes.ok) {
-                      toast.error("No se pudo registrar la aceptación de los términos. Inténtalo de nuevo.")
+                      toast.error(t("termsError"))
                       setCheckoutLoading(false)
                       return
                     }
@@ -1055,7 +1059,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
 
                     if (profileError || !profileCheck) {
                       console.error("[v0] Profile not found:", profileError)
-                      toast.error("Error: Tu perfil no está registrado. Por favor, contacta soporte.")
+                      toast.error(t("profileError"))
                       setCheckoutLoading(false)
                       return
                     }
@@ -1127,16 +1131,16 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                         })
                         const data = await res.json()
                         if (!res.ok) {
-                          toast.error(data.error || "Error procesando la compra del pase")
+                          toast.error(apiError(data.error, t("passError")))
                           setCheckoutLoading(false)
                           return
                         }
-                        toast.success("Pase activado correctamente")
+                        toast.success(t("passActivated"))
                         clearCart()
                         router.push("/dashboard")
                         return
                       } catch (err: any) {
-                        toast.error("Error inesperado: " + (err?.message || "desconocido"))
+                        toast.error(apiError(err?.message && `${t("unexpected")}: ${err.message}`, t("unexpected")))
                         setCheckoutLoading(false)
                         return
                       }
@@ -1171,7 +1175,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
 
                     if (!intentRes.ok) {
                       const intentError = await intentRes.json()
-                      throw new Error(intentError.error || "Error al crear intent")
+                      throw new Error(apiError(intentError.error, t("intentError")))
                     }
 
                     const { intentId } = await intentRes.json()
@@ -1209,7 +1213,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                       // Membresia normal: usar priceId de catalogo
                       priceId = priceMap[type]?.[cycle]
                       if (!priceId) {
-                        toast.error("Plan no disponible. Contacta soporte.")
+                        toast.error(t("planUnavailable"))
                         return
                       }
                     }
@@ -1284,13 +1288,13 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
       setActiveReservationDialogOpen(true)
       return
     }
-    throw new Error(data.details || data.error || "Error al crear checkout")
+    throw new Error(apiError(data.details || data.error, t("checkoutError")))
   }
   
   window.location.href = data.url
   } catch (error: any) {
   console.error("[v0] Checkout error:", error)
-  toast.error(error.message || "Error al procesar el pago")
+  toast.error(apiError(error.message, t("paymentError")))
                   } finally {
                     setCheckoutLoading(false)
                   }
@@ -1301,15 +1305,15 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                 {checkoutLoading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                    Redirigiendo a pago seguro...
+                    {t("redirecting")}
                   </>
                 ) : (
-                  <>Pagar {finalAmount.toFixed(2)}{"€"}</>
+                  <>{t("pay", { amount: finalAmount.toFixed(2) })}</>
                 )}
               </Button>
 
               <p className="text-xs text-center text-indigo-dark/50 mt-3">
-                {"Ser\u00E1s redirigido a la p\u00E1gina de pago seguro de Stripe"}
+                {t("stripeNote")}
               </p>
             </div>
           </div>
@@ -1322,15 +1326,15 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
   <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-rose-nude flex items-center justify-center overflow-hidden">
     <Image src="/images/sp-monogram-v2.png" alt="Semzo Privé" width={40} height={40} className="object-contain" style={{ width: "auto", height: "auto" }} />
   </div>
-              <h3 className="font-serif text-xl text-indigo-dark mb-2">Inicia sesión para continuar</h3>
+              <h3 className="font-serif text-xl text-indigo-dark mb-2">{t("loginTitle")}</h3>
               <p className="text-sm text-indigo-dark/70 mb-6">
-                Necesitas una cuenta para aplicar descuentos y completar tu compra
+                {t("loginText")}
               </p>
               <Button
                 onClick={() => setShowLoginModal(true)}
                 className="bg-indigo-dark hover:bg-indigo-dark/90 text-white px-8"
               >
-                Crear cuenta o iniciar sesión
+                {t("loginCta")}
               </Button>
             </CardContent>
           </Card>
@@ -1370,16 +1374,16 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
         <Dialog open={activeReservationDialogOpen} onOpenChange={setActiveReservationDialogOpen}>
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
-              <DialogTitle className="font-serif text-xl">Ya tienes un bolso en curso</DialogTitle>
+              <DialogTitle className="font-serif text-xl">{t("activeTitle")}</DialogTitle>
               <DialogDescription className="pt-2 leading-relaxed text-foreground/80">
-                Para reservar uno nuevo, primero completa la devolución del bolso actual desde tu dashboard.
+                {t("activeText")}
               </DialogDescription>
             </DialogHeader>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:justify-end">
               <Button variant="outline" onClick={() => setActiveReservationDialogOpen(false)}>
-                Entendido
+                {t("understood")}
               </Button>
-              <Button onClick={() => router.push("/dashboard")}>Ir a mi dashboard</Button>
+              <Button onClick={() => router.push("/dashboard")}>{t("goDashboard")}</Button>
             </div>
           </DialogContent>
         </Dialog>

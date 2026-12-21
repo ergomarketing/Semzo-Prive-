@@ -1,5 +1,7 @@
 "use client"
 
+import { useTranslations } from "next-intl"
+
 import type React from "react"
 
 import { useState } from "react"
@@ -24,6 +26,7 @@ export function IdentityVerificationModal({
   userId,
   membershipType,
 }: IdentityVerificationModalProps) {
+  const t = useTranslations("identityModal")
   const [step, setStep] = useState<"form" | "verification" | "complete" | "reintentar">("form")
   const [loading, setLoading] = useState(false)
   const [verificationUrl, setVerificationUrl] = useState<string | null>(null)
@@ -83,11 +86,10 @@ export function IdentityVerificationModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-[#1a1a4b]">
             <Shield className="h-5 w-5" />
-            Verificación de Identidad
+            {t("title")}
           </DialogTitle>
           <DialogDescription>
-            Para comenzar a disfrutar de tu membresía {membershipType}, completa este paso rápido de verificación. Es un
-            proceso seguro que solo toma unos minutos.
+            {t("intro", { plan: membershipType ?? "" })}
           </DialogDescription>
         </DialogHeader>
 
@@ -95,15 +97,14 @@ export function IdentityVerificationModal({
           <form onSubmit={handleFormSubmit} className="space-y-4">
             <div className="bg-[#fff0f3] border border-[#f4c4cc] rounded-lg p-4 mb-4">
               <p className="text-sm text-[#1a1a4b]">
-                Este proceso es obligatorio para todas las membresías y nos ayuda a prevenir fraudes, protegiendo tanto
-                a nuestras clientas como a los bolsos de lujo que ofrecemos.
+                {t("mandatory")}
               </p>
             </div>
 
             <div className="grid gap-4">
               <div>
                 <Label htmlFor="fullName" className="flex items-center gap-2">
-                  <User className="h-4 w-4" /> Nombre completo (como aparece en tu documento)
+                  <User className="h-4 w-4" /> {t("fullName")}
                 </Label>
                 <Input
                   id="fullName"
@@ -116,7 +117,7 @@ export function IdentityVerificationModal({
 
               <div>
                 <Label htmlFor="documentNumber" className="flex items-center gap-2">
-                  <CreditCard className="h-4 w-4" /> Número de documento (DNI/NIE/Pasaporte)
+                  <CreditCard className="h-4 w-4" /> {t("document")}
                 </Label>
                 <Input
                   id="documentNumber"
@@ -129,7 +130,7 @@ export function IdentityVerificationModal({
 
               <div>
                 <Label htmlFor="phone" className="flex items-center gap-2">
-                  <Phone className="h-4 w-4" /> Teléfono móvil
+                  <Phone className="h-4 w-4" /> {t("phone")}
                 </Label>
                 <Input
                   id="phone"
@@ -143,7 +144,7 @@ export function IdentityVerificationModal({
 
               <div>
                 <Label htmlFor="address" className="flex items-center gap-2">
-                  <MapPin className="h-4 w-4" /> Dirección completa
+                  <MapPin className="h-4 w-4" /> {t("address")}
                 </Label>
                 <Input
                   id="address"
@@ -156,7 +157,7 @@ export function IdentityVerificationModal({
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="city">Ciudad</Label>
+                  <Label htmlFor="city">{t("city")}</Label>
                   <Input
                     id="city"
                     value={formData.city}
@@ -166,7 +167,7 @@ export function IdentityVerificationModal({
                   />
                 </div>
                 <div>
-                  <Label htmlFor="postalCode">Código postal</Label>
+                  <Label htmlFor="postalCode">{t("postalCode")}</Label>
                   <Input
                     id="postalCode"
                     value={formData.postalCode}
@@ -182,10 +183,10 @@ export function IdentityVerificationModal({
               {loading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Procesando...
+                  {t("processing")}
                 </>
               ) : (
-                "Continuar con verificación"
+                t("continueVerification")
               )}
             </Button>
           </form>
@@ -197,17 +198,17 @@ export function IdentityVerificationModal({
               <Shield className="h-8 w-8 text-[#1a1a4b]" />
             </div>
             <div>
-              <h3 className="font-semibold text-[#1a1a4b]">Verificación de documento + selfie</h3>
-              <p className="text-sm text-gray-600 mt-2">Se abrirá una ventana segura de Stripe donde deberás:</p>
+              <h3 className="font-semibold text-[#1a1a4b]">{t("docSelfie")}</h3>
+              <p className="text-sm text-gray-600 mt-2">{t("stripeWindow")}</p>
               <ul className="text-sm text-gray-600 mt-2 space-y-1">
-                <li>1. Fotografiar tu documento de identidad</li>
-                <li>2. Tomar un selfie para comparar</li>
+                <li>{t("stepDocument")}</li>
+                <li>{t("stepSelfie")}</li>
               </ul>
             </div>
             <Button onClick={handleStartVerification} className="w-full bg-[#1a1a4b] hover:bg-[#1a1a4b]/90">
-              Iniciar verificación segura
+              {t("start")}
             </Button>
-            <p className="text-xs text-gray-500">Procesado por Stripe. Tus datos están protegidos.</p>
+            <p className="text-xs text-gray-500">{t("byStripe")}</p>
           </div>
         )}
 
@@ -217,9 +218,9 @@ export function IdentityVerificationModal({
               <CheckCircle className="h-8 w-8 text-green-600" />
             </div>
             <div>
-              <h3 className="font-semibold text-[#1a1a4b]">¡Verificación completada!</h3>
+              <h3 className="font-semibold text-[#1a1a4b]">{t("doneTitle")}</h3>
               <p className="text-sm text-gray-600 mt-2">
-                Tu identidad ha sido verificada correctamente. Ahora puedes continuar con tu membresía.
+                {t("verified")}
               </p>
             </div>
             <Button
@@ -229,7 +230,7 @@ export function IdentityVerificationModal({
               }}
               className="w-full bg-[#1a1a4b] hover:bg-[#1a1a4b]/90"
             >
-              Continuar
+              {t("continue")}
             </Button>
           </div>
         )}
@@ -240,21 +241,20 @@ export function IdentityVerificationModal({
               <AlertCircle className="h-8 w-8 text-blue-600" />
             </div>
             <div>
-              <h3 className="font-semibold text-[#1a1a4b]">Vamos a intentarlo de nuevo</h3>
+              <h3 className="font-semibold text-[#1a1a4b]">{t("retryTitle")}</h3>
               <p className="text-sm text-gray-600 mt-2">
-                No pudimos completar la verificación en este momento. No te preocupes, tu membresía está guardada.
-                Puedes intentarlo de nuevo cuando quieras.
+                {t("failed")}
               </p>
             </div>
             <Button onClick={() => setStep("form")} className="w-full bg-[#1a1a4b] hover:bg-[#1a1a4b]/90">
-              Reintentar verificación
+              {t("retry")}
             </Button>
             <Button
               onClick={onClose}
               variant="outline"
               className="w-full border-[#1a1a4b]/20 text-[#1a1a4b] hover:bg-rose-nude bg-transparent"
             >
-              Intentar más tarde
+              {t("later")}
             </Button>
           </div>
         )}

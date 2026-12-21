@@ -1,5 +1,7 @@
 "use client"
 
+import { useTranslations } from "next-intl"
+
 /**
  * ============================================================================
  * FLUJO VALIDADO — NO MODIFICAR SIN CONSULTAR
@@ -26,6 +28,7 @@ const MEMBERSHIP_PLANS: Record<string, { name: string; price: number; image: str
 }
 
 export default function WelcomePage() {
+  const t = useTranslations("welcome")
   const router = useRouter()
   const searchParams = useSearchParams()
 
@@ -96,7 +99,7 @@ export default function WelcomePage() {
           name: membership.name.toUpperCase(),
           price: `${membership.price}€`,
           billingCycle: "monthly",
-          description: bagBrand && bagName ? `${bagBrand} ${bagName}` : `Membresía ${membership.name}`,
+          description: bagBrand && bagName ? `${bagBrand} ${bagName}` : t("membershipName", { name: membership.name }),
           image: bagImage,
           brand: bagBrand || "Semzo Privé",
           itemType: "membership",
@@ -129,8 +132,8 @@ export default function WelcomePage() {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-background gap-4">
-      <p className="text-foreground font-sans text-lg">Cuenta verificada. Continuando tu compra...</p>
-      <p className="text-muted-foreground font-sans text-sm">Seras redirigida en un momento</p>
+      <p className="text-foreground font-sans text-lg">{t("verified")}</p>
+      <p className="text-muted-foreground font-sans text-sm">{t("wait")}</p>
     </div>
   )
 }

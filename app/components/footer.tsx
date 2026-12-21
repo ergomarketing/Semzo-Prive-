@@ -19,7 +19,7 @@ import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { Instagram, Facebook, ArrowRight, Check } from "lucide-react"
 import { useState, type FormEvent } from "react"
-import { useTranslations } from "next-intl"
+import { useTranslations, useLocale } from "next-intl"
 
 // ---- Datos estaticos del footer (extraidos para legibilidad) -------------
 // Los labels usan tildes y enes correctas para SEO y respeto a la lengua.
@@ -41,17 +41,15 @@ const SOCIAL_LINKS = [
   },
 ] as const
 
-// Copy del marquee final: copyright largo exacto como en produccion.
 // Año fijo para evitar mismatch SSR/cliente. Actualizar manualmente cada año.
 const CURRENT_YEAR = 2026
-const MARQUEE_PHRASES = [
-  `© ${CURRENT_YEAR} Semzo Privé — Marca y plataforma de servicio premium de alquiler de bolsos de lujo auténticos y certificados. Todas nuestras piezas son verificadas por expertos para garantizar autenticidad.`,
-] as const
 
 // ---- Sub-componente: Newsletter signup -----------------------------------
 
 function NewsletterForm() {
   const t = useTranslations("footer")
+  // La respuesta del servidor llega en español: en inglés se usa el mensaje propio.
+  const isSpanish = useLocale() !== "en"
   const [email, setEmail] = useState("")
   const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle")
   const [message, setMessage] = useState("")
@@ -74,12 +72,12 @@ function NewsletterForm() {
 
       if (!res.ok || data.error) {
         setStatus("error")
-        setMessage(data.message || t("newsletter.errorMsg"))
+        setMessage((isSpanish && data.message) || t("newsletter.errorMsg"))
         return
       }
 
       setStatus("success")
-      setMessage(data.message || t("newsletter.successMsg"))
+      setMessage((isSpanish && data.message) || t("newsletter.successMsg"))
       setEmail("")
     } catch {
       setStatus("error")
@@ -147,7 +145,7 @@ function NewsletterForm() {
 // repetido. Reemplazado por una sola linea estatica y centrada.
 
 function FooterMarquee() {
-  const phrase = MARQUEE_PHRASES[0]
+  const phrase = useTranslations("footer")("legalLine", { year: String(CURRENT_YEAR) })
   return (
     <div className="bg-[#f5f4f2] py-4 border-t border-slate-200 px-6 text-center">
       <span className="text-xs text-slate-500 font-light">{phrase}</span>
@@ -160,6 +158,7 @@ function FooterMarquee() {
 export default function Footer() {
   const t = useTranslations("footer")
   const pathname = usePathname()
+  const isEnglish = useLocale() === "en"
 
   // Landings de Google Ads (/lp/*): sin footer global (nav + marquee). Cada
   // pagina renderiza su propia linea de copyright, sin distracciones.
@@ -171,7 +170,9 @@ export default function Footer() {
   const companyLinks = [
     t("links.company.about"), t("links.company.memberships"), t("links.company.collection"),
     t("links.company.howItWorks"), t("links.company.magazine"), t("links.company.giftCards"),
-  ].map((label, i) => ({ label, href: COMPANY_HREFS[i] }))
+  ]
+    .map((label, i) => ({ label, href: COMPANY_HREFS[i] }))
+    .filter((link) => !(isEnglish && link.href === "/blog"))
   const customerLinks = [
     t("links.customer.support"), t("links.customer.faq"), t("links.customer.shipping"),
     t("links.customer.terms"), t("links.customer.privacy"), t("links.customer.cookies"),
@@ -188,7 +189,7 @@ export default function Footer() {
             <Link
               href="/"
               className="font-serif text-3xl md:text-4xl tracking-wider mb-4 inline-block"
-              aria-label="Semzo Privé - Inicio"
+              aria-label={t("homeAria")}
             >
               SEMZO <span className="text-rose-pastel">PRIVÉ</span>
             </Link>
@@ -280,7 +281,7 @@ export default function Footer() {
                 <address className="not-italic leading-relaxed">
                   Av. Bulevar Príncipe Alfonso de Hohenlohe, s/n
                   <br />
-                  Marbella, Málaga - España
+                  Marbella, Málaga - {t("country")}
                 </address>
               </li>
             </ul>

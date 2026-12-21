@@ -26,6 +26,10 @@ import { useAuth } from "@/app/hooks/useAuth"
 import { LoginModal } from "@/app/components/login-modal"
 import { ModeSelectorDialog } from "@/app/components/mode-selector-dialog"
 import { useTranslations, useLocale } from "next-intl"
+import { useContentEn } from "@/app/hooks/useContentEn"
+import { translated } from "@/lib/content-translation"
+import { bagSpecs } from "@/lib/bag-specs"
+import { colorLabel } from "@/lib/color-names"
 
 interface BagDetailProps {
   bag: {
@@ -72,6 +76,11 @@ const CONDITION_KEYS: Record<string, string> = {
 export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
   const t = useTranslations("bagDetail")
   const locale = useLocale()
+  const { isEnglish, content } = useContentEn()
+  // En inglés: la traducción, o nada (nunca el texto en español).
+  const description = isEnglish ? translated(content?.bags[bag.id], bag.description) : bag.description
+  const specs = isEnglish ? bagSpecs({ description }) : { material: bag.material, dimensions: bag.dimensions }
+  const colorSuffix = bag.color && bag.color !== "Clasico" ? ` ${colorLabel(bag.color, locale)}` : ""
   const [selectedImage, setSelectedImage] = useState(0)
   const [inWishlist, setInWishlist] = useState(false)
   const [showZoom, setShowZoom] = useState(false)
@@ -104,10 +113,9 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
   // En movil: navigator.share nativo (Instagram DMs, WhatsApp, etc.).
   // En desktop: menu con Pinterest, X, Facebook, LinkedIn, copiar.
   const handleShareClick = async () => {
-    const colorSuffix = bag.color && bag.color !== "Clasico" ? ` ${bag.color}` : ""
     const shareUrl = typeof window !== "undefined" ? window.location.href : ""
     const shareTitle = `${bag.brand} ${bag.name}${colorSuffix} - Semzo Prive`
-    const shareText = `Mira este bolso ${bag.brand} ${bag.name}${colorSuffix} en Semzo Prive`
+    const shareText = t("shareText", { bag: `${bag.brand} ${bag.name}${colorSuffix}` })
 
     // En movil/tablets con share nativo, lo usamos directamente
     if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
@@ -138,8 +146,7 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
   // URLs de share por red social (intent URLs estandar, no requieren API).
   const shareUrls = (() => {
     const url = typeof window !== "undefined" ? window.location.href : ""
-    const colorSuffix = bag.color && bag.color !== "Clasico" ? ` ${bag.color}` : ""
-    const text = `Mira este bolso ${bag.brand} ${bag.name}${colorSuffix} en Semzo Prive`
+    const text = t("shareText", { bag: `${bag.brand} ${bag.name}${colorSuffix}` })
     const image = bag.images[0] || ""
     return {
       // Pinterest: critico para moda/lujo (alto trafico de descubrimiento)
@@ -445,8 +452,8 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
       }
 
       toast({
-        title: data.queued ? "Próximo bolso reservado" : t("reservationSuccess"),
-        description: data.queued ? data.message : t("reservationSuccessDesc", { brand: bag.brand, name: bag.name }),
+        title: data.queued ? t("nextBagReserved") : t("reservationSuccess"),
+        description: data.queued && !isEnglish ? data.message : t("reservationSuccessDesc", { brand: bag.brand, name: bag.name }),
       })
 
       router.push("/dashboard/reservas")
@@ -475,8 +482,8 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
         const json = await res.json().catch(() => ({}))
         if (json.code === "membership_required" || json.code === "autocharge_required") {
           toast({
-            title: "Modo Colecciona no activado",
-            description: json.error || "Necesitas una membresía activa para empezar el Modo Colecciona.",
+            title: t("collectNotActivated"),
+            description: (!isEnglish && json.error) || t(json.code === "autocharge_required" ? "collectNeedsAuthorization" : "collectNeedsMembership"),
             variant: "destructive",
           })
         }
@@ -557,8 +564,8 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
       }
 
       toast({
-        title: data.queued ? "Próximo bolso reservado" : t("reservationSuccess"),
-        description: data.queued ? data.message : t("reservationSuccessDesc", { brand: bag.brand, name: bag.name }),
+        title: data.queued ? t("nextBagReserved") : t("reservationSuccess"),
+        description: data.queued && !isEnglish ? data.message : t("reservationSuccessDesc", { brand: bag.brand, name: bag.name }),
       })
 
       router.push("/dashboard/reservas")
@@ -853,7 +860,7 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
                 <p className="text-lg text-slate-500 mb-1">{bag.brand}</p>
                 <h1 className="font-serif text-4xl text-slate-900 mb-2">
                   {t("rent")} {bag.brand} {bag.name}
-                  {bag.color && bag.color !== "Clasico" ? ` ${bag.color}` : ""}
+                  {colorSuffix}
                 </h1>
 
               {bag.retailPrice && (
@@ -1067,7 +1074,7 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
             {/* whitespace-pre-line respeta los saltos de linea de la descripcion
                 (parrafos, listas) sin necesidad de markdown. Optimo para
                 descripciones GEO ricas con datos historicos y especificaciones. */}
-            <div className="text-slate-600 leading-relaxed whitespace-pre-line">{bag.description}</div>
+            <div className="text-slate-600 leading-relaxed whitespace-pre-line">{description}</div>
 
             <div className="flex items-center justify-around py-4 border-y border-slate-100">
               <div className="flex items-center gap-2 text-sm text-slate-600">
@@ -1117,16 +1124,16 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
             {activeTab === "details" && (
               <div className="grid md:grid-cols-2 gap-8">
                 <div className="space-y-4">
-                  {bag.material && (
+                  {specs.material && (
                     <div className="flex justify-between py-2 border-b border-slate-100">
                       <span className="text-slate-500">{t("material")}</span>
-                      <span className="text-slate-900">{bag.material}</span>
+                      <span className="text-slate-900">{specs.material}</span>
                     </div>
                   )}
-                  {bag.dimensions && (
+                  {specs.dimensions && (
                     <div className="flex justify-between py-2 border-b border-slate-100">
                       <span className="text-slate-500">{t("dimensions")}</span>
-                      <span className="text-slate-900">{bag.dimensions}</span>
+                      <span className="text-slate-900">{specs.dimensions}</span>
                     </div>
                   )}
                   <div className="flex justify-between py-2 border-b border-slate-100">
@@ -1171,7 +1178,7 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
                   </div>
                   <p className="text-sm text-slate-500">{relatedBag.brand}</p>
                   <p className="font-medium text-slate-900">{relatedBag.name}</p>
-                  <p className="text-sm text-[#1a2c4e]">{relatedBag.price}</p>
+                  <p className="text-sm text-[#1a2c4e]">{relatedBag.price.replace("/mes", t("perMonth"))}</p>
                 </Link>
               ))}
             </div>

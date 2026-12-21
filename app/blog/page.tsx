@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 
+import { SpanishOnlySection } from "@/app/components/spanish-only"
 import { BlogIndex } from "./blog-index"
 
 export const dynamic = "force-dynamic"
@@ -44,5 +45,9 @@ export const metadata: Metadata = {
 }
 
 export default function BlogPage() {
-  return <BlogIndex />
+  return (
+    <SpanishOnlySection>
+      <BlogIndex />
+    </SpanishOnlySection>
+  )
 }

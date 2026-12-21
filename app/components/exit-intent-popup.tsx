@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import Link from "next/link"
+import { useTranslations } from "next-intl"
 import { Check, Copy, X } from "lucide-react"
 import { WELCOME_PROMO_CODE, setPendingPromo } from "@/lib/promo-code"
 
@@ -23,6 +24,7 @@ function trackEvent(name: string, params: Record<string, unknown> = {}) {
  * pendiente y /cart lo aplica solo.
  */
 export default function ExitIntentPopup() {
+  const t = useTranslations("welcomeOffer")
   const [mounted, setMounted] = useState(false)
   const [visible, setVisible] = useState(false)
   const [copied, setCopied] = useState(false)
@@ -135,20 +137,20 @@ export default function ExitIntentPopup() {
           ref={closeButtonRef}
           type="button"
           onClick={close}
-          aria-label="Cerrar"
+          aria-label={t("close")}
           className="absolute right-3 top-3 p-1 text-indigo-dark/60 transition hover:text-indigo-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-indigo-dark"
         >
           <X className="h-6 w-6" />
         </button>
 
-        <p className="mb-3 text-[10px] tracking-[0.4em] text-indigo-dark/60 md:text-xs">OFERTA DE BIENVENIDA</p>
+        <p className="mb-3 text-[10px] tracking-[0.4em] text-indigo-dark/60 md:text-xs">{t("eyebrow")}</p>
 
         <h2 id="exit-intent-title" className="mb-3 text-balance font-serif text-2xl leading-tight md:text-3xl">
-          Tu primera mensualidad al <span className="italic">50%</span> con el código {WELCOME_PROMO_CODE}
+          {t.rich("headline", { code: WELCOME_PROMO_CODE, i: (chunks) => <span className="italic">{chunks}</span> })}
         </h2>
 
         <p className="mb-4 text-sm text-indigo-dark/70">
-          No es una promesa. Es tuyo desde hoy. Solo para nuevas socias. Aplica para tu primer registro.
+          {t("details")}
         </p>
 
         <div className="mx-auto flex max-w-xs items-center justify-center gap-3">
@@ -158,21 +160,21 @@ export default function ExitIntentPopup() {
           <button
             type="button"
             onClick={handleCopy}
-            aria-label="Copiar codigo de descuento"
+            aria-label={t("copy")}
             className="flex h-12 w-12 items-center justify-center border border-indigo-dark/30 transition hover:bg-indigo-dark hover:text-white"
           >
             {copied ? <Check className="h-5 w-5 text-green-600" /> : <Copy className="h-5 w-5" />}
           </button>
         </div>
 
-        <p className="mt-4 text-xs text-indigo-dark/60">Introduce el código durante el proceso de pago.</p>
+        <p className="mt-4 text-xs text-indigo-dark/60">{t("atCheckout")}</p>
 
         <Link
           href="/membresias#planes"
           onClick={handleCta}
           className="mt-6 block w-full bg-indigo-dark px-6 py-4 font-sans text-sm font-medium uppercase tracking-[0.2em] text-white transition-opacity hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-dark"
         >
-          Elegir mi membresía
+          {t("cta")}
         </Link>
       </div>
     </div>

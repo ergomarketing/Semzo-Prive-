@@ -11,6 +11,6 @@ export function bagSpecs(bag: { material?: string | null; dimensions?: string | 
 
   return {
     material: capitalize(bag.material?.trim() || fromText("Material(?:es)?")),
-    dimensions: capitalize(bag.dimensions?.trim() || fromText("(?:Dimensiones|Medidas)(?:[ \\t]+aproximadas)?")),
+    dimensions: capitalize(bag.dimensions?.trim() || fromText("(?:Approximate[ \\t]+)?(?:Dimensiones|Medidas|Dimensions)(?:[ \\t]+aproximadas)?")),
   }
 }

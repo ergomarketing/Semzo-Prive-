@@ -11,6 +11,7 @@ import { useRouter } from "next/navigation"
 import { usePathname } from "next/navigation"
 import { useTranslations } from "next-intl"
 import BlogCover from "./BlogCover"
+import { SpanishArticleNotice } from "@/app/components/spanish-only"
 import type { ImageSize } from "@/lib/blog-cover"
 
 function ShareMenu({ title, slug, imageUrl, excerpt }: { title: string; slug: string; imageUrl?: string; excerpt?: string }) {
@@ -287,6 +288,7 @@ export default function BlogContent({
     <main className="min-h-screen bg-white">
         <ReadingProgress />
         <BlogCover post={post} size={coverSize} />
+        <SpanishArticleNotice />
 
         {/* Content */}
         <article className="py-12 md:py-20">

@@ -1,11 +1,14 @@
 "use client"
 
+import { useTranslations } from "next-intl"
+
 import { useState, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 import { ShieldCheck, Camera, CreditCard, Clock, ChevronRight } from "lucide-react"
 import { Button } from "@/components/ui/button"
 
 export default function VerifyIdentityPage() {
+  const t = useTranslations("verifyIdentity")
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -69,13 +72,13 @@ export default function VerifyIdentityPage() {
       const res = await fetch("/api/identity/create-session", { method: "POST" })
       const data = await res.json()
       if (!res.ok || !data.url) {
-        setError(data.error || "No se pudo iniciar la verificación.")
+        setError(t("startError"))
         setLoading(false)
         return
       }
       window.location.href = data.url
     } catch {
-      setError("Error de conexión. Por favor intenta de nuevo.")
+      setError(t("connection"))
       setLoading(false)
     }
   }
@@ -92,10 +95,10 @@ export default function VerifyIdentityPage() {
             </div>
           </div>
           <h1 className="font-serif text-3xl text-foreground font-light">
-            Verificación de identidad
+            {t("title")}
           </h1>
           <p className="text-muted-foreground text-base leading-relaxed">
-            Para proteger a todas las miembros del club, necesitamos verificar tu identidad antes de activar tu acceso completo. Es un proceso rápido y seguro.
+            {t("intro")}
           </p>
         </div>
 
@@ -106,8 +109,8 @@ export default function VerifyIdentityPage() {
               <CreditCard className="w-4 h-4 text-foreground" />
             </div>
             <div>
-              <p className="text-sm font-medium text-foreground">Documento de identidad</p>
-              <p className="text-sm text-muted-foreground mt-0.5">DNI, pasaporte o permiso de conducir vigente</p>
+              <p className="text-sm font-medium text-foreground">{t("document")}</p>
+              <p className="text-sm text-muted-foreground mt-0.5">{t("documentText")}</p>
             </div>
           </div>
           <div className="flex items-start gap-4 p-5">
@@ -115,8 +118,8 @@ export default function VerifyIdentityPage() {
               <Camera className="w-4 h-4 text-foreground" />
             </div>
             <div>
-              <p className="text-sm font-medium text-foreground">Selfie de verificación</p>
-              <p className="text-sm text-muted-foreground mt-0.5">Una foto para confirmar que eres tú. Necesitarás acceso a tu cámara.</p>
+              <p className="text-sm font-medium text-foreground">{t("selfie")}</p>
+              <p className="text-sm text-muted-foreground mt-0.5">{t("selfieText")}</p>
             </div>
           </div>
           <div className="flex items-start gap-4 p-5">
@@ -124,8 +127,8 @@ export default function VerifyIdentityPage() {
               <Clock className="w-4 h-4 text-foreground" />
             </div>
             <div>
-              <p className="text-sm font-medium text-foreground">Menos de 2 minutos</p>
-              <p className="text-sm text-muted-foreground mt-0.5">El proceso es completamente guiado. Serás redirigida a Stripe Identity, nuestro proveedor de verificación.</p>
+              <p className="text-sm font-medium text-foreground">{t("minutes")}</p>
+              <p className="text-sm text-muted-foreground mt-0.5">{t("guided")}</p>
             </div>
           </div>
         </div>
@@ -148,11 +151,11 @@ export default function VerifyIdentityPage() {
             {loading ? (
               <span className="flex items-center gap-2">
                 <span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                Iniciando verificación...
+                {t("starting")}
               </span>
             ) : (
               <span className="flex items-center gap-2">
-                Comenzar verificación
+                {t("start")}
                 <ChevronRight className="w-4 h-4" />
               </span>
             )}
@@ -162,9 +165,9 @@ export default function VerifyIdentityPage() {
 
         {/* Nota de seguridad */}
         <p className="text-center text-xs text-muted-foreground leading-relaxed">
-          Tu información es procesada de forma segura por{" "}
+          {t("processedBy")}{" "}
           <span className="font-medium text-foreground">Stripe Identity</span>.
-          Semzo Privé no almacena copias de tus documentos.
+          {t("noCopies")}
         </p>
       </div>
     </main>

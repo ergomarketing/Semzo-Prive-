@@ -1,5 +1,7 @@
 "use client"
 
+import { useTranslations } from "next-intl"
+
 import type React from "react"
 import { useState, useEffect, Suspense } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -11,6 +13,7 @@ import { AlertCircle, CheckCircle2, Loader2, Eye, EyeOff } from "lucide-react"
 import { getSupabaseBrowser } from "@/app/lib/supabase"
 
 function ResetPasswordForm() {
+  const t = useTranslations("resetPassword")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [isLoading, setIsLoading] = useState(false)
@@ -28,7 +31,7 @@ function ResetPasswordForm() {
     const verifyAndSetSession = async () => {
       const supabase = getSupabaseBrowser()
       if (!supabase) {
-        setError("Error de configuración")
+        setError("configShort")
         setIsVerifying(false)
         return
       }
@@ -45,7 +48,7 @@ function ResetPasswordForm() {
 
         if (verifyError) {
           console.log("[v0] verifyOtp error:", verifyError)
-          setError("Enlace inválido o expirado. Solicita un nuevo enlace de recuperación.")
+          setError("badLink")
           setIsVerifying(false)
           return
         }
@@ -68,7 +71,7 @@ function ResetPasswordForm() {
 
         if (accessToken && refreshToken) {
           if (hashType && hashType !== "recovery" && hashType !== "email_change") {
-            setError("Enlace inválido.")
+            setError("invalidShort")
             setIsVerifying(false)
             return
           }
@@ -80,7 +83,7 @@ function ResetPasswordForm() {
 
           if (sessionError) {
             console.log("[v0] setSession error:", sessionError)
-            setError("Enlace inválido o expirado. Solicita un nuevo enlace de recuperación.")
+            setError("badLink")
             setIsVerifying(false)
             return
           }
@@ -101,7 +104,7 @@ function ResetPasswordForm() {
         return
       }
 
-      setError("Enlace inválido o expirado. Solicita un nuevo enlace de recuperación.")
+      setError("badLink")
       setIsVerifying(false)
     }
 
@@ -114,19 +117,19 @@ function ResetPasswordForm() {
     setError("")
 
     if (!password || !confirmPassword) {
-      setError("Todos los campos son obligatorios")
+      setError("required")
       setIsLoading(false)
       return
     }
 
     if (password !== confirmPassword) {
-      setError("Las contraseñas no coinciden")
+      setError("mismatch")
       setIsLoading(false)
       return
     }
 
     if (password.length < 8) {
-      setError("La contraseña debe tener al menos 8 caracteres")
+      setError("tooShort8")
       setIsLoading(false)
       return
     }
@@ -136,7 +139,7 @@ function ResetPasswordForm() {
     const hasNumber = /[0-9]/.test(password)
 
     if (!hasUpperCase || !hasLowerCase || !hasNumber) {
-      setError("La contraseña debe contener al menos una mayúscula, una minúscula y un número")
+      setError("complexity")
       setIsLoading(false)
       return
     }
@@ -145,7 +148,7 @@ function ResetPasswordForm() {
       const supabase = getSupabaseBrowser()
 
       if (!supabase) {
-        setError("Error de configuración.")
+        setError("configDot")
         setIsLoading(false)
         return
       }
@@ -156,7 +159,7 @@ function ResetPasswordForm() {
 
       if (updateError) {
         console.log("[v0] updateUser error:", updateError)
-        setError("Error al actualizar la contraseña. El enlace puede haber expirado.")
+        setError("updateError")
         setIsLoading(false)
         return
       }
@@ -170,7 +173,7 @@ function ResetPasswordForm() {
       }, 3000)
     } catch (error) {
       console.log("[v0] handleSubmit error:", error)
-      setError("Error al actualizar la contraseña. Inténtalo de nuevo.")
+      setError("retryError")
     } finally {
       setIsLoading(false)
     }
@@ -185,15 +188,15 @@ function ResetPasswordForm() {
               <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-green-100 flex items-center justify-center">
                 <CheckCircle2 className="h-8 w-8 text-green-600" />
               </div>
-              <h2 className="font-serif text-2xl text-slate-900 mb-4">¡Contraseña actualizada!</h2>
+              <h2 className="font-serif text-2xl text-slate-900 mb-4">{t("updatedTitle")}</h2>
               <p className="text-slate-600 mb-6">
-                Tu contraseña ha sido actualizada exitosamente. Ahora puedes iniciar sesión con tu nueva contraseña.
+                {t("updatedSignIn")}
               </p>
               <Button
                 onClick={() => router.push("/auth/login")}
                 className="w-full bg-indigo-dark text-white hover:bg-indigo-dark/90"
               >
-                Ir al login
+                {t("goLogin")}
               </Button>
             </CardContent>
           </Card>
@@ -210,29 +213,29 @@ function ResetPasswordForm() {
             <div className="mx-auto mb-4">
               <img src="/images/logo-20semzo-20prive.png" alt="" loading="eager" className="h-12 w-auto mx-auto" />
             </div>
-            <CardTitle className="font-serif text-3xl text-slate-900">Nueva contraseña</CardTitle>
-            <p className="text-slate-600">Ingresa tu nueva contraseña</p>
+            <CardTitle className="font-serif text-3xl text-slate-900">{t("newPassword")}</CardTitle>
+            <p className="text-slate-600">{t("enterNew")}</p>
           </CardHeader>
 
           <CardContent className="px-8 pb-8">
             {error && (
               <div className="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg flex items-center">
                 <AlertCircle className="h-5 w-5 text-red-500 mr-3 flex-shrink-0" />
-                <span className="text-red-700">{error}</span>
+                <span className="text-red-700">{t(error)}</span>
               </div>
             )}
 
             {isVerifying && (
               <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg flex items-center">
                 <Loader2 className="h-5 w-5 text-blue-500 mr-3 animate-spin" />
-                <span className="text-blue-700">Verificando enlace...</span>
+                <span className="text-blue-700">{t("verifyingLink")}</span>
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
                 <Label htmlFor="password" className="text-slate-700 font-medium mb-2 block">
-                  Nueva contraseña
+                  {t("newPassword")}
                 </Label>
                 <div className="relative">
                   <Input
@@ -240,7 +243,7 @@ function ResetPasswordForm() {
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Mínimo 8 caracteres"
+                    placeholder={t("min8")}
                     className="h-12 pr-12"
                     disabled={!isReady || isLoading}
                     autoComplete="new-password"
@@ -258,7 +261,7 @@ function ResetPasswordForm() {
 
               <div>
                 <Label htmlFor="confirmPassword" className="text-slate-700 font-medium mb-2 block">
-                  Confirmar contraseña
+                  {t("confirmPassword")}
                 </Label>
                 <div className="relative">
                   <Input
@@ -266,7 +269,7 @@ function ResetPasswordForm() {
                     type={showConfirmPassword ? "text" : "password"}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="Repite la contraseña"
+                    placeholder={t("repeat")}
                     className="h-12 pr-12"
                     disabled={!isReady || isLoading}
                     autoComplete="new-password"
@@ -290,10 +293,10 @@ function ResetPasswordForm() {
                 {isLoading ? (
                   <>
                     <Loader2 className="animate-spin h-4 w-4 mr-2" />
-                    Actualizando...
+                    {t("updating")}
                   </>
                 ) : (
-                  "Actualizar contraseña"
+                  t("update")
                 )}
               </Button>
             </form>
@@ -305,7 +308,7 @@ function ResetPasswordForm() {
                   onClick={() => router.push("/auth/forgot-password")}
                   className="text-indigo-dark"
                 >
-                  Solicitar nuevo enlace de recuperación
+                  {t("requestRecovery")}
                 </Button>
               </div>
             )}

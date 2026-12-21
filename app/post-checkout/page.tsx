@@ -1,5 +1,7 @@
 "use client"
 
+import { useTranslations } from "next-intl"
+
 /**
  * ============================================================================
  * FLUJO VALIDADO — NO MODIFICAR SIN CONSULTAR
@@ -25,6 +27,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { Suspense } from "react"
 
 function PostCheckoutContent() {
+  const t = useTranslations("postCheckout")
   const router = useRouter()
   const searchParams = useSearchParams()
   const sessionId = searchParams.get("session_id")
@@ -32,12 +35,12 @@ function PostCheckoutContent() {
   const attempts = useRef(0)
   const MAX_ATTEMPTS = 10
 
-  const [message, setMessage] = useState("Confirmando tu suscripción...")
+  const [message, setMessage] = useState("confirming")
   const verifiedUserId = useRef<string | null>(null)
 
   const launchIdentityVerification = async () => {
     try {
-      setMessage("Preparando verificación de identidad...")
+      setMessage("preparing")
       const res = await fetch("/api/identity/create-session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -46,7 +49,7 @@ function PostCheckoutContent() {
       const data = await res.json()
       
       if (data.alreadyVerified) {
-        setMessage("Identidad ya verificada. Redirigiendo al dashboard...")
+        setMessage("alreadyVerified")
         setTimeout(() => router.replace("/dashboard"), 1000)
         return
       }
@@ -107,12 +110,12 @@ function PostCheckoutContent() {
             console.log("[post-checkout] resume action:", resume?.action)
 
             if (resume?.action === "active") {
-              setMessage("Membresía activa. Redirigiendo al dashboard...")
+              setMessage("active")
               setTimeout(() => router.replace("/dashboard"), 800)
               return
             }
             if (resume?.action === "pending_sepa") {
-              setMessage("Completa tu mandato SEPA para activar la membresía...")
+              setMessage("sepa")
               setTimeout(() => router.replace("/onboarding-complete"), 800)
               return
             }
@@ -130,7 +133,7 @@ function PostCheckoutContent() {
 
           // Fallback: si resume-onboarding falló, usar identity_verified
           if (data.identity_verified === true) {
-            setMessage("Identidad verificada. Redirigiendo al dashboard...")
+            setMessage("verified")
             setTimeout(() => router.replace("/dashboard"), 1000)
           } else {
             await launchIdentityVerification()
@@ -141,13 +144,13 @@ function PostCheckoutContent() {
         // Webhook aún no procesó — reintentar con backoff
         if (attempts.current >= MAX_ATTEMPTS) {
           // Después de muchos intentos, igual lanzar verificación
-          setMessage("Continuando con verificación de identidad...")
+          setMessage("continuing")
           await launchIdentityVerification()
           return
         }
 
         const delay = Math.min(1500 * attempts.current, 5000)
-        setMessage(attempts.current > 3 ? "Procesando pago, un momento más..." : "Confirmando tu suscripción...")
+        setMessage(attempts.current > 3 ? "processing" : "confirming")
         setTimeout(verify, delay)
       } catch {
         if (attempts.current >= MAX_ATTEMPTS) {
@@ -166,8 +169,8 @@ function PostCheckoutContent() {
     <main className="flex min-h-screen flex-col items-center justify-center bg-background">
       <div className="flex flex-col items-center gap-6 max-w-sm text-center px-4">
         <div className="h-10 w-10 animate-spin rounded-full border-2 border-border border-t-foreground" />
-        <p className="font-serif text-lg text-foreground text-balance">{message}</p>
-        <p className="text-sm text-muted-foreground">Por favor espera, esto solo tomará unos segundos.</p>
+        <p className="font-serif text-lg text-foreground text-balance">{t(message)}</p>
+        <p className="text-sm text-muted-foreground">{t("wait")}</p>
       </div>
     </main>
   )
