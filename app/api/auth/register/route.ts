@@ -73,6 +73,8 @@ export async function POST(request: NextRequest) {
       last_name: lastName || null,
       pending_plan: plan || null,
       pending_bag: bag || null,
+      // Idioma en que se registra: sus correos salen en él (lib/email-locale.ts).
+      ...(locale === "en" || locale === "es" ? { semzo_locale: locale } : {}),
     }
 
     // El correo de "Confirmar mi cuenta" sale de NUESTRO sistema (Resend, con la plantilla de marca) y no del
@@ -110,6 +112,7 @@ export async function POST(request: NextRequest) {
               normalizedEmail,
               firstName || "",
               confirmUrl.toString(),
+              userMetadata.semzo_locale,
             )
           } catch (sendError) {
             console.error("[BACKEND] Error enviando confirmacion por Resend:", sendError)

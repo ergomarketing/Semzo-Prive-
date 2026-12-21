@@ -9,6 +9,7 @@ import { EmailServiceProduction } from "@/app/lib/email-service-production"
 import LifecycleSequenceEmail from "@/emails/templates/lifecycle-sequence"
 import { buildAccountConfirmationEmail, buildBagPassPurchaseUserEmail, buildMemberWelcomeEmail, buildMembershipCancelledEmail, buildColeccionaReadyEmail, buildColeccionaSaleEmail, buildSepaPreNoticeEmail, buildSepaExecutionEmail, buildSepaChargeFailedEmail, buildSepaManualPaidEmail, buildNextBagQueuedEmail, buildGiftCardRecipientEmail, buildGiftCardBuyerEmail, buildWithdrawalProcessedEmail, buildReturnReceivedEmail, buildReturnLabelReminderEmail, buildPickupConfirmedEmail, buildSuspendedReturnEmail, buildPaymentFailedEmail, buildPaymentReceiptEmail, buildRefundEmail, buildMembershipRenewedEmail } from "@/app/lib/email-service-production"
 import { renderReturnReminderBrandEmail } from "@/emails/templates/return-reminder-brand"
+import { localizeEmail } from "@/lib/email-locale"
 
 /**
  * Disparo manual de CUALQUIER email del sistema (lifecycle + transaccional)
@@ -295,7 +296,7 @@ export async function POST(request: NextRequest) {
       const bodyHtml = renderTemplate(template.body_html, vars)
       const html = template.is_full_document ? bodyHtml : await render(<LifecycleSequenceEmail bodyHtml={bodyHtml} />)
 
-      const { error: sendError } = await resend.emails.send({ from: FROM_EMAIL, to, subject, html })
+      const { error: sendError } = await resend.emails.send({ from: FROM_EMAIL, to, ...(await localizeEmail({ subject, html }, { to })) })
       if (sendError) {
         return NextResponse.json({ error: JSON.stringify(sendError) }, { status: 500 })
       }
@@ -350,8 +351,7 @@ export async function POST(request: NextRequest) {
           const { error: sendError } = await resend.emails.send({
             from: FROM_EMAIL,
             to,
-            subject: "Tu Chanel Classic Flap vuelve en 2 días",
-            html,
+            ...(await localizeEmail({ subject: "Tu Chanel Classic Flap vuelve en 2 días", html }, { to })),
           })
           if (sendError) return NextResponse.json({ error: JSON.stringify(sendError) }, { status: 500 })
           return NextResponse.json({ ok: true })
@@ -362,8 +362,7 @@ export async function POST(request: NextRequest) {
           const { error: sendError } = await resend.emails.send({
             from: FROM_EMAIL,
             to,
-            subject: built.subject,
-            html: built.html,
+            ...(await localizeEmail({ subject: built.subject, html: built.html }, { to })),
           })
           if (sendError) return NextResponse.json({ error: JSON.stringify(sendError) }, { status: 500 })
           return NextResponse.json({ ok: true })

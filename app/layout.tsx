@@ -19,6 +19,7 @@ import IntlProvider from "@/providers/IntlProvider"
 // Solo el idioma por defecto (es) entra en el bundle inicial. El inglés se
 // carga bajo demanda dentro de IntlProvider (import() -> chunk aparte).
 import esMessages from "@/messages/es.json"
+import LocaleSync from "./components/locale-sync"
 
 /*
  * Fuentes:
@@ -262,6 +263,7 @@ export default function RootLayout({
 
         <IntlProvider defaultMessages={esMessages}>
           <AuthProvider>
+            <LocaleSync />
             <CartProvider>
               <Navbar />
               {children}

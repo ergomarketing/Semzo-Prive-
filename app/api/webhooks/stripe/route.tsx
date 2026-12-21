@@ -1452,7 +1452,12 @@ export async function POST(req: NextRequest) {
                   });
             let sent = false;
             try {
-              sent = !!(await emailService.sendWithResend({ to: item.to, subject: email.subject, html: email.html }));
+              sent = !!(await emailService.sendWithResend({
+                to: item.to,
+                subject: email.subject,
+                html: email.html,
+                localeFallbackEmail: item.kind === "recipient" ? purchaserProfile?.email : undefined,
+              }));
             } catch (err) {
               console.error("[stripe-webhook] Error enviando email de gift card:", err);
             }

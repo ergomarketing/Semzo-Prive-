@@ -8,6 +8,7 @@ import AdminNotificationEmail from "@/emails/templates/admin-notification"
 import { logEmail } from "@/lib/email-logger"
 import { getResendApiKey } from "@/lib/resend-api-key"
 import { isAuthorizedCron } from "@/lib/cron-auth"
+import { localizeEmail } from "@/lib/email-locale"
 
 export const dynamic = "force-dynamic"
 
@@ -112,8 +113,7 @@ export async function GET(request: NextRequest) {
     const { error: sendErr } = await resend.emails.send({
       from: `Semzo Privé <${FROM_EMAIL}>`,
       to: profile.email,
-      subject,
-      html: userHtml,
+      ...(await localizeEmail({ subject, html: userHtml }, { to: profile.email })),
     })
 
     if (sendErr) {
@@ -231,8 +231,7 @@ export async function GET(request: NextRequest) {
       const { error: sendErr } = await resend.emails.send({
         from: `Semzo Privé <${FROM_EMAIL}>`,
         to: profile.email,
-        subject: built.subject,
-        html: built.html,
+        ...(await localizeEmail({ subject: built.subject, html: built.html }, { to: profile.email })),
       })
       await logEmail({
         recipientEmail: profile.email,

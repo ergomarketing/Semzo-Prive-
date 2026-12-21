@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { getResendApiKey } from "@/lib/resend-api-key"
+import { localizeEmail } from "@/lib/email-locale"
 
 export async function POST(request: Request) {
   try {
@@ -27,9 +28,7 @@ export async function POST(request: Request) {
         from: "Semzo Privé <hola@semzoprive.com>",
         to: [to],
         reply_to: "soporte@semzoprive.com",
-        subject: subject,
-        html: html,
-        text: text,
+        ...(await localizeEmail({ subject, html, text }, { to: String(to) })),
         headers: {
           "X-Entity-Ref-ID": Date.now().toString(),
           "List-Unsubscribe": "<https://semzoprive.com/unsubscribe>",

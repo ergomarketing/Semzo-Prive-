@@ -20,6 +20,10 @@ interface EmailData {
   reservationId?: string
   /** true solo para marketing: añade la cabecera de baja (List-Unsubscribe). Los correos de servicio no la llevan. */
   marketing?: boolean
+  /** Idioma conocido al enviar; si falta, se busca el de la destinataria. */
+  locale?: "es" | "en"
+  /** Regalos: idioma de quien compra cuando quien recibe no tiene ninguno. */
+  localeFallbackEmail?: string
   /** Adjuntos (Resend): contenido en base64. */
   attachments?: Array<{ filename: string; content: string }>
 }
@@ -56,6 +60,7 @@ import { renderBrandEmail, renderAdminEmail, BRAND } from "./email-layout"
 
 import { getResendApiKey } from "@/lib/resend-api-key"
 import { logEmail } from "@/lib/email-logger"
+import { localizeEmail } from "@/lib/email-locale"
 
 function resolveResendApiKey(): string {
   return getResendApiKey()
@@ -624,6 +629,12 @@ export class EmailServiceProduction {
 
         const unsubscribeUrl = `${BRAND.site}/api/webhooks/unsubscribe?email=${encodeURIComponent(data.to)}`
 
+        // Quien usa la web en inglés recibe el correo en inglés; los avisos internos no se traducen.
+        const content = await localizeEmail(
+          { subject: data.subject, html: data.html, text: data.text || data.subject },
+          { to: data.to, locale: data.locale, fallbackEmail: data.localeFallbackEmail },
+        )
+
         const response = await fetch("https://api.resend.com/emails", {
           method: "POST",
           headers: {
@@ -634,9 +645,9 @@ export class EmailServiceProduction {
             from: "Semzo Privé <hola@semzoprive.com>",
             to: [data.to],
             reply_to: "soporte@semzoprive.com",
-            subject: data.subject,
-            html: data.html,
-            text: data.text || data.subject,
+            subject: content.subject,
+            html: content.html,
+            text: content.text,
             // Los correos de servicio (recibos, confirmaciones, avisos de cuenta) NO llevan List-Unsubscribe:
             // Gmail los mostraba como "lista de correos" con "Cancelar suscripcion".
             ...(data.marketing
@@ -679,8 +690,8 @@ export class EmailServiceProduction {
     return this.sendWithResend(emailData)
   }
 
-  async sendWelcomeEmail(email: string, customerName: string, confirmationUrl: string, locale: "es" | "en" = "es"): Promise<boolean> {
-    // Plantilla propia de Erika (lib/service-emails/account-confirmation.ts). El idioma por ahora es solo es.
+  async sendWelcomeEmail(email: string, customerName: string, confirmationUrl: string, locale?: "es" | "en"): Promise<boolean> {
+    // Plantilla propia de Erika (lib/service-emails/account-confirmation.ts), escrita en español.
     const built = buildAccountConfirmationEmail({ confirmationUrl })
     const emailData: EmailData = {
       to: email,
@@ -689,6 +700,7 @@ export class EmailServiceProduction {
       text: this.generateWelcomeText(customerName, confirmationUrl),
       customerName,
       confirmationUrl,
+      locale,
     }
 
     return await this.sendWithResend(emailData)

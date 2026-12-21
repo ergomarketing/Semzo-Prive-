@@ -1,5 +1,6 @@
 import { createClient } from "@/utils/supabase/server"
 import { NextResponse } from "next/server"
+import { localeFromCookie } from "@/lib/email-locale-core"
 
 export async function POST(request: Request) {
   try {
@@ -52,7 +53,7 @@ export async function POST(request: Request) {
       // Detectar idioma por el header Accept-Language o dejar invitation_es por defecto
       const lang = request.headers.get("accept-language") || ""
       const source = lang.startsWith("en") ? "invitation_en" : "invitation_es"
-      await enrollLead({ email: email.toLowerCase().trim(), name: nombre.trim(), phone: whatsapp?.trim(), source })
+      await enrollLead({ email: email.toLowerCase().trim(), name: nombre.trim(), phone: whatsapp?.trim(), source, locale: localeFromCookie(request.headers.get("cookie")) ?? (source === "invitation_en" ? "en" : undefined) })
     } catch (e) {
       console.error("[v0] enrollLead error (invitation):", e)
     }

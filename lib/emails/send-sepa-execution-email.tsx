@@ -15,6 +15,7 @@ import { render } from "@react-email/components"
 import { getResendApiKey } from "@/lib/resend-api-key"
 import { buildSepaExecutionEmail } from "@/app/lib/email-service-production"
 import AdminNotificationEmail from "@/emails/templates/admin-notification"
+import { localizeEmail } from "@/lib/email-locale"
 
 interface SendSepaExecutionEmailParams {
   to: string
@@ -48,8 +49,7 @@ async function sendResendEmail(params: {
     body: JSON.stringify({
       from: emailFrom,
       to: [params.to],
-      subject: params.subject,
-      html: params.html,
+      ...(await localizeEmail({ subject: params.subject, html: params.html }, { to: params.to })),
       tags: params.tags,
     }),
   })

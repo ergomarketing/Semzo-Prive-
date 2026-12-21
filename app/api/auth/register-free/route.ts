@@ -1,10 +1,12 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
+import { localeFromCookie } from "@/lib/email-locale-core"
 
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
     const { email, firstName, lastName } = body
+    const locale = localeFromCookie(request.headers.get("cookie"))
 
     console.log("🔄 Registro gratuito para:", email)
 
@@ -49,6 +51,7 @@ export async function POST(request: NextRequest) {
           first_name: firstName,
           last_name: lastName,
           full_name: `${firstName} ${lastName}`,
+          ...(locale ? { semzo_locale: locale } : {}),
         },
       },
     })

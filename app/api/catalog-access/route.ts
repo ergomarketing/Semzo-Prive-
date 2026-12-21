@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { cookies } from "next/headers"
 import { createClient } from "@supabase/supabase-js"
+import { localeFromCookie } from "@/lib/email-locale-core"
 
 export const dynamic = "force-dynamic"
 
@@ -80,6 +81,7 @@ export async function POST(request: Request) {
         source: "organic_web",
         utm_campaign: utm_campaign || undefined,
         utm_medium: utm_medium || undefined,
+        locale: locale === "en" || locale === "es" ? locale : localeFromCookie(request.headers.get("cookie")),
       })
     } catch (e) {
       console.error("[catalog-access] enrollLead error:", e)

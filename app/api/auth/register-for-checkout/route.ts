@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server"
 import { getSupabaseServiceRole } from "@/lib/supabase"
+import { localeFromCookie } from "@/lib/email-locale-core"
 
 // Endpoint dedicado para registros que vienen directamente del flujo de compra
 // (carrito → modal de auth → pagar). Crea el usuario con email_confirm=true para
@@ -35,10 +36,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ exists: true })
     }
 
+    const locale = localeFromCookie(request.headers.get("cookie"))
     const { data, error } = await admin.auth.admin.createUser({
       email: normalizedEmail,
       password,
       email_confirm: true, // saltarse verificacion por ser flujo de compra
+      ...(locale ? { user_metadata: { semzo_locale: locale } } : {}),
     })
 
     if (error || !data?.user) {

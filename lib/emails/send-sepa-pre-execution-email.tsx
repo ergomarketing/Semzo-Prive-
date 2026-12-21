@@ -13,6 +13,7 @@
 
 import { getResendApiKey } from "@/lib/resend-api-key"
 import { buildSepaPreNoticeEmail } from "@/app/lib/email-service-production"
+import { localizeEmail } from "@/lib/email-locale"
 
 interface SendSepaPreExecutionEmailParams {
   to: string
@@ -69,8 +70,7 @@ export async function sendSepaPreExecutionEmail({
       body: JSON.stringify({
         from: emailFrom,
         to: [to],
-        subject: built.subject,
-        html: built.html,
+        ...(await localizeEmail({ subject: built.subject, html: built.html }, { to })),
         tags: [
           {
             name: "category",

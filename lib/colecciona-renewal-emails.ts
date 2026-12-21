@@ -6,6 +6,7 @@
 import { Resend } from "resend"
 import { logEmail } from "@/lib/email-logger"
 import { getResendApiKey } from "@/lib/resend-api-key"
+import { localizeEmail } from "@/lib/email-locale"
 
 const FROM = "Semzo Privé <hola@semzoprive.com>"
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://semzoprive.com"
@@ -45,7 +46,7 @@ async function send(kind: EmailKind, base: Base, subject: string, html: string, 
     return false
   }
   try {
-    const { data, error } = await new Resend(key).emails.send({ from: FROM, to: base.to, subject, html })
+    const { data, error } = await new Resend(key).emails.send({ from: FROM, to: base.to, ...(await localizeEmail({ subject, html }, { to: base.to })) })
     if (error) throw new Error(String((error as { message?: string }).message || error))
     await logEmail({ recipientEmail: base.to, recipientName: base.name, subject, emailType: type, status: "sent", resendId: data?.id ?? null, metadata })
     return true

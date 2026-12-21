@@ -263,7 +263,7 @@ function NavidadHero() {
             style={step(1)}
           >
             {tr("Diciembre,", "December,")}
-            <span className="block italic text-rose-pastel">{tr("sin elegir.", "no picking just one.")}</span>
+            <span className="block italic text-rose-pastel">{tr("sin elegir.", "why choose?")}</span>
           </h1>
 
           <p className="nv-rise mt-6 max-w-md text-pretty font-serif text-lg leading-relaxed text-white/90 md:text-xl" style={step(3)}>
@@ -626,7 +626,7 @@ function CierreFinal() {
       <Reveal className="relative mx-auto flex max-w-3xl flex-col items-center px-6 py-20 text-center">
         <p className={`mb-6 text-white/80 ${EYEBROW}`}>{tr("Alquiler de bolsos de lujo por membresía", "Luxury bag rental by membership")}</p>
         <h2 className="nv-headline-shadow mb-6 text-balance font-serif text-5xl font-light leading-[0.95] md:text-7xl">
-          {tr("Diciembre,", "December,")}{" "}<span className="italic text-rose-pastel">{tr("sin elegir.", "no picking just one.")}</span>
+          {tr("Diciembre,", "December,")}{" "}<span className="italic text-rose-pastel">{tr("sin elegir.", "why choose?")}</span>
         </h2>
         <p className="mb-9 text-pretty font-serif text-lg leading-relaxed text-white/90 md:text-xl">
           {tr("Primer mes al 50 % con", "First month 50% off with")}{" "}<span className="font-bold tracking-[0.15em] text-rose-pastel">{CODIGO_DESCUENTO}</span>

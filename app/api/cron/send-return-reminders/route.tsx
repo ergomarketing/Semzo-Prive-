@@ -17,6 +17,7 @@ import { getResendApiKey } from "@/lib/resend-api-key"
 import { renderReturnReminderBrandEmail } from "@/emails/templates/return-reminder-brand"
 import { isAuthorizedCron } from "@/lib/cron-auth"
 import { getAutoRenewalCoveredReservationIds } from "@/lib/colecciona-autocharge"
+import { localizeEmail } from "@/lib/email-locale"
 
 export const runtime = "nodejs"
 export const dynamic = "force-dynamic"
@@ -141,8 +142,7 @@ export async function GET(request: NextRequest) {
     const { error: sendErr } = await resend.emails.send({
       from: `Semzo Privé <${FROM_EMAIL}>`,
       to: profile.email,
-      subject,
-      html,
+      ...(await localizeEmail({ subject, html }, { to: profile.email })),
     })
 
     if (sendErr) {

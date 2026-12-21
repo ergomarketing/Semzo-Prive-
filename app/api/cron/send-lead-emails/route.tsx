@@ -7,6 +7,7 @@ import { getResendApiKey } from "@/lib/resend-api-key"
 import LeadSequenceEmail from "@/emails/templates/lead-sequence"
 import { rewriteLeadEmailLinks } from "@/lib/email-tracking"
 import { isAuthorizedCron } from "@/lib/cron-auth"
+import { localizeEmail } from "@/lib/email-locale"
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 const resend = new Resend(getResendApiKey())
@@ -95,8 +96,7 @@ export async function GET(req: NextRequest) {
       const { data: resendData, error: resendError } = await resend.emails.send({
         from: process.env.FROM_EMAIL || "SEMZO Privé <hola@semzoprive.com>",
         to: [lead.email],
-        subject,
-        html,
+        ...(await localizeEmail({ subject, html }, { to: lead.email })),
         headers: {
           "List-Unsubscribe": `<${vars.unsubscribe_url}>`,
           "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",

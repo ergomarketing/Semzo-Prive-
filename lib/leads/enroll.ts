@@ -11,6 +11,7 @@ import { logEmail } from "@/lib/email-logger"
 import { getResendApiKey } from "@/lib/resend-api-key"
 import { ensureUnsubscribeFooter, rewriteLeadEmailLinks } from "@/lib/email-tracking"
 import { recordInterest } from "@/lib/record-interest"
+import { localizeEmail } from "@/lib/email-locale"
 
 function getServiceClient() {
   return createClient(
@@ -38,6 +39,8 @@ interface EnrollOptions {
   utm_medium?: string
   utm_content?: string
   referral_code?: string
+  /** Idioma en que dejó el correo: los de la secuencia salen en él. */
+  locale?: "es" | "en"
 }
 
 /**
@@ -45,9 +48,12 @@ interface EnrollOptions {
  * registro para que el contacto aparezca en la lista de newsletter de inmediato,
  * sin esperar a completar la secuencia de 5 emails.
  */
-async function subscribeToNewsletter(email: string, name?: string | null, phone?: string | null) {
+async function subscribeToNewsletter(email: string, name?: string | null, phone?: string | null, locale?: "es" | "en") {
   const supabase = getServiceClient()
   try {
+    // Un alta sin idioma no borra el que ya tuviera.
+    const { data: current } = await supabase.from("newsletter_subscriptions").select("preferences").eq("email", email).maybeSingle()
+    const language = locale ?? current?.preferences?.locale
     await supabase.from("newsletter_subscriptions").upsert(
       {
         email,
@@ -55,7 +61,7 @@ async function subscribeToNewsletter(email: string, name?: string | null, phone?
         phone: phone || null,
         status: "active",
         subscribed_at: new Date().toISOString(),
-        preferences: { newArrivals: true, exclusiveOffers: true, styleGuides: true, events: false, membershipUpdates: true },
+        preferences: { newArrivals: true, exclusiveOffers: true, styleGuides: true, events: false, membershipUpdates: true, ...(language ? { locale: language } : {}) },
       },
       { onConflict: "email", ignoreDuplicates: false }
     )
@@ -70,7 +76,7 @@ export async function enrollLead(opts: EnrollOptions): Promise<{ ok: boolean; le
   const email = opts.email.toLowerCase().trim()
 
   // Alta inmediata en newsletter (idempotente) — ocurre en TODO registro.
-  await subscribeToNewsletter(email, opts.name, opts.phone)
+  await subscribeToNewsletter(email, opts.name, opts.phone, opts.locale)
 
   // 1. Upsert en tabla leads (si ya existe no duplicar, solo actualizar source si era desconocido)
   const { data: existing } = await supabase
@@ -137,7 +143,7 @@ export async function enrollLead(opts: EnrollOptions): Promise<{ ok: boolean; le
 
   // 3. Enviar Email 1 inmediatamente (delay_days = 0)
   try {
-    await sendEmailNow(lead.id, email, opts.name || "")
+    await sendEmailNow(lead.id, email, opts.name || "", opts.locale)
   } catch (e) {
     console.error("[enrollLead] Error enviando Email 1:", e)
     // No bloquear el flujo si falla el primer email
@@ -146,7 +152,7 @@ export async function enrollLead(opts: EnrollOptions): Promise<{ ok: boolean; le
   return { ok: true, leadId: lead.id }
 }
 
-async function sendEmailNow(leadId: string, email: string, name: string) {
+async function sendEmailNow(leadId: string, email: string, name: string, locale?: "es" | "en") {
   const supabase = getServiceClient()
   const appUrl = process.env.APP_URL || process.env.NEXT_PUBLIC_SITE_URL || "https://semzoprive.com"
 
@@ -196,8 +202,7 @@ async function sendEmailNow(leadId: string, email: string, name: string) {
     const { data: sendData, error: sendError } = await resend.emails.send({
       from: fromEmail,
       to: email,
-      subject,
-      html: bodyHtml,
+      ...(await localizeEmail({ subject, html: bodyHtml }, { to: email, locale })),
       headers: {
         "List-Unsubscribe": `<${unsubUrl}>`,
         "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",

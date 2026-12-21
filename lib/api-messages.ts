@@ -175,10 +175,16 @@ const EN: Record<string, string> = {
   "1 bolso al mes (30 días)": "1 bag a month (30 days)",
   "1 bolso al mes (30 días) — Acceso completo": "1 bag a month (30 days) — Full access",
   "Acceso básico": "Basic access",
+  "No tienes una membresía activa.": "You do not have an active membership.",
+  "Tu membresía no permite crear nuevas reservas en este momento.": "Your membership does not allow new bookings at the moment.",
+  "Tu membresía ha expirado. Renueva para reservar de nuevo.": "Your membership has expired. Renew to book again.",
+  "Tu membresía está pausada. Reactivala para reservar.": "Your membership is paused. Reactivate it to book.",
+  "Tu plan permite 1 bolso al mes. Ya reservaste un bolso en este ciclo. Podrás reservar otro en la próxima renovación.": "Your plan includes 1 bag a month. You have already booked one in this cycle. You can book another after your next renewal.",
 }
 
 // Avisos con datos dentro: se reconocen por su forma.
 const PATTERNS: [RegExp, string][] = [
+  [/^Tu plan permite (\d+) bolsos por trimestre\. Ya has alcanzado el máximo en este ciclo\.$/, "Your plan includes $1 bags per quarter. You have reached the maximum for this cycle."],
   [/^Membresía (.+)$/, "$1 membership"],
   [/^Ya tienes tu próximo bolso reservado \((.+)\)\. Lo prepararemos en breve\.$/, "You've already reserved your next bag ($1). We'll prepare it shortly."],
   [/^Tu membresía Petite expiró hace (\d+) día\(s\)\. Renueva para seguir disfrutando del servicio\.$/, "Your Petite membership expired $1 day(s) ago. Renew to keep enjoying the service."],

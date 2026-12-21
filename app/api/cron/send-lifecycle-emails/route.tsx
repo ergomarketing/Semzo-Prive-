@@ -7,6 +7,7 @@ import { MARKETING_LIFECYCLE_SEQUENCES } from "@/lib/lifecycle-emails/enroll"
 import { getResendApiKey } from "@/lib/resend-api-key"
 import LifecycleSequenceEmail from "@/emails/templates/lifecycle-sequence"
 import { isAuthorizedCron } from "@/lib/cron-auth"
+import { localizeEmail } from "@/lib/email-locale"
 
 /**
  * Cron de envío único y genérico para TODAS las secuencias de lifecycle de
@@ -157,8 +158,7 @@ export async function GET(req: NextRequest) {
       const { data: resendData, error: resendError } = await resend.emails.send({
         from: process.env.FROM_EMAIL || "SEMZO Privé <hola@semzoprive.com>",
         to: [row.recipient_email],
-        subject,
-        html,
+        ...(await localizeEmail({ subject, html }, { to: row.recipient_email })),
         // Baja de un clic (Gmail / Apple Mail) en los correos de marketing.
         ...(isMarketing
           ? { headers: { "List-Unsubscribe": `<${unsubscribeUrl}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" } }

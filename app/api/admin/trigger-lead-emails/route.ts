@@ -5,6 +5,7 @@ import { requireAdminAuth } from "@/lib/admin-auth"
 import { logEmail } from "@/lib/email-logger"
 import { getResendApiKey } from "@/lib/resend-api-key"
 import { rewriteLeadEmailLinks } from "@/lib/email-tracking"
+import { localizeEmail } from "@/lib/email-locale"
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -107,8 +108,7 @@ export async function POST() {
       const { data: sendData } = await resend.emails.send({
         from: process.env.FROM_EMAIL || "SEMZO Privé <hola@semzoprive.com>",
         to: [lead.email],
-        subject,
-        html,
+        ...(await localizeEmail({ subject, html }, { to: lead.email })),
       })
 
       await supabase

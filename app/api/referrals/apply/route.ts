@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { cookies } from "next/headers"
 import { createRouteHandlerClient } from "@/lib/supabase"
 import { applyReferral } from "@/lib/referrals"
+import { localeFromCookie } from "@/lib/email-locale-core"
 
 /**
  * POST /api/referrals/apply
@@ -66,6 +67,7 @@ export async function POST(request: NextRequest) {
         name: user.user_metadata?.full_name || user.user_metadata?.name || "",
         source: "referral",
         referral_code: referralCode,
+        locale: localeFromCookie(request.headers.get("cookie")),
       })
     } catch (e) {
       console.error("[v0] enrollLead error (referral):", e)
