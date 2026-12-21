@@ -1,5 +1,8 @@
 "use client"
 
+import { apiEn } from "@/lib/api-messages"
+import { useTr } from "@/app/hooks/useTr"
+import { dateLocale, tr } from "@/lib/tr"
 import type React from "react"
 
 import { useEffect, useState } from "react"
@@ -77,21 +80,21 @@ interface ReservationDetails {
   }
 }
 
-const statusConfig: Record<string, { label: string; color: string; icon: React.ReactNode }> = {
-  pending: { label: "Pendiente", color: "bg-yellow-100 text-yellow-800", icon: <Clock className="h-4 w-4" /> },
-  confirmed: { label: "Confirmada", color: "bg-blue-100 text-blue-800", icon: <CheckCircle2 className="h-4 w-4" /> },
-  active: { label: "En curso", color: "bg-green-100 text-green-800", icon: <Package className="h-4 w-4" /> },
-  shipped: { label: "Enviado", color: "bg-purple-100 text-purple-800", icon: <Truck className="h-4 w-4" /> },
-  delivered: { label: "Entregado", color: "bg-green-100 text-green-800", icon: <CheckCircle2 className="h-4 w-4" /> },
+const statusConfig: Record<string, { label: string; labelEn: string; color: string; icon: React.ReactNode }> = {
+  pending: { label: "Pendiente", labelEn: "Pending", color: "bg-yellow-100 text-yellow-800", icon: <Clock className="h-4 w-4" /> },
+  confirmed: { label: "Confirmada", labelEn: "Confirmed", color: "bg-blue-100 text-blue-800", icon: <CheckCircle2 className="h-4 w-4" /> },
+  active: { label: "En curso", labelEn: "Active", color: "bg-green-100 text-green-800", icon: <Package className="h-4 w-4" /> },
+  shipped: { label: "Enviado", labelEn: "Shipped", color: "bg-purple-100 text-purple-800", icon: <Truck className="h-4 w-4" /> },
+  delivered: { label: "Entregado", labelEn: "Delivered", color: "bg-green-100 text-green-800", icon: <CheckCircle2 className="h-4 w-4" /> },
   returning: {
-    label: "En devolución",
+    label: "En devolución", labelEn: "Being returned",
     color: "bg-orange-100 text-orange-800",
     icon: <RefreshCw className="h-4 w-4" />,
   },
-  completed: { label: "Completada", color: "bg-slate-100 text-slate-600", icon: <CheckCircle2 className="h-4 w-4" /> },
-  cancelled: { label: "Cancelada", color: "bg-[#fff0f3] text-[#1a1a4b]", icon: <XCircle className="h-4 w-4" /> },
-  queued: { label: "Próximo bolso (en cola)", color: "bg-[#b08d57]/15 text-[#7a5f33]", icon: <Clock className="h-4 w-4" /> },
-  overdue: { label: "Devolución pendiente", color: "bg-red-100 text-red-800", icon: <Clock className="h-4 w-4" /> },
+  completed: { label: "Completada", labelEn: "Completed", color: "bg-slate-100 text-slate-600", icon: <CheckCircle2 className="h-4 w-4" /> },
+  cancelled: { label: "Cancelada", labelEn: "Cancelled", color: "bg-[#fff0f3] text-[#1a1a4b]", icon: <XCircle className="h-4 w-4" /> },
+  queued: { label: "Próximo bolso (en cola)", labelEn: "Next bag (queued)", color: "bg-[#b08d57]/15 text-[#7a5f33]", icon: <Clock className="h-4 w-4" /> },
+  overdue: { label: "Devolución pendiente", labelEn: "Return pending", color: "bg-red-100 text-red-800", icon: <Clock className="h-4 w-4" /> },
 }
 
 const membershipLabels: Record<string, { label: string; color: string }> = {
@@ -103,6 +106,7 @@ const membershipLabels: Record<string, { label: string; color: string }> = {
 }
 
 export default function ReservationDetailsPage() {
+  useTr()
   const params = useParams()
   const router = useRouter()
   const { user } = useAuth()
@@ -150,9 +154,9 @@ export default function ReservationDetailsPage() {
         if (error) {
           console.error("[ReservationDetails] Error fetching reservation:", error)
           if (error.code === "PGRST116") {
-            setError("Reserva no encontrada. Es posible que haya sido eliminada.")
+            setError(tr("Reserva no encontrada. Es posible que haya sido eliminada.", "Booking not found. It may have been deleted."))
           } else {
-            setError(`No se pudo cargar la reserva: ${error.message || "Error desconocido"}`)
+            setError(tr(`No se pudo cargar la reserva: ${error.message || "Error desconocido"}`, `We couldn't load the booking: ${error.message || "Unknown error"}`))
           }
           setLoading(false)
           return
@@ -160,14 +164,14 @@ export default function ReservationDetailsPage() {
 
         if (!data) {
           console.error("[ReservationDetails] No data returned")
-          setError("Reserva no encontrada")
+          setError(tr("Reserva no encontrada", "Booking not found"))
           setLoading(false)
           return
         }
 
         if (!data.bags) {
           console.error("[ReservationDetails] Bag data missing")
-          setError("Información del bolso no disponible")
+          setError(tr("Información del bolso no disponible", "Bag information not available"))
           setLoading(false)
           return
         }
@@ -201,7 +205,7 @@ export default function ReservationDetailsPage() {
         setReservation(enrichedData as ReservationDetails)
       } catch (err) {
         console.error("[ReservationDetails] Unexpected error:", err)
-        setError("Error inesperado al cargar la reserva")
+        setError(tr("Error inesperado al cargar la reserva", "Unexpected error while loading the booking"))
       } finally {
         setLoading(false)
       }
@@ -235,18 +239,18 @@ export default function ReservationDetailsPage() {
         }, 500)
       } else {
         const data = await response.json()
-        setError(data.error || "No se pudo cancelar la reserva")
+        setError(tr(data.error || "No se pudo cancelar la reserva", apiEn(data.error) ?? "We couldn't cancel the booking"))
       }
     } catch (err) {
       console.error("Error cancelling reservation:", err)
-      setError("Error al cancelar la reserva")
+      setError(tr("Error al cancelar la reserva", "Error cancelling the booking"))
     } finally {
       setCancelling(false)
     }
   }
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("es-ES", {
+    return new Date(dateString).toLocaleDateString(dateLocale(), {
       weekday: "long",
       day: "numeric",
       month: "long",
@@ -280,7 +284,7 @@ export default function ReservationDetailsPage() {
           <CardContent className="flex flex-col items-center gap-4 py-8">
             <AlertCircle className="h-12 w-12 text-[#1a1a4b]" />
             <div className="text-center">
-              <h3 className="font-semibold text-[#1a1a4b]">Error al cargar la reserva</h3>
+              <h3 className="font-semibold text-[#1a1a4b]">{tr("Error al cargar la reserva", "Error loading the booking")}</h3>
               <p className="text-[#1a1a4b]/70 mt-1">{error}</p>
             </div>
             <Button
@@ -288,7 +292,7 @@ export default function ReservationDetailsPage() {
               onClick={() => router.push("/dashboard/reservas")}
               className="mt-4 border-[#1a1a4b] text-[#1a1a4b] hover:bg-[#1a1a4b] hover:text-white"
             >
-              Volver a Reservas
+              {tr("Volver a Reservas", "Back to Bookings")}
             </Button>
           </CardContent>
         </Card>
@@ -302,9 +306,9 @@ export default function ReservationDetailsPage() {
         <Card>
           <CardContent className="flex flex-col items-center gap-4 py-8">
             <AlertCircle className="h-12 w-12 text-slate-400" />
-            <p className="text-slate-600">Reserva no encontrada</p>
+            <p className="text-slate-600">{tr("Reserva no encontrada", "Booking not found")}</p>
             <Button variant="outline" onClick={() => router.push("/dashboard/reservas")}>
-              Volver a Reservas
+              {tr("Volver a Reservas", "Back to Bookings")}
             </Button>
           </CardContent>
         </Card>
@@ -339,7 +343,7 @@ export default function ReservationDetailsPage() {
     <div className="max-w-4xl mx-auto">
       <Button variant="ghost" onClick={() => router.push("/dashboard/reservas")} className="mb-6 -ml-2">
         <ArrowLeft className="h-4 w-4 mr-2" />
-        Volver a Reservas
+        {tr("Volver a Reservas", "Back to Bookings")}
       </Button>
 
       <div className="grid gap-6 lg:grid-cols-3">
@@ -348,10 +352,10 @@ export default function ReservationDetailsPage() {
           <Card>
             <CardHeader>
               <div className="flex items-center justify-between">
-                <CardTitle className="text-2xl">Detalles de la reserva</CardTitle>
+                <CardTitle className="text-2xl">{tr("Detalles de la reserva", "Booking details")}</CardTitle>
                 <Badge className={status.color}>
                   {status.icon}
-                  <span className="ml-1">{status.label}</span>
+                  <span className="ml-1">{tr(status.label, status.labelEn)}</span>
                 </Badge>
               </div>
             </CardHeader>
@@ -362,7 +366,7 @@ export default function ReservationDetailsPage() {
                   {reservation.bags?.image_url ? (
                     <Image
                       src={reservation.bags.image_url || "/placeholder.svg"}
-                      alt={reservation.bags.name || "Bolso"}
+                      alt={tr(reservation.bags.name || "Bolso", apiEn(reservation.bags.name) ?? "Bag")}
                       fill
                       className="object-cover"
                     />
@@ -373,15 +377,15 @@ export default function ReservationDetailsPage() {
                   )}
                 </div>
                 <div>
-                  <h3 className="font-serif text-2xl text-indigo-dark">{reservation.bags?.name || "Bolso"}</h3>
-                  <p className="text-slate-600">{reservation.bags?.brand || "Marca"}</p>
+                  <h3 className="font-serif text-2xl text-indigo-dark">{tr(reservation.bags?.name || "Bolso", apiEn(reservation.bags?.name) ?? "Bag")}</h3>
+                  <p className="text-slate-600">{tr(reservation.bags?.brand || "Marca", apiEn(reservation.bags?.brand) ?? "Brand")}</p>
                   <div className="flex items-center gap-2 mt-2">
                     <Badge className={`${membershipInfo.color} border-transparent`}>
                       <Crown className="h-3 w-3 mr-1" />
                       {membershipInfo.label}
                     </Badge>
                     {priceInfo.included && (
-                      <span className="text-xs font-medium text-[#7a5f33]">Incluido en tu membresía</span>
+                      <span className="text-xs font-medium text-[#7a5f33]">{tr("Incluido en tu membresía", "Included in your membership")}</span>
                     )}
                   </div>
                 </div>
@@ -391,7 +395,7 @@ export default function ReservationDetailsPage() {
               <div className="rounded-xl border border-[#b08d57]/20 bg-[#b08d57]/[0.07] p-5">
                 <div className="flex items-center gap-2 mb-3">
                   <Package className="h-4 w-4 text-[#b08d57]" />
-                  <h4 className="font-serif text-lg text-indigo-dark">Periodo de tu reserva</h4>
+                  <h4 className="font-serif text-lg text-indigo-dark">{tr("Periodo de tu reserva", "Your booking period")}</h4>
                 </div>
 
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -401,7 +405,7 @@ export default function ReservationDetailsPage() {
                     </div>
                     <div>
                       <p className="text-sm text-slate-500">
-                        {alreadyDelivered ? "Recibido el" : "Fecha de inicio prevista"}
+                        {alreadyDelivered ? tr("Recibido el", "Received on") : tr("Fecha de inicio prevista", "Expected start date")}
                       </p>
                       <p className="font-medium text-slate-900">
                         {formatDate(deliveredAt || reservation.start_date)}
@@ -413,7 +417,7 @@ export default function ReservationDetailsPage() {
                       <Calendar className="h-5 w-5 text-[#b08d57]" />
                     </div>
                     <div>
-                      <p className="text-sm text-slate-500">Fecha de devolución</p>
+                      <p className="text-sm text-slate-500">{tr("Fecha de devolución", "Return date")}</p>
                       <p className="font-medium text-slate-900">{formatDate(reservation.end_date)}</p>
                     </div>
                   </div>
@@ -421,14 +425,14 @@ export default function ReservationDetailsPage() {
 
                 <div className="mt-3 pt-3 border-t border-slate-200">
                   <p className="text-xs text-slate-600 leading-relaxed">
-                    <strong>Duración:</strong> {expectedRentalDays} días por bolso
+                    <strong>{tr("Duración:", "Duration:")}</strong> {expectedRentalDays}{" "}{tr("días por bolso", "days per bag")}
                     {isPetiteReservation
-                      ? " (alquiler semanal con pase Petite)"
-                      : " (incluido en tu membresía)"}
+                      ? tr(" (alquiler semanal con pase Petite)", "(weekly rental with a Petite pass)")
+                      : tr(" (incluido en tu membresía)", "(included in your membership)")}
                     .{" "}
                     {alreadyDelivered
-                      ? "El conteo empezó el día que recibiste el bolso."
-                      : "El conteo de los días empieza el día que recibes el bolso, no desde que reservas."}
+                      ? tr("El conteo empezó el día que recibiste el bolso.", "The count started the day you received the bag.")
+                      : tr("El conteo de los días empieza el día que recibes el bolso, no desde que reservas.", "Days are counted from the day you receive the bag, not from when you book.")}
                   </p>
                 </div>
               </div>
@@ -440,7 +444,7 @@ export default function ReservationDetailsPage() {
                     <MapPin className="h-5 w-5 text-slate-600" />
                   </div>
                   <div>
-                    <p className="text-sm text-slate-500">Dirección de envío</p>
+                    <p className="text-sm text-slate-500">{tr("Dirección de envío", "Shipping address")}</p>
                     <p className="font-medium text-slate-900">{reservation.shipping_address}</p>
                     <p className="text-slate-600">
                       {reservation.shipping_postal_code} {reservation.shipping_city}
@@ -452,7 +456,7 @@ export default function ReservationDetailsPage() {
               {/* Notas */}
               {reservation.notes && (
                 <div className="p-4 bg-slate-50 rounded-lg">
-                  <p className="text-sm text-slate-500 mb-1">Notas</p>
+                  <p className="text-sm text-slate-500 mb-1">{tr("Notas", "Notes")}</p>
                   <p className="text-slate-700">{reservation.notes}</p>
                 </div>
               )}
@@ -468,11 +472,10 @@ export default function ReservationDetailsPage() {
                   onClick={() => setReturnDialogOpen(true)}
                 >
                   <Truck className="h-4 w-4 mr-2" />
-                  Solicitar devolución del bolso
+                  {tr("Solicitar devolución del bolso", "Request bag return")}
                 </Button>
                 <p className="mt-2 text-center text-xs text-slate-500">
-                  Elige recogida a domicilio o entrega en punto de mensajería. Avisaremos a nuestro equipo de
-                  logística al instante.
+                  {tr("Elige recogida a domicilio o entrega en punto de mensajería. Avisaremos a nuestro equipo de logística al instante.", "Choose home pick-up or drop-off at a courier point. Our logistics team is notified straight away.")}
                 </p>
               </CardContent>
             </Card>
@@ -488,24 +491,24 @@ export default function ReservationDetailsPage() {
                       className="w-full text-red-600 border-red-200 hover:bg-red-50 bg-transparent"
                     >
                       <XCircle className="h-4 w-4 mr-2" />
-                      Cancelar reserva
+                      {tr("Cancelar reserva", "Cancel booking")}
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
-                      <AlertDialogTitle>¿Cancelar esta reserva?</AlertDialogTitle>
+                      <AlertDialogTitle>{tr("¿Cancelar esta reserva?", "Cancel this booking?")}</AlertDialogTitle>
                       <AlertDialogDescription>
-                        Esta acción no se puede deshacer. El bolso volverá a estar disponible para otros miembros.
+                        {tr("Esta acción no se puede deshacer. El bolso volverá a estar disponible para otros miembros.", "This can't be undone. The bag will become available to other members again.")}
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel>No, mantener reserva</AlertDialogCancel>
+                      <AlertDialogCancel>{tr("No, mantener reserva", "No, keep booking")}</AlertDialogCancel>
                       <AlertDialogAction
                         onClick={handleCancelReservation}
                         className="bg-red-600 hover:bg-red-700"
                         disabled={cancelling}
                       >
-                        {cancelling ? "Cancelando..." : "Sí, cancelar"}
+                        {cancelling ? "Cancelando..." : tr("Sí, cancelar", "Yes, cancel")}
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>
@@ -519,27 +522,27 @@ export default function ReservationDetailsPage() {
         <div>
           <Card>
             <CardHeader>
-              <CardTitle>Resumen</CardTitle>
+              <CardTitle>{tr("Resumen", "Summary")}</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex justify-between text-sm">
-                <span className="text-slate-600">Duración del alquiler</span>
-                <span className="font-medium">{expectedRentalDays} días</span>
+                <span className="text-slate-600">{tr("Duración del alquiler", "Rental length")}</span>
+                <span className="font-medium">{expectedRentalDays}{" "}{tr("días", "days")}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span className="text-slate-600">Membresía</span>
+                <span className="text-slate-600">{tr("Membresía", "Membership")}</span>
                 <Badge className={membershipInfo.color} variant="outline">
                   {membershipInfo.label}
                 </Badge>
               </div>
               <div className="border-t pt-4">
                 <div className="flex justify-between">
-                  <span className="font-medium text-slate-900">Total</span>
+                  <span className="font-medium text-slate-900">{tr("Total", "Total")}</span>
                   <div className="text-right">
                     {priceInfo.included ? (
                       <div>
                         <span className="font-serif text-2xl text-indigo-dark">€0</span>
-                        <p className="text-xs text-green-600">Incluido en membresía</p>
+                        <p className="text-xs text-green-600">{tr("Incluido en membresía", "Included in membership")}</p>
                       </div>
                     ) : (
                       <span className="font-serif text-2xl text-indigo-dark">€{priceInfo.price}</span>
@@ -549,10 +552,10 @@ export default function ReservationDetailsPage() {
               </div>
               <div className="pt-4 border-t">
                 <p className="text-xs text-slate-500">
-                  ID de reserva: <code className="bg-slate-100 px-1 rounded">{reservation.id.substring(0, 8)}</code>
+                  {tr("ID de reserva:", "Booking ID:")}{" "}<code className="bg-slate-100 px-1 rounded">{reservation.id.substring(0, 8)}</code>
                 </p>
                 <p className="text-xs text-slate-500 mt-1">
-                  Creada: {new Date(reservation.created_at).toLocaleDateString("es-ES")}
+                  {tr("Creada:", "Created:")}{" "}{new Date(reservation.created_at).toLocaleDateString(dateLocale())}
                 </p>
               </div>
             </CardContent>

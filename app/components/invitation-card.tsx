@@ -1,5 +1,6 @@
 "use client"
 
+import { apiEn } from "@/lib/api-messages"
 import { useState } from "react"
 import Image from "next/image"
 import Link from "next/link"
@@ -94,7 +95,7 @@ export default function InvitationCard({ lang, requireRegistration }: { lang: "e
           toast.info(t.already)
           setRevealed(true)
         } else {
-          toast.error(data.error || t.fail)
+          toast.error(lang === "en" ? apiEn(data.error) ?? t.fail : data.error || t.fail)
         }
         return
       }

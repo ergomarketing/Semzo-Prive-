@@ -1,5 +1,7 @@
 "use client"
 
+import { useTr } from "@/app/hooks/useTr"
+import { tr } from "@/lib/tr"
 import Image from "next/image"
 import Link from "next/link"
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react"
@@ -142,7 +144,9 @@ const nights = [
   {
     day: "24",
     month: "Diciembre",
+    monthEn: "December",
     occasion: "Nochebuena",
+    occasionEn: "Christmas Eve",
     brand: "Chanel",
     model: "Mini Flap Matelassé",
     image: `${BAG_IMAGES}/1776091343988-alquilar-un-chanel-en-marbella-qUDFup4KyGnOCfjcNR4FxSyDdG0CsR.jpeg`,
@@ -153,7 +157,9 @@ const nights = [
   {
     day: "31",
     month: "Diciembre",
+    monthEn: "December",
     occasion: "Nochevieja",
+    occasionEn: "New Year's Eve",
     brand: "Chanel",
     model: "Unchained Flap",
     image: `${BAG_IMAGES}/1794996714764-IMG-1020-cat-qZwoS2EJ11cg9WfYBVLummCK0UlwRJ.webp`,
@@ -163,7 +169,9 @@ const nights = [
   {
     day: "06",
     month: "Enero",
+    monthEn: "January",
     occasion: "Reyes",
+    occasionEn: "Three Kings",
     brand: "Dior",
     model: "Saddle",
     image: "/images/dior-saddle-front.jpeg",
@@ -173,12 +181,16 @@ const nights = [
 ]
 
 const giftFacts = [
-  { label: "Formato", value: "Digital" },
-  { label: "Entrega", value: "Al momento" },
-  { label: "Disponible", value: "Hasta el 24" },
+  { label: "Formato", labelEn: "Format", value: "Digital", valueEn: "Digital" },
+  { label: "Entrega", labelEn: "Delivery", value: "Al momento", valueEn: "Instant" },
+  { label: "Disponible", labelEn: "Available", value: "Hasta el 24", valueEn: "Until the 24th" },
 ]
 
-const footerItems = ["Envío gratis en 24–48 h", "Cambia de bolso cuando quieras", "Certificado de autenticidad"]
+const footerItems = [
+  ["Envío gratis en 24–48 h", "Free shipping in 24–48 h"],
+  ["Cambia de bolso cuando quieras", "Change bags whenever you like"],
+  ["Certificado de autenticidad", "Certificate of authenticity"],
+] as const
 
 function trackEvent(name: string, params: Record<string, unknown> = {}) {
   if (typeof window === "undefined") return
@@ -221,6 +233,7 @@ function Reveal({ children, className = "", delay = 0 }: { children: ReactNode; 
 }
 
 function NavidadHero() {
+  useTr()
   return (
     <section className="relative overflow-hidden bg-indigo-dark pt-16 text-white">
       <div aria-hidden="true" className="nv-glow pointer-events-none absolute inset-0">
@@ -249,16 +262,16 @@ function NavidadHero() {
             className="nv-rise font-serif text-[clamp(2.75rem,14.5vw,3.5rem)] font-light leading-[0.95] tracking-tight md:whitespace-nowrap md:text-[clamp(3.75rem,9vw,8.5rem)]"
             style={step(1)}
           >
-            Diciembre,
-            <span className="block italic text-rose-pastel">sin elegir.</span>
+            {tr("Diciembre,", "December,")}
+            <span className="block italic text-rose-pastel">{tr("sin elegir.", "no picking just one.")}</span>
           </h1>
 
           <p className="nv-rise mt-6 max-w-md text-pretty font-serif text-lg leading-relaxed text-white/90 md:text-xl" style={step(3)}>
-            Un bolso de diseñador para cada noche de diciembre. O el regalo que no se queda en el armario.
+            {tr("Un bolso de diseñador para cada noche de diciembre. O el regalo que no se queda en el armario.", "A designer bag for every night in December. Or the gift that doesn't sit in the wardrobe.")}
           </p>
 
           <p className="nv-rise mt-3 max-w-md text-pretty text-sm leading-relaxed text-white/70 md:text-base" style={step(3)}>
-            Chanel, Dior, Louis Vuitton, Fendi y más, desde 59 €/mes.
+            {tr("Chanel, Dior, Louis Vuitton, Fendi y más, desde 59 €/mes.", "Chanel, Dior, Louis Vuitton, Fendi and more, from €59/month.")}
           </p>
 
           <div className="nv-rise mt-6 flex gap-3 md:mt-8" style={step(4)}>
@@ -267,7 +280,7 @@ function NavidadHero() {
               onClick={() => trackEvent("navidad_hero_click", { target: "para_ti" })}
               className="group inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap bg-rose-pastel px-3 py-4 text-xs font-medium uppercase tracking-[0.2em] text-indigo-dark transition hover:bg-white sm:flex-none sm:px-9 sm:tracking-[0.3em]"
             >
-              Para ti
+              {tr("Para ti", "For you")}
               <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
             </a>
             <a
@@ -275,13 +288,13 @@ function NavidadHero() {
               onClick={() => trackEvent("navidad_hero_click", { target: "para_regalar" })}
               className="group inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap border border-white/80 px-3 py-4 text-xs font-medium uppercase tracking-[0.2em] text-white transition hover:bg-white hover:text-indigo-dark sm:flex-none sm:px-9 sm:tracking-[0.3em]"
             >
-              Para regalar
+              {tr("Para regalar", "To give")}
               <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
             </a>
           </div>
 
           <p className="nv-rise mt-4 max-w-md text-pretty text-xs leading-relaxed text-white/70 md:text-sm" style={step(5)}>
-            Pide antes del viernes 18 y lo recibes antes de Nochebuena.
+            {tr("Pide antes del viernes 18 y lo recibes antes de Nochebuena.", "Order before Friday the 18th and receive it before Christmas Eve.")}
           </p>
         </div>
       </div>
@@ -290,10 +303,11 @@ function NavidadHero() {
 }
 
 function CatalogRow() {
+  useTr()
   return (
     <section aria-labelledby="nv-catalogo" className="bg-white px-6 py-10 md:px-10 md:py-16 lg:px-16">
       <h2 id="nv-catalogo" className="sr-only">
-        Bolsos del catálogo
+        {tr("Bolsos del catálogo", "Bags from the catalogue")}
       </h2>
       <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-3 md:grid-cols-4 md:gap-6">
         {catalogBags.map((bag, i) => (
@@ -329,9 +343,10 @@ function CatalogRow() {
 }
 
 function BrandMarquee() {
+  useTr()
   return (
     <div className="overflow-hidden bg-rose-pastel py-4 md:py-6">
-      <p className="sr-only">Marcas disponibles: {brands.join(", ")}.</p>
+      <p className="sr-only">{tr("Marcas disponibles:", "Brands available:")}{" "}{brands.join(", ")}.</p>
       <div className="nv-marquee" aria-hidden="true">
         {[...brands, ...brands].map((brand, i) => (
           <span key={`${brand}-${i}`} className="flex items-center whitespace-nowrap font-serif text-2xl italic text-indigo-dark md:text-4xl">
@@ -345,30 +360,30 @@ function BrandMarquee() {
 }
 
 function Agenda() {
+  useTr()
   return (
     <section className="overflow-hidden bg-rose-nude py-16 text-indigo-dark md:py-24">
       <div className="mx-auto max-w-7xl md:px-10 lg:px-16">
         <Reveal className="mb-10 flex flex-col gap-5 px-6 md:mb-14 md:flex-row md:items-end md:justify-between md:gap-12 md:px-0">
           <div>
-            <p className={`mb-4 text-indigo-dark/60 ${EYEBROW}`}>La agenda de diciembre</p>
+            <p className={`mb-4 text-indigo-dark/60 ${EYEBROW}`}>{tr("La agenda de diciembre", "The December diary")}</p>
             <h2 className="text-balance font-serif text-4xl font-light leading-[1.05] md:text-6xl">
-              Un bolso para <span className="italic">cada noche.</span>
+              {tr("Un bolso para", "A bag for")}{" "}<span className="italic">{tr("cada noche.", "every night.")}</span>
             </h2>
           </div>
           <div className="max-w-md md:pb-2">
             <p className="text-pretty text-base leading-relaxed text-indigo-dark/70">
-              Tú pones el plan y eliges el bolso. Te lo enviamos a casa, lo llevas esa noche y lo cambias por el siguiente
-              cuando quieras.
+              {tr("Tú pones el plan y eliges el bolso. Te lo enviamos a casa, lo llevas esa noche y lo cambias por el siguiente cuando quieras.", "You make the plan and choose the bag. We send it to your home, you carry it that night and swap it for the next one whenever you like.")}
             </p>
             <p className="mt-4 text-pretty font-serif text-lg leading-snug md:text-xl">
-              Un bolso para cada noche con Petite: 19,99 €/mes sin permanencia + un Pase de Bolso de 7 días desde 52 €.
+              {tr("Un bolso para cada noche con Petite: 19,99 €/mes sin permanencia + un Pase de Bolso de 7 días desde 52 €.", "A bag for every night with Petite: €19.99/month with no minimum term + a 7-day Bag Pass from €52.")}
             </p>
             <Link
               href="/catalog"
               onClick={() => trackEvent("navidad_agenda_click", { target: "catalog" })}
               className="group mt-6 inline-flex items-center justify-center gap-2 bg-indigo-dark px-7 py-4 text-xs font-medium uppercase tracking-[0.25em] text-white transition hover:bg-indigo-dark/85"
             >
-              Elegir mi bolso para esa noche
+              {tr("Elegir mi bolso para esa noche", "Choose my bag for that night")}
               <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
             </Link>
           </div>
@@ -380,9 +395,9 @@ function Agenda() {
               <article className="group flex h-full flex-col bg-white p-5 shadow-[0_30px_60px_-40px_rgba(26,26,75,0.45)] md:p-6">
                 <div className="flex items-start justify-between gap-3">
                   <p className="font-serif text-7xl leading-[0.85] md:text-8xl">{night.day}</p>
-                  <p className={`pt-1 text-right text-gold-prive ${EYEBROW}`}>{night.month}</p>
+                  <p className={`pt-1 text-right text-gold-prive ${EYEBROW}`}>{tr(night.month, night.monthEn)}</p>
                 </div>
-                <p className="mt-3 font-serif text-2xl italic text-indigo-dark/75">{night.occasion}</p>
+                <p className="mt-3 font-serif text-2xl italic text-indigo-dark/75">{tr(night.occasion, night.occasionEn)}</p>
                 <div className="relative my-4 aspect-square overflow-hidden">
                   <Image
                     src={night.image}
@@ -395,7 +410,7 @@ function Agenda() {
                 <div className="mt-auto border-t border-indigo-dark/10 pt-4">
                   <p className={`text-indigo-dark/60 ${EYEBROW}`}>{night.brand}</p>
                   <p className="mt-1 font-serif text-xl">{night.model}</p>
-                  <p className={`mt-2 text-gold-prive ${EYEBROW}`}>Pase {night.tier} · 7 días</p>
+                  <p className={`mt-2 text-gold-prive ${EYEBROW}`}>{tr("Pase", "")}{" "}{night.tier}{" "}{tr("· 7 días", "Pass · 7 days")}</p>
                 </div>
               </article>
             </Reveal>
@@ -409,18 +424,18 @@ function Agenda() {
             >
               <Image
                 src="/images/luxury-closet-hero.jpg"
-                alt="Armario con bolsos de lujo de distintas marcas"
+                alt={tr("Armario con bolsos de lujo de distintas marcas", "Wardrobe with luxury bags from different brands")}
                 fill
                 sizes="(max-width: 768px) 78vw, (max-width: 1024px) 45vw, 22vw"
                 className="object-cover opacity-70 transition-transform duration-700 group-hover:scale-105"
               />
               <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-indigo-dark via-indigo-dark/70 to-indigo-dark/10" />
-              <span className={`relative mb-3 text-gold-prive ${EYEBROW}`}>Y el resto del año</span>
+              <span className={`relative mb-3 text-gold-prive ${EYEBROW}`}>{tr("Y el resto del año", "And the rest of the year")}</span>
               <span className="relative mb-6 font-serif text-3xl font-light leading-tight">
-                Un armario <span className="italic">entero</span> para elegir.
+                {tr("Un armario", "A whole")}{" "}<span className="italic">{tr("entero", "wardrobe")}</span>{" "}{tr("para elegir.", "to choose from.")}
               </span>
               <span className="relative inline-flex items-center gap-2 text-xs font-medium uppercase tracking-[0.3em]">
-                Elegir membresía
+                {tr("Elegir membresía", "Choose membership")}
                 <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
               </span>
             </a>
@@ -432,6 +447,7 @@ function Agenda() {
 }
 
 function Cupon() {
+  useTr()
   const [copied, setCopied] = useState(false)
 
   const handleCopy = () => {
@@ -444,14 +460,14 @@ function Cupon() {
   return (
     <section id="para-ti" className="scroll-mt-24 bg-white px-6 pt-16 md:px-10 md:pt-24">
       <Reveal className="mx-auto max-w-4xl">
-        <p className={`mb-6 text-center text-indigo-dark/60 ${EYEBROW}`}>Para ti · Oferta de Navidad</p>
+        <p className={`mb-6 text-center text-indigo-dark/60 ${EYEBROW}`}>{tr("Para ti · Oferta de Navidad", "For you · Christmas offer")}</p>
 
         <div className="relative flex flex-col bg-indigo-dark text-white shadow-[0_40px_80px_-40px_rgba(26,26,75,0.6)] sm:flex-row">
           <div className="flex flex-col items-center justify-center px-8 py-9 text-center sm:w-2/5 md:py-12">
             <p className="font-serif text-7xl leading-none text-rose-pastel md:text-8xl">
               −50<span className="text-4xl md:text-5xl">%</span>
             </p>
-            <p className={`mt-4 text-white/80 ${EYEBROW}`}>En tu primer mes</p>
+            <p className={`mt-4 text-white/80 ${EYEBROW}`}>{tr("En tu primer mes", "On your first month")}</p>
           </div>
 
           <div aria-hidden="true" className="relative h-0 border-t border-dashed border-gold-prive/70 sm:h-auto sm:w-0 sm:border-l sm:border-t-0">
@@ -460,9 +476,9 @@ function Cupon() {
           </div>
 
           <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 py-9 text-center sm:items-start sm:px-12 sm:text-left md:py-12">
-            <p className={`text-gold-prive ${EYEBROW}`}>Código de Navidad</p>
+            <p className={`text-gold-prive ${EYEBROW}`}>{tr("Código de Navidad", "Christmas code")}</p>
             <p className="font-serif text-xl leading-snug text-white/90 md:text-2xl">
-              Primer mes al 50 % con
+              {tr("Primer mes al 50 % con", "First month 50% off with")}
               <span className="mt-2 block text-4xl tracking-[0.2em] text-white md:text-5xl">{CODIGO_DESCUENTO}</span>
             </p>
             <button
@@ -471,7 +487,7 @@ function Cupon() {
               className="inline-flex items-center gap-2 border border-white/70 px-5 py-3 text-[11px] font-medium uppercase tracking-[0.25em] transition hover:bg-white hover:text-indigo-dark"
             >
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-              <span aria-live="polite">{copied ? "Copiado" : "Copiar código"}</span>
+              <span aria-live="polite">{copied ? tr("Copiado", "Copied") : tr("Copiar código", "Copy code")}</span>
             </button>
           </div>
         </div>
@@ -482,17 +498,19 @@ function Cupon() {
 
 // Solo se muestra mientras dura la promoción; se comprueba en el navegador porque la página se genera antes.
 function GiftPromoNote() {
+  useTr()
   const [active, setActive] = useState(false)
   useEffect(() => setActive(giftCardPrice(10000, new Date()).promoId !== null), [])
   if (!active) return null
   return (
     <p className="mb-4 inline-block bg-rose-pastel px-4 py-2 text-xs font-medium uppercase tracking-[0.2em] text-indigo-dark">
-      Gift Card -{GIFT_CARD_PROMO.percent} % hasta Reyes
+      {tr("Gift Card -", "Gift Card -")}{GIFT_CARD_PROMO.percent}{" "}{tr("% hasta Reyes", "% until 6 January")}
     </p>
   )
 }
 
 function ParaRegalar() {
+  useTr()
   return (
     <section id="para-regalar" className="scroll-mt-20 overflow-hidden bg-indigo-dark text-white">
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-14 px-6 py-20 md:flex-row md:gap-16 md:px-10 md:py-28 lg:gap-24">
@@ -501,7 +519,7 @@ function ParaRegalar() {
           <div className="relative aspect-[1092/1282] -rotate-3 overflow-hidden shadow-2xl">
             <Image
               src="https://h0ayghjex33jktep.public.blob.vercel-storage.com/blog-images/giftcard%20sp.png"
-              alt="Gift Card de Semzo Privé en su estuche azul marino sobre satén dorado"
+              alt={tr("Gift Card de Semzo Privé en su estuche azul marino sobre satén dorado", "Semzo Privé Gift Card in its navy blue case on golden satin")}
               fill
               sizes="(max-width: 768px) 70vw, 36vw"
               className="object-cover"
@@ -512,24 +530,24 @@ function ParaRegalar() {
         <Reveal delay={120} className="flex flex-col items-start">
           <p className={`mb-5 flex items-center gap-3 text-gold-prive ${EYEBROW}`}>
             <span aria-hidden="true" className="h-px w-10 bg-gold-prive" />
-            Para regalar
+            {tr("Para regalar", "To give")}
           </p>
           <h2 className="mb-6 text-balance font-serif text-4xl font-light leading-[1.05] md:text-5xl lg:text-6xl">
-            El regalo que <span className="italic text-rose-pastel">no se queda</span> en el armario.
+            {tr("El regalo que", "The gift that")}{" "}<span className="italic text-rose-pastel">{tr("no se queda", "doesn't sit")}</span>{" "}{tr("en el armario.", "in the wardrobe.")}
           </h2>
           <p className="mb-3 text-pretty font-serif text-lg leading-relaxed text-white/90 md:text-xl">
-            {"Regala un mes de L'Essentiel, Signature o Privé."}
+            {tr("Regala un mes de L'Essentiel, Signature o Privé.", "Give a month of L'Essentiel, Signature or Privé.")}
           </p>
           <GiftPromoNote />
           <p className="mb-8 max-w-md text-pretty text-sm leading-relaxed text-white/70 md:text-base">
-            Ella elige el bolso de lujo que quiere llevar, se lo enviamos a casa y lo cambia cuando quiera.
+            {tr("Ella elige el bolso de lujo que quiere llevar, se lo enviamos a casa y lo cambia cuando quiera.", "She chooses the luxury bag she wants to carry, we send it to her home and she changes it whenever she likes.")}
           </p>
 
           <dl className="mb-9 grid w-full max-w-lg grid-cols-3 divide-x divide-white/15 border-y border-white/15 py-5">
             {giftFacts.map((fact) => (
               <div key={fact.label} className="px-3 first:pl-0 md:px-5">
-                <dt className="text-[10px] font-medium uppercase tracking-[0.25em] text-gold-prive">{fact.label}</dt>
-                <dd className="mt-1 font-serif text-base md:text-lg">{fact.value}</dd>
+                <dt className="text-[10px] font-medium uppercase tracking-[0.25em] text-gold-prive">{tr(fact.label, fact.labelEn)}</dt>
+                <dd className="mt-1 font-serif text-base md:text-lg">{tr(fact.value, fact.valueEn)}</dd>
               </div>
             ))}
           </dl>
@@ -539,7 +557,7 @@ function ParaRegalar() {
             onClick={() => trackEvent("cta_gift_card_click", { page: "navidad" })}
             className="group inline-flex items-center justify-center gap-2 bg-rose-pastel px-9 py-4 text-xs font-medium uppercase tracking-[0.3em] text-indigo-dark transition hover:bg-white"
           >
-            Regalar una Gift Card
+            {tr("Regalar una Gift Card", "Give a Gift Card")}
             <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
           </Link>
         </Reveal>
@@ -549,18 +567,19 @@ function ParaRegalar() {
 }
 
 function FechasEntrega() {
+  useTr()
   return (
     <section className="bg-rose-nude text-indigo-dark">
       <div className="mx-auto max-w-6xl px-6 py-10 md:px-10 md:py-12">
-        <p className={`mb-7 text-center text-indigo-dark/70 md:mb-8 ${EYEBROW}`}>Fechas de entrega</p>
+        <p className={`mb-7 text-center text-indigo-dark/70 md:mb-8 ${EYEBROW}`}>{tr("Fechas de entrega", "Delivery dates")}</p>
 
         <div className="grid gap-8 md:grid-cols-2 md:gap-0 md:divide-x md:divide-indigo-dark/15">
           <Reveal className="flex items-center gap-6 md:pr-10 lg:gap-8">
             <p className="font-serif text-6xl leading-[0.8] lg:text-7xl">18</p>
             <div>
-              <p className={`mb-2 text-indigo-dark/70 ${EYEBROW}`}>Tu bolso</p>
+              <p className={`mb-2 text-indigo-dark/70 ${EYEBROW}`}>{tr("Tu bolso", "Your bag")}</p>
               <p className="text-pretty font-serif text-xl leading-snug lg:text-2xl">
-                Pide antes del <span className="italic">viernes 18</span> y lo recibes antes de Nochebuena.
+                {tr("Pide antes del", "Order before")}{" "}<span className="italic">{tr("viernes 18", "Friday the 18th")}</span>{" "}{tr("y lo recibes antes de Nochebuena.", "and receive it before Christmas Eve.")}
               </p>
             </div>
           </Reveal>
@@ -568,9 +587,9 @@ function FechasEntrega() {
           <Reveal delay={120} className="flex items-center gap-6 md:pl-10 lg:gap-8">
             <p className="font-serif text-6xl leading-[0.8] lg:text-7xl">6</p>
             <div>
-              <p className={`mb-2 text-indigo-dark/70 ${EYEBROW}`}>Gift Card digital</p>
+              <p className={`mb-2 text-indigo-dark/70 ${EYEBROW}`}>{tr("Gift Card digital", "Digital Gift Card")}</p>
               <p className="text-pretty font-serif text-xl leading-snug lg:text-2xl">
-                Al momento, <span className="italic">hasta Reyes.</span>
+                {tr("Al momento,", "Instantly,")}{" "}<span className="italic">{tr("hasta Reyes.", "until 6 January.")}</span>
               </p>
             </div>
           </Reveal>
@@ -578,12 +597,12 @@ function FechasEntrega() {
 
         <Reveal className="mt-8 border-t border-indigo-dark/15 pt-7 md:mt-10 md:pt-8">
           <p className="text-pretty text-center font-serif text-lg leading-snug lg:text-xl">
-            Pase para Nochebuena: pide antes del <span className="italic">viernes 18</span>.
+            {tr("Pase para Nochebuena: pide antes del", "Pass for Christmas Eve: order before")}{" "}<span className="italic">{tr("viernes 18", "Friday the 18th")}</span>.
             <span aria-hidden="true" className="mx-3 hidden text-gold-prive md:inline">
               ·
             </span>
             <br className="md:hidden" />
-            Pase para Nochevieja: pide antes del <span className="italic">lunes 28</span>.
+            {tr("Pase para Nochevieja: pide antes del", "Pass for New Year's Eve: order before")}{" "}<span className="italic">{tr("lunes 28", "Monday the 28th")}</span>.
           </p>
         </Reveal>
       </div>
@@ -592,11 +611,12 @@ function FechasEntrega() {
 }
 
 function CierreFinal() {
+  useTr()
   return (
     <section className="relative flex min-h-[32rem] items-center overflow-hidden bg-indigo-dark text-white md:min-h-[38rem]">
       <Image
         src="/images/hero-luxury-bags-flatlay.jpeg"
-        alt="Bolsos de lujo de Chanel, Dior y Bottega Veneta"
+        alt={tr("Bolsos de lujo de Chanel, Dior y Bottega Veneta", "Luxury bags by Chanel, Dior and Bottega Veneta")}
         fill
         sizes="100vw"
         className="object-cover"
@@ -604,12 +624,12 @@ function CierreFinal() {
       <div aria-hidden="true" className="absolute inset-0 bg-indigo-dark/80" />
 
       <Reveal className="relative mx-auto flex max-w-3xl flex-col items-center px-6 py-20 text-center">
-        <p className={`mb-6 text-white/80 ${EYEBROW}`}>Alquiler de bolsos de lujo por membresía</p>
+        <p className={`mb-6 text-white/80 ${EYEBROW}`}>{tr("Alquiler de bolsos de lujo por membresía", "Luxury bag rental by membership")}</p>
         <h2 className="nv-headline-shadow mb-6 text-balance font-serif text-5xl font-light leading-[0.95] md:text-7xl">
-          Diciembre, <span className="italic text-rose-pastel">sin elegir.</span>
+          {tr("Diciembre,", "December,")}{" "}<span className="italic text-rose-pastel">{tr("sin elegir.", "no picking just one.")}</span>
         </h2>
         <p className="mb-9 text-pretty font-serif text-lg leading-relaxed text-white/90 md:text-xl">
-          Primer mes al 50 % con <span className="font-bold tracking-[0.15em] text-rose-pastel">{CODIGO_DESCUENTO}</span>
+          {tr("Primer mes al 50 % con", "First month 50% off with")}{" "}<span className="font-bold tracking-[0.15em] text-rose-pastel">{CODIGO_DESCUENTO}</span>
         </p>
         <div className="flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
           <a
@@ -617,7 +637,7 @@ function CierreFinal() {
             onClick={() => trackEvent("navidad_final_click", { target: "para_ti" })}
             className="group inline-flex items-center justify-center gap-2 bg-rose-pastel px-9 py-4 text-xs font-medium uppercase tracking-[0.3em] text-indigo-dark transition hover:bg-white"
           >
-            Elegir membresía
+            {tr("Elegir membresía", "Choose membership")}
             <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
           </a>
           <Link
@@ -625,7 +645,7 @@ function CierreFinal() {
             onClick={() => trackEvent("cta_gift_card_click", { page: "navidad", position: "final" })}
             className="group inline-flex items-center justify-center gap-2 border border-white/80 px-9 py-4 text-xs font-medium uppercase tracking-[0.3em] text-white transition hover:bg-white hover:text-indigo-dark"
           >
-            Regalar una Gift Card
+            {tr("Regalar una Gift Card", "Give a Gift Card")}
             <ArrowRight className="h-3.5 w-3.5 transition group-hover:translate-x-1" />
           </Link>
         </div>
@@ -635,6 +655,7 @@ function CierreFinal() {
 }
 
 export default function NavidadClient() {
+  useTr()
   return (
     <main className="min-h-screen bg-white text-indigo-dark">
       <LpHeader />
@@ -657,9 +678,9 @@ export default function NavidadClient() {
 
       <section className="border-b border-indigo-dark/10 bg-white">
         <ul className="mx-auto flex max-w-5xl flex-col items-center justify-center gap-y-2 px-6 py-6 text-center md:flex-row md:gap-x-8 md:px-10">
-          {footerItems.map((label, i) => (
+          {footerItems.map(([label, labelEn], i) => (
             <li key={label} className="flex items-center gap-x-8 text-[11px] uppercase tracking-[0.25em] text-indigo-dark/70">
-              {label}
+              {tr(label, labelEn)}
               {i < footerItems.length - 1 ? (
                 <span aria-hidden="true" className="hidden text-gold-prive md:inline">
                   ·
@@ -671,7 +692,7 @@ export default function NavidadClient() {
       </section>
 
       <footer className="bg-rose-nude px-6 py-5 text-center md:px-10">
-        <p className="text-xs text-indigo-dark/60">© {new Date().getFullYear()} Semzo Privé. Todos los derechos reservados.</p>
+        <p className="text-xs text-indigo-dark/60">© {new Date().getFullYear()}{" "}{tr("Semzo Privé. Todos los derechos reservados.", "Semzo Privé. All rights reserved.")}</p>
       </footer>
     </main>
   )

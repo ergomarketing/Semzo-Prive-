@@ -3,6 +3,7 @@ import Image from "next/image"
 import Link from "next/link"
 import { notFound } from "next/navigation"
 import { createClient } from "@supabase/supabase-js"
+import { T, HideInEnglish } from "@/app/components/tr-text"
 import { BRAND_PAGES } from "@/lib/brand-pages"
 import { listPosts } from "@/lib/blog-supabase"
 import { publicBlogSlug } from "@/lib/blog-slug-map"
@@ -60,6 +61,34 @@ const CONTENT = {
   },
 } as const
 
+// Lo mismo en inglés. Los metadatos y los datos estructurados siguen en español (son para Google España).
+const CONTENT_EN: Record<keyof typeof CONTENT, { h1: string; intro: string; storyTitle: string; story: string[]; faqs: { q: string; a: string }[] }> = {
+  chanel: {
+    h1: "Chanel bag rental",
+    intro:
+      "Quilted leather, interwoven chain and double C. At SEMZO PRIVÉ you carry an authentic Chanel with a monthly membership, without buying it: you choose the bag, receive it at home and change it whenever you like.",
+    storyTitle: "Why a Chanel never goes out of style",
+    story: [
+      "Gabrielle Chanel presented the 2.55 in February 1955, and it takes its name from that date. The chain let you hang it from the shoulder and keep your hands free, unusual for an elegant bag of the time.",
+      "Karl Lagerfeld, at the head of the house from 1983, turned the double C into the flap clasp. Between those two gestures lies much of what we recognise today as a Chanel bag: the quilting, the chain threaded with leather and a clasp you can spot from a distance.",
+    ],
+    faqs: [
+      {
+        q: "How much does it cost to rent a Chanel bag?",
+        a: "It depends on the model: with the Signature membership from €149 a month and with the Privé membership from €279 a month. With Petite (€19.99 a month) you can order a weekly pass, paid separately: €99 for a Signature bag and €137 for a Privé one.",
+      },
+      {
+        q: "Are the Chanel bags authentic?",
+        a: "Yes. Every piece is checked and authenticated before joining the collection and inspected again between rentals.",
+      },
+      {
+        q: "Are shipping and insurance included?",
+        a: "Yes, shipping and insurance are included in your membership.",
+      },
+    ],
+  },
+}
+
 type PageProps = { params: Promise<{ marca: string }> }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
@@ -95,6 +124,7 @@ export default async function BrandPage({ params }: PageProps) {
   const brand = BRAND_PAGES[marca]
   const c = CONTENT[marca as keyof typeof CONTENT]
   if (!brand || !c) notFound()
+  const en = CONTENT_EN[marca as keyof typeof CONTENT]
 
   const [bags, allPosts] = await Promise.all([getBags(brand), listPosts()])
   const posts = c.posts
@@ -145,20 +175,20 @@ export default async function BrandPage({ params }: PageProps) {
       <section style={{ backgroundColor: BLUSH }}>
         <div className="container mx-auto px-4 py-14 md:py-20">
           <nav aria-label="Ruta de navegación" className="mb-8 text-sm text-slate-500">
-            <Link href="/" className="hover:underline">Inicio</Link> <span className="mx-1 text-slate-300">/</span>{" "}
-            <Link href="/catalog" className="hover:underline">Catálogo</Link> <span className="mx-1 text-slate-300">/</span>{" "}
+            <Link href="/" className="hover:underline"><T es="Inicio" en="Home" /></Link> <span className="mx-1 text-slate-300">/</span>{" "}
+            <Link href="/catalog" className="hover:underline"><T es="Catálogo" en="Catalogue" /></Link> <span className="mx-1 text-slate-300">/</span>{" "}
             <span aria-current="page" className="text-slate-700">{brand}</span>
           </nav>
-          <h1 className="font-serif text-4xl md:text-6xl font-light leading-tight mb-6" style={{ color: INK }}>{c.h1}</h1>
-          <p className="text-lg font-light leading-relaxed text-slate-600 max-w-2xl mb-8">{c.intro}</p>
+          <h1 className="font-serif text-4xl md:text-6xl font-light leading-tight mb-6" style={{ color: INK }}><T es={c.h1} en={en.h1} /></h1>
+          <p className="text-lg font-light leading-relaxed text-slate-600 max-w-2xl mb-8"><T es={c.intro} en={en.intro} /></p>
           <Link href="/membresias" className="inline-block px-8 py-4 text-sm uppercase tracking-widest text-white" style={{ backgroundColor: INK }}>
-            Ver membresías
+            <T es="Ver membresías" en="View memberships" />
           </Link>
         </div>
       </section>
 
       <section className="container mx-auto px-4 py-16">
-        <h2 className="font-serif text-3xl md:text-4xl font-light mb-10" style={{ color: INK }}>Nuestros bolsos {brand}</h2>
+        <h2 className="font-serif text-3xl md:text-4xl font-light mb-10" style={{ color: INK }}><T es={`Nuestros bolsos ${brand}`} en={`Our ${brand} bags`} /></h2>
         <ul className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-10 md:gap-x-8">
           {items.map((bag) => (
             <li key={bag.id}>
@@ -173,41 +203,45 @@ export default async function BrandPage({ params }: PageProps) {
                   />
                 </div>
                 <h3 className="font-serif text-lg md:text-xl font-light" style={{ color: INK }}>{bag.model}</h3>
-                <p className="text-sm text-slate-600">Membresía {bag.plan} · {bag.fee} €/mes</p>
-                <p className="text-sm text-slate-500">{bag.available ? "Disponible" : "Fuera con miembro"}</p>
+                <p className="text-sm text-slate-600">
+                  <T es={`Membresía ${bag.plan} · ${bag.fee} €/mes`} en={`${bag.plan} membership · €${bag.fee}/month`} />
+                </p>
+                <p className="text-sm text-slate-500">{bag.available ? <T es="Disponible" en="Available" /> : <T es="Fuera con miembro" en="Out with a member" />}</p>
               </Link>
             </li>
           ))}
         </ul>
         <p className="mt-12">
-          <Link href="/catalog" className="underline underline-offset-4" style={{ color: INK }}>Ver todo el catálogo</Link>
+          <Link href="/catalog" className="underline underline-offset-4" style={{ color: INK }}><T es="Ver todo el catálogo" en="View the whole catalogue" /></Link>
         </p>
       </section>
 
       <section style={{ backgroundColor: BLUSH }}>
         <div className="container mx-auto px-4 py-16 grid md:grid-cols-2 gap-10">
-          <h2 className="font-serif text-3xl md:text-4xl font-light" style={{ color: INK }}>{c.storyTitle}</h2>
+          <h2 className="font-serif text-3xl md:text-4xl font-light" style={{ color: INK }}><T es={c.storyTitle} en={en.storyTitle} /></h2>
           <div className="space-y-5 text-lg font-light leading-relaxed text-slate-600">
-            {c.story.map((p) => (
-              <p key={p}>{p}</p>
+            {c.story.map((p, i) => (
+              <p key={p}><T es={p} en={en.story[i]} /></p>
             ))}
           </div>
         </div>
       </section>
 
       <section className="container mx-auto px-4 py-16 grid md:grid-cols-2 gap-10">
-        <h2 className="font-serif text-3xl md:text-4xl font-light" style={{ color: INK }}>Preguntas frecuentes</h2>
+        <h2 className="font-serif text-3xl md:text-4xl font-light" style={{ color: INK }}><T es="Preguntas frecuentes" en="Frequently asked questions" /></h2>
         <div className="space-y-8">
-          {c.faqs.map((f) => (
+          {c.faqs.map((f, i) => (
             <div key={f.q}>
-              <h3 className="font-serif text-xl font-light mb-2" style={{ color: INK }}>{f.q}</h3>
-              <p className="text-slate-600 leading-relaxed">{f.a}</p>
+              <h3 className="font-serif text-xl font-light mb-2" style={{ color: INK }}><T es={f.q} en={en.faqs[i].q} /></h3>
+              <p className="text-slate-600 leading-relaxed"><T es={f.a} en={en.faqs[i].a} /></p>
             </div>
           ))}
         </div>
       </section>
 
+      {/* El Magazine está solo en español: en inglés no se enlaza. */}
       {posts.length > 0 && (
+        <HideInEnglish>
         <section className="container mx-auto px-4 pb-20">
           <h2 className="font-serif text-3xl md:text-4xl font-light mb-8" style={{ color: INK }}>Para leer sobre {brand}</h2>
           <ul className="grid md:grid-cols-2 gap-x-12 gap-y-5">
@@ -220,6 +254,7 @@ export default async function BrandPage({ params }: PageProps) {
             ))}
           </ul>
         </section>
+        </HideInEnglish>
       )}
     </main>
   )

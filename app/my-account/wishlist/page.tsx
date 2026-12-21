@@ -1,10 +1,13 @@
 "use client"
 
+import { useTr } from "@/app/hooks/useTr"
+import { tr } from "@/lib/tr"
 import { ArrowLeft } from "lucide-react"
 import Link from "next/link"
 import WishlistSystem from "@/app/components/wishlist-system"
 
 export default function WishlistPage() {
+  useTr()
   return (
     <div className="min-h-screen bg-gradient-to-b from-rose-nude/5 to-rose-pastel/3">
       {/* Header */}
@@ -15,7 +18,7 @@ export default function WishlistPage() {
               <Link href="/dashboard" className="text-slate-600 hover:text-slate-900">
                 <ArrowLeft className="h-5 w-5" />
               </Link>
-              <h1 className="font-serif text-2xl text-slate-900">Mi Wishlist</h1>
+              <h1 className="font-serif text-2xl text-slate-900">{tr("Mi Wishlist", "My Wishlist")}</h1>
             </div>
             <Link href="/" className="font-serif text-xl text-slate-900">
               Semzo Privé

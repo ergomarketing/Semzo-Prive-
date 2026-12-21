@@ -1,10 +1,15 @@
 "use client"
 
+import { trMsg } from "@/lib/tr-api"
+import { apiEn } from "@/lib/api-messages"
+import { useTr } from "@/app/hooks/useTr"
+import { tr } from "@/lib/tr"
 import { useState, type FormEvent } from "react"
 
 const SCORES = Array.from({ length: 11 }, (_, i) => i) // 0..10
 
 export default function FeedbackForm() {
+  useTr()
   const [rating, setRating] = useState<number | null>(null)
   const [comment, setComment] = useState("")
   const [consent, setConsent] = useState(false)
@@ -15,7 +20,7 @@ export default function FeedbackForm() {
     event.preventDefault()
 
     if (rating === null) {
-      setErrorMessage("Elige una puntuación del 0 al 10 antes de enviar.")
+      setErrorMessage(tr("Elige una puntuación del 0 al 10 antes de enviar.", "Choose a score from 0 to 10 before sending."))
       return
     }
 
@@ -31,12 +36,12 @@ export default function FeedbackForm() {
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}))
-        throw new Error(data.error || "No se pudo enviar tu opinión")
+        throw new Error(tr(data.error || "No se pudo enviar tu opinión", apiEn(data.error) ?? "We couldn't send your feedback"))
       }
 
       setStatus("done")
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "No se pudo enviar tu opinión")
+      setErrorMessage(error instanceof Error ? trMsg(error.message) : tr("No se pudo enviar tu opinión", "We couldn't send your feedback"))
       setStatus("idle")
     }
   }
@@ -44,12 +49,12 @@ export default function FeedbackForm() {
   if (status === "done") {
     return (
       <div className="max-w-lg w-full text-center">
-        <p className="text-xs uppercase tracking-widest text-indigo-dark mb-3 font-medium">Gracias</p>
+        <p className="text-xs uppercase tracking-widest text-indigo-dark mb-3 font-medium">{tr("Gracias", "Thank you")}</p>
         <h1 className="font-serif text-3xl md:text-4xl font-light text-slate-900 mb-4 leading-tight">
-          Tu opinión ha sido recibida
+          {tr("Tu opinión ha sido recibida", "We've received your feedback")}
         </h1>
         <p className="text-slate-600 leading-relaxed">
-          Erika y el equipo de SEMZO PRIVÉ la leerán personalmente. Gracias por ayudarnos a mejorar tu experiencia.
+          {tr("Erika y el equipo de SEMZO PRIVÉ la leerán personalmente. Gracias por ayudarnos a mejorar tu experiencia.", "Erika and the SEMZO PRIVÉ team will read it personally. Thank you for helping us improve your experience.")}
         </p>
       </div>
     )
@@ -58,17 +63,17 @@ export default function FeedbackForm() {
   return (
     <form onSubmit={handleSubmit} className="max-w-lg w-full">
       <div className="text-center mb-8">
-        <p className="text-xs uppercase tracking-widest text-indigo-dark mb-3 font-medium">Tu opinión cuenta</p>
+        <p className="text-xs uppercase tracking-widest text-indigo-dark mb-3 font-medium">{tr("Tu opinión cuenta", "Your opinion matters")}</p>
         <h1 className="font-serif text-3xl md:text-4xl font-light text-slate-900 leading-tight">
-          ¿Cómo fue tu experiencia?
+          {tr("¿Cómo fue tu experiencia?", "How was your experience?")}
         </h1>
         <p className="text-slate-600 mt-4 leading-relaxed">
-          ¿Qué probabilidad hay de que nos recomiendes a una amiga? Solo te llevará un momento.
+          {tr("¿Qué probabilidad hay de que nos recomiendes a una amiga? Solo te llevará un momento.", "How likely are you to recommend us to a friend? It only takes a moment.")}
         </p>
       </div>
 
       <fieldset className="mb-6">
-        <legend className="sr-only">Puntuación del 0 al 10</legend>
+        <legend className="sr-only">{tr("Puntuación del 0 al 10", "Score from 0 to 10")}</legend>
         <div className="grid grid-cols-11 gap-1.5">
           {SCORES.map((score) => (
             <button
@@ -87,14 +92,14 @@ export default function FeedbackForm() {
           ))}
         </div>
         <div className="flex justify-between text-xs text-slate-500 mt-2">
-          <span>Nada probable</span>
-          <span>Muy probable</span>
+          <span>{tr("Nada probable", "Not at all likely")}</span>
+          <span>{tr("Muy probable", "Very likely")}</span>
         </div>
       </fieldset>
 
       <div className="mb-6">
         <label htmlFor="comment" className="block text-sm font-medium text-slate-700 mb-2">
-          ¿Algo que quieras contarnos? (opcional)
+          {tr("¿Algo que quieras contarnos? (opcional)", "Anything you'd like to tell us? (optional)")}
         </label>
         <textarea
           id="comment"
@@ -103,7 +108,7 @@ export default function FeedbackForm() {
           rows={4}
           maxLength={2000}
           className="w-full rounded-md border border-slate-200 p-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-pastel"
-          placeholder="Cuéntanos qué te encantó o qué podríamos mejorar"
+          placeholder={tr("Cuéntanos qué te encantó o qué podríamos mejorar", "Tell us what you loved or what we could improve")}
         />
       </div>
 
@@ -114,7 +119,7 @@ export default function FeedbackForm() {
           onChange={(event) => setConsent(event.target.checked)}
           className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-dark focus:ring-rose-pastel"
         />
-        Autorizo que SEMZO PRIVÉ muestre mi opinión (con mi nombre e inicial) en la web.
+        {tr("Autorizo que SEMZO PRIVÉ muestre mi opinión (con mi nombre e inicial) en la web.", "I allow SEMZO PRIVÉ to show my review (with my name and initial) on the website.")}
       </label>
 
       {errorMessage && (
@@ -128,7 +133,7 @@ export default function FeedbackForm() {
         disabled={status === "submitting"}
         className="w-full bg-indigo-dark text-white py-3 rounded-md text-sm uppercase tracking-widest font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
       >
-        {status === "submitting" ? "Enviando..." : "Dejar mi opinión"}
+        {status === "submitting" ? "Enviando..." : tr("Dejar mi opinión", "Send my feedback")}
       </button>
     </form>
   )

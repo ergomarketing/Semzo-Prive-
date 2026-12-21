@@ -1,5 +1,9 @@
 "use client"
 
+import { trMsg } from "@/lib/tr-api"
+import { apiEn } from "@/lib/api-messages"
+import { useTr } from "@/app/hooks/useTr"
+import { tr } from "@/lib/tr"
 import React from "react"
 
 import { useState } from "react"
@@ -15,6 +19,7 @@ interface PasswordSettingsProps {
 }
 
 export function PasswordSettings({ hasPassword }: PasswordSettingsProps) {
+  useTr()
   const [currentPassword, setCurrentPassword] = useState("")
   const [newPassword, setNewPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
@@ -32,22 +37,22 @@ export function PasswordSettings({ hasPassword }: PasswordSettingsProps) {
 
     // Validaciones
     if (hasPassword && !currentPassword) {
-      setError("Ingresa tu contraseña actual")
+      setError(tr("Ingresa tu contraseña actual", "Enter your current password"))
       return
     }
 
     if (!newPassword) {
-      setError("Ingresa tu nueva contraseña")
+      setError(tr("Ingresa tu nueva contraseña", "Enter your new password"))
       return
     }
 
     if (newPassword.length < 8) {
-      setError("La contraseña debe tener al menos 8 caracteres")
+      setError(tr("La contraseña debe tener al menos 8 caracteres", "The password must be at least 8 characters long"))
       return
     }
 
     if (newPassword !== confirmPassword) {
-      setError("Las contraseñas no coinciden")
+      setError(tr("Las contraseñas no coinciden", "The passwords don't match"))
       return
     }
 
@@ -66,11 +71,11 @@ export function PasswordSettings({ hasPassword }: PasswordSettingsProps) {
       const data = await response.json()
 
       if (!response.ok) {
-        setError(data.error || "Error actualizando contraseña")
+        setError(tr(data.error || "Error actualizando contraseña", apiEn(data.error) ?? "Error updating password"))
         return
       }
 
-      setSuccess(data.message)
+      setSuccess(trMsg(data.message ?? ""))
       setCurrentPassword("")
       setNewPassword("")
       setConfirmPassword("")
@@ -81,7 +86,7 @@ export function PasswordSettings({ hasPassword }: PasswordSettingsProps) {
       }, 2000)
     } catch (err) {
       console.error("[v0] Error setting password:", err)
-      setError("Error de conexión. Inténtalo de nuevo.")
+      setError(tr("Error de conexión. Inténtalo de nuevo.", "Connection error. Please try again."))
     } finally {
       setLoading(false)
     }
@@ -90,25 +95,25 @@ export function PasswordSettings({ hasPassword }: PasswordSettingsProps) {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{hasPassword ? "Cambiar Contraseña" : "Establecer Contraseña"}</CardTitle>
+        <CardTitle>{hasPassword ? tr("Cambiar Contraseña", "Change Password") : tr("Establecer Contraseña", "Set Password")}</CardTitle>
         <CardDescription>
           {hasPassword
-            ? "Actualiza tu contraseña para acceder con email y contraseña"
-            : "Configura una contraseña para poder acceder con email además del código SMS"}
+            ? tr("Actualiza tu contraseña para acceder con email y contraseña", "Update your password to sign in with email and password")
+            : tr("Configura una contraseña para poder acceder con email además del código SMS", "Set a password so you can also sign in with your email, not just the SMS code")}
         </CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-4">
           {hasPassword && (
             <div className="space-y-2">
-              <Label htmlFor="current">Contraseña Actual</Label>
+              <Label htmlFor="current">{tr("Contraseña Actual", "Current Password")}</Label>
               <div className="relative">
                 <Input
                   id="current"
                   type={showCurrent ? "text" : "password"}
                   value={currentPassword}
                   onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="Tu contraseña actual"
+                  placeholder={tr("Tu contraseña actual", "Your current password")}
                   disabled={loading}
                 />
                 <button
@@ -123,14 +128,14 @@ export function PasswordSettings({ hasPassword }: PasswordSettingsProps) {
           )}
 
           <div className="space-y-2">
-            <Label htmlFor="new">Nueva Contraseña</Label>
+            <Label htmlFor="new">{tr("Nueva Contraseña", "New Password")}</Label>
             <div className="relative">
               <Input
                 id="new"
                 type={showNew ? "text" : "password"}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
-                placeholder="Mínimo 8 caracteres"
+                placeholder={tr("Mínimo 8 caracteres", "At least 8 characters")}
                 disabled={loading}
               />
               <button
@@ -144,14 +149,14 @@ export function PasswordSettings({ hasPassword }: PasswordSettingsProps) {
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="confirm">Confirmar Contraseña</Label>
+            <Label htmlFor="confirm">{tr("Confirmar Contraseña", "Confirm Password")}</Label>
             <div className="relative">
               <Input
                 id="confirm"
                 type={showConfirm ? "text" : "password"}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                placeholder="Repite tu contraseña"
+                placeholder={tr("Repite tu contraseña", "Repeat your password")}
                 disabled={loading}
               />
               <button
@@ -182,12 +187,12 @@ export function PasswordSettings({ hasPassword }: PasswordSettingsProps) {
             {loading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Guardando...
+                {tr("Guardando...", "Saving...")}
               </>
             ) : hasPassword ? (
-              "Cambiar Contraseña"
+              tr("Cambiar Contraseña", "Change Password")
             ) : (
-              "Establecer Contraseña"
+              tr("Establecer Contraseña", "Set Password")
             )}
           </Button>
         </form>

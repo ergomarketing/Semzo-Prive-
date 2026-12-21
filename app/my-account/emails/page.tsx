@@ -1,5 +1,7 @@
 "use client"
 
+import { useTr } from "@/app/hooks/useTr"
+import { dateLocale, tr } from "@/lib/tr"
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -15,6 +17,7 @@ interface EmailLog {
 }
 
 export default function UserEmailsPage() {
+  useTr()
   const [logs, setLogs] = useState<EmailLog[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -59,14 +62,14 @@ export default function UserEmailsPage() {
 
     return (
       <Badge className={variants[status as keyof typeof variants] || "bg-gray-100 text-gray-800"}>
-        {status === "sent" ? "Enviado" : status === "failed" ? "Fallido" : "Pendiente"}
+        {status === "sent" ? tr("Enviado", "Sent") : status === "failed" ? tr("Fallido", "Failed") : tr("Pendiente", "Pending")}
       </Badge>
     )
   }
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString)
-    return date.toLocaleString("es-ES", {
+    return date.toLocaleString(dateLocale(), {
       day: "2-digit",
       month: "2-digit",
       year: "numeric",
@@ -78,29 +81,29 @@ export default function UserEmailsPage() {
   return (
     <div className="container mx-auto py-10 space-y-6">
       <div>
-        <h1 className="text-3xl font-serif text-slate-900 mb-2">Mis Notificaciones</h1>
-        <p className="text-slate-600">Historial de emails y notificaciones enviadas a tu cuenta</p>
+        <h1 className="text-3xl font-serif text-slate-900 mb-2">{tr("Mis Notificaciones", "My Notifications")}</h1>
+        <p className="text-slate-600">{tr("Historial de emails y notificaciones enviadas a tu cuenta", "History of emails and notifications sent to your account")}</p>
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center">
             <Mail className="h-5 w-5 mr-2" />
-            Emails recibidos
+            {tr("Emails recibidos", "Emails received")}
           </CardTitle>
         </CardHeader>
         <CardContent>
           {loading ? (
             <div className="text-center py-8">
               <RefreshCw className="h-8 w-8 animate-spin mx-auto mb-4 text-slate-400" />
-              <p className="text-slate-600">Cargando notificaciones...</p>
+              <p className="text-slate-600">{tr("Cargando notificaciones...", "Loading notifications...")}</p>
             </div>
           ) : logs.length === 0 ? (
             <div className="text-center py-8">
               <Mail className="h-12 w-12 mx-auto mb-4 text-slate-400" />
-              <p className="text-slate-600">No tienes notificaciones aún</p>
+              <p className="text-slate-600">{tr("No tienes notificaciones aún", "You have no notifications yet")}</p>
               <p className="text-sm text-slate-500 mt-2">
-                Aquí aparecerán los emails importantes relacionados con tus reservas y membresía
+                {tr("Aquí aparecerán los emails importantes relacionados con tus reservas y membresía", "Important emails about your bookings and membership will appear here")}
               </p>
             </div>
           ) : (
@@ -134,12 +137,12 @@ export default function UserEmailsPage() {
 
       <Card className="bg-blue-50 border-blue-200">
         <CardContent className="p-6">
-          <h3 className="font-medium text-blue-900 mb-2">📋 Información</h3>
+          <h3 className="font-medium text-blue-900 mb-2">{tr("📋 Información", "📋 Information")}</h3>
           <div className="space-y-2 text-sm text-blue-700">
-            <p>• Aquí verás todos los emails importantes relacionados con tu cuenta</p>
-            <p>• Las notificaciones incluyen confirmaciones de reserva, recordatorios y más</p>
-            <p>• Si no recibes algún email, revisa tu carpeta de spam</p>
-            <p>• Para cualquier problema, contacta con nuestro servicio de atención al cliente</p>
+            <p>{tr("• Aquí verás todos los emails importantes relacionados con tu cuenta", "• Here you'll see all the important emails about your account")}</p>
+            <p>{tr("• Las notificaciones incluyen confirmaciones de reserva, recordatorios y más", "• Notifications include booking confirmations, reminders and more")}</p>
+            <p>{tr("• Si no recibes algún email, revisa tu carpeta de spam", "• If you don't receive an email, check your spam folder")}</p>
+            <p>{tr("• Para cualquier problema, contacta con nuestro servicio de atención al cliente", "• For any problem, contact our customer service")}</p>
           </div>
         </CardContent>
       </Card>

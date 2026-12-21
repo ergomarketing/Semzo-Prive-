@@ -1,5 +1,7 @@
 "use client"
 
+import { useTr } from "@/app/hooks/useTr"
+import { tr } from "@/lib/tr"
 import { useState, useEffect } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -8,6 +10,7 @@ import SetupIntentPayment from "@/components/setup-intent-payment"
 import { useAuth } from "@/app/hooks/useAuth"
 
 export default function PaymentMethodPage() {
+  useTr()
   const { user } = useAuth()
   const [membershipData, setMembershipData] = useState<any>(null)
   const [showAddCard, setShowAddCard] = useState(false)
@@ -37,14 +40,14 @@ export default function PaymentMethodPage() {
   }
 
   if (loading) {
-    return <div>Cargando...</div>
+    return <div>{tr("Cargando...", "Loading...")}</div>
   }
 
   const hasPaymentMethod = membershipData?.payment_method_verified
 
   return (
     <div className="container mx-auto px-4 py-8 max-w-4xl">
-      <h1 className="font-serif text-3xl text-slate-900 mb-8">Método de Pago</h1>
+      <h1 className="font-serif text-3xl text-slate-900 mb-8">{tr("Método de Pago", "Payment Method")}</h1>
 
       {!hasPaymentMethod && (
         <Card className="mb-6 border-amber-200 bg-amber-50">
@@ -52,14 +55,13 @@ export default function PaymentMethodPage() {
             <div className="flex items-start gap-3">
               <AlertTriangle className="h-5 w-5 text-amber-600 mt-0.5" />
               <div>
-                <h3 className="font-medium text-amber-900 mb-2">Método de pago requerido</h3>
+                <h3 className="font-medium text-amber-900 mb-2">{tr("Método de pago requerido", "Payment method required")}</h3>
                 <p className="text-sm text-amber-700 mb-4">
-                  Para mantener tu membresía activa, necesitas agregar un método de pago válido. No se realizará ningún
-                  cargo hasta tu próxima renovación.
+                  {tr("Para mantener tu membresía activa, necesitas agregar un método de pago válido. No se realizará ningún cargo hasta tu próxima renovación.", "To keep your membership active, you need to add a valid payment method. You won't be charged until your next renewal.")}
                 </p>
                 <Button onClick={() => setShowAddCard(true)} className="bg-indigo-dark text-white">
                   <CreditCard className="h-4 w-4 mr-2" />
-                  Agregar Tarjeta
+                  {tr("Agregar Tarjeta", "Add Card")}
                 </Button>
               </div>
             </div>
@@ -72,20 +74,20 @@ export default function PaymentMethodPage() {
           <CardHeader>
             <CardTitle className="flex items-center text-green-700">
               <CheckCircle2 className="h-5 w-5 mr-2" />
-              Método de Pago Activo
+              {tr("Método de Pago Activo", "Active Payment Method")}
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-slate-600">
-                  {membershipData.payment_method_brand?.toUpperCase()} terminada en{" "}
+                  {membershipData.payment_method_brand?.toUpperCase()}{" "}{tr("terminada en", "ending in")}{" "}
                   {membershipData.payment_method_last4}
                 </p>
-                <p className="text-sm text-slate-500 mt-1">Verificada y lista para pagos automáticos</p>
+                <p className="text-sm text-slate-500 mt-1">{tr("Verificada y lista para pagos automáticos", "Verified and ready for automatic payments")}</p>
               </div>
               <Button variant="outline" onClick={() => setShowAddCard(true)}>
-                Actualizar
+                {tr("Actualizar", "Update")}
               </Button>
             </div>
           </CardContent>

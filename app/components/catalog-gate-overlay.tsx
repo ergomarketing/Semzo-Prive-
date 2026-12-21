@@ -1,5 +1,7 @@
 "use client"
 
+import { tr } from "@/lib/tr"
+import { apiEn } from "@/lib/api-messages"
 import { useState } from "react"
 import Link from "next/link"
 import { Check, Copy, Loader2 } from "lucide-react"
@@ -87,12 +89,12 @@ export default function CatalogGateOverlay({ onUnlock }: CatalogGateOverlayProps
       })
       if (!res.ok) {
         const d = await res.json().catch(() => ({}))
-        throw new Error(d.error || t("errorRequest"))
+        throw new Error(tr(d.error || t("errorRequest"), apiEn(d.error) ?? t("errorRequest")))
       }
       trackEvent("catalog_gate_registered", { offer_shown: true })
       setDone(true)
     } catch (err: any) {
-      setError(err.message || t("errorUnexpected"))
+      setError(tr(err.message || t("errorUnexpected"), apiEn(err.message) ?? t("errorUnexpected")))
     } finally {
       setLoading(false)
     }

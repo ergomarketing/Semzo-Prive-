@@ -1,5 +1,7 @@
 "use client"
 
+import { useTr } from "@/app/hooks/useTr"
+import { tr } from "@/lib/tr"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -16,6 +18,7 @@ interface NewsletterPreferences {
 }
 
 export default function NewsletterSystem() {
+  useTr()
   const [email, setEmail] = useState("")
   const [isSubscribed, setIsSubscribed] = useState(false)
   const [preferences, setPreferences] = useState<NewsletterPreferences>({
@@ -53,13 +56,13 @@ export default function NewsletterSystem() {
           <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <Mail className="h-8 w-8 text-green-600" />
           </div>
-          <h3 className="text-2xl font-serif text-indigo-dark mb-2">¡Bienvenida a la familia Semzo!</h3>
+          <h3 className="text-2xl font-serif text-indigo-dark mb-2">{tr("¡Bienvenida a la familia Semzo!", "Welcome to the Semzo family!")}</h3>
           <p className="text-slate-700 mb-4">
-            Te has suscrito exitosamente a nuestro newsletter. Recibirás contenido exclusivo y las últimas novedades.
+            {tr("Te has suscrito exitosamente a nuestro newsletter. Recibirás contenido exclusivo y las últimas novedades.", "You've subscribed to our newsletter. You'll receive exclusive content and the latest news.")}
           </p>
           <div className="bg-white/50 rounded-lg p-4 mb-4">
             <p className="text-sm text-slate-600">
-              <strong>🎁 Regalo de bienvenida:</strong> Recibirás un código de descuento del 10% en tu primer mes.
+              <strong>{tr("🎁 Regalo de bienvenida:", "🎁 Welcome gift:")}</strong>{" "}{tr("Recibirás un código de descuento del 10% en tu primer mes.", "You'll receive a 10% discount code for your first month.")}
             </p>
           </div>
           <Button
@@ -67,7 +70,7 @@ export default function NewsletterSystem() {
             onClick={() => setIsSubscribed(false)}
             className="border-indigo-dark text-indigo-dark hover:bg-indigo-dark hover:text-white"
           >
-            Modificar preferencias
+            {tr("Modificar preferencias", "Change preferences")}
           </Button>
         </CardContent>
       </Card>
@@ -81,10 +84,10 @@ export default function NewsletterSystem() {
         <CardHeader className="text-center">
           <CardTitle className="flex items-center justify-center gap-2 text-2xl font-serif">
             <Mail className="h-6 w-6" />
-            Newsletter Exclusivo
+            {tr("Newsletter Exclusivo", "Exclusive Newsletter")}
           </CardTitle>
           <p className="opacity-90 mt-2">
-            Sé la primera en conocer las nuevas colecciones, ofertas exclusivas y consejos de estilo.
+            {tr("Sé la primera en conocer las nuevas colecciones, ofertas exclusivas y consejos de estilo.", "Be the first to hear about new collections, exclusive offers and style tips.")}
           </p>
         </CardHeader>
       </Card>
@@ -92,7 +95,7 @@ export default function NewsletterSystem() {
       {/* Subscription Form */}
       <Card className="border-0 shadow-md">
         <CardHeader>
-          <CardTitle className="text-lg font-serif text-indigo-dark">Suscríbete ahora</CardTitle>
+          <CardTitle className="text-lg font-serif text-indigo-dark">{tr("Suscríbete ahora", "Subscribe now")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex gap-2">
@@ -108,7 +111,7 @@ export default function NewsletterSystem() {
               disabled={!email || isLoading}
               className="bg-indigo-dark text-white hover:bg-indigo-dark/90"
             >
-              {isLoading ? "Suscribiendo..." : "Suscribirse"}
+              {isLoading ? "Suscribiendo..." : tr("Suscribirse", "Subscribe")}
             </Button>
           </div>
         </CardContent>
@@ -117,8 +120,8 @@ export default function NewsletterSystem() {
       {/* Preferences */}
       <Card className="border-0 shadow-md">
         <CardHeader>
-          <CardTitle className="text-lg font-serif text-indigo-dark">Personaliza tu experiencia</CardTitle>
-          <p className="text-sm text-slate-600">Elige qué tipo de contenido quieres recibir:</p>
+          <CardTitle className="text-lg font-serif text-indigo-dark">{tr("Personaliza tu experiencia", "Personalise your experience")}</CardTitle>
+          <p className="text-sm text-slate-600">{tr("Elige qué tipo de contenido quieres recibir:", "Choose the kind of content you'd like to receive:")}</p>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-3">
@@ -131,7 +134,7 @@ export default function NewsletterSystem() {
               <div className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-rose-500" />
                 <label htmlFor="newArrivals" className="text-sm font-medium">
-                  Nuevas llegadas y colecciones
+                  {tr("Nuevas llegadas y colecciones", "New arrivals and collections")}
                 </label>
               </div>
             </div>
@@ -145,7 +148,7 @@ export default function NewsletterSystem() {
               <div className="flex items-center gap-2">
                 <Gift className="h-4 w-4 text-amber-500" />
                 <label htmlFor="exclusiveOffers" className="text-sm font-medium">
-                  Ofertas exclusivas y descuentos
+                  {tr("Ofertas exclusivas y descuentos", "Exclusive offers and discounts")}
                 </label>
               </div>
             </div>
@@ -159,7 +162,7 @@ export default function NewsletterSystem() {
               <div className="flex items-center gap-2">
                 <span className="h-4 w-4 text-indigo-500">✨</span>
                 <label htmlFor="styleGuides" className="text-sm font-medium">
-                  Guías de estilo y tendencias
+                  {tr("Guías de estilo y tendencias", "Style guides and trends")}
                 </label>
               </div>
             </div>
@@ -173,7 +176,7 @@ export default function NewsletterSystem() {
               <div className="flex items-center gap-2">
                 <Crown className="h-4 w-4 text-purple-500" />
                 <label htmlFor="events" className="text-sm font-medium">
-                  Eventos VIP y experiencias exclusivas
+                  {tr("Eventos VIP y experiencias exclusivas", "VIP events and exclusive experiences")}
                 </label>
               </div>
             </div>
@@ -187,7 +190,7 @@ export default function NewsletterSystem() {
               <div className="flex items-center gap-2">
                 <Mail className="h-4 w-4 text-slate-500" />
                 <label htmlFor="membershipUpdates" className="text-sm font-medium">
-                  Actualizaciones de membresía
+                  {tr("Actualizaciones de membresía", "Membership updates")}
                 </label>
               </div>
             </div>
@@ -198,7 +201,7 @@ export default function NewsletterSystem() {
       {/* Benefits */}
       <Card className="border-0 shadow-md bg-slate-50">
         <CardHeader>
-          <CardTitle className="text-lg font-serif text-indigo-dark">Beneficios exclusivos</CardTitle>
+          <CardTitle className="text-lg font-serif text-indigo-dark">{tr("Beneficios exclusivos", "Exclusive benefits")}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -207,8 +210,8 @@ export default function NewsletterSystem() {
                 <span className="text-indigo-dark font-bold text-sm">1</span>
               </div>
               <div>
-                <h4 className="font-semibold text-slate-900">Acceso anticipado</h4>
-                <p className="text-sm text-slate-600">Sé la primera en ver y reservar nuevos bolsos antes que nadie.</p>
+                <h4 className="font-semibold text-slate-900">{tr("Acceso anticipado", "Early access")}</h4>
+                <p className="text-sm text-slate-600">{tr("Sé la primera en ver y reservar nuevos bolsos antes que nadie.", "Be the first to see and reserve new bags before anyone else.")}</p>
               </div>
             </div>
 
@@ -217,8 +220,8 @@ export default function NewsletterSystem() {
                 <span className="text-indigo-dark font-bold text-sm">2</span>
               </div>
               <div>
-                <h4 className="font-semibold text-slate-900">Descuentos exclusivos</h4>
-                <p className="text-sm text-slate-600">Ofertas especiales solo para suscriptoras del newsletter.</p>
+                <h4 className="font-semibold text-slate-900">{tr("Descuentos exclusivos", "Exclusive discounts")}</h4>
+                <p className="text-sm text-slate-600">{tr("Ofertas especiales solo para suscriptoras del newsletter.", "Special offers just for newsletter subscribers.")}</p>
               </div>
             </div>
 
@@ -227,8 +230,8 @@ export default function NewsletterSystem() {
                 <span className="text-white font-bold text-sm">3</span>
               </div>
               <div>
-                <h4 className="font-semibold text-slate-900">Contenido premium</h4>
-                <p className="text-sm text-slate-600">Guías de estilo, consejos de cuidado y tendencias de moda.</p>
+                <h4 className="font-semibold text-slate-900">{tr("Contenido premium", "Premium content")}</h4>
+                <p className="text-sm text-slate-600">{tr("Guías de estilo, consejos de cuidado y tendencias de moda.", "Style guides, care tips and fashion trends.")}</p>
               </div>
             </div>
 
@@ -237,8 +240,8 @@ export default function NewsletterSystem() {
                 <span className="text-amber-600 font-bold text-sm">4</span>
               </div>
               <div>
-                <h4 className="font-semibold text-slate-900">Eventos VIP</h4>
-                <p className="text-sm text-slate-600">Invitaciones a eventos exclusivos y experiencias únicas.</p>
+                <h4 className="font-semibold text-slate-900">{tr("Eventos VIP", "VIP events")}</h4>
+                <p className="text-sm text-slate-600">{tr("Invitaciones a eventos exclusivos y experiencias únicas.", "Invitations to exclusive events and unique experiences.")}</p>
               </div>
             </div>
           </div>
@@ -249,11 +252,10 @@ export default function NewsletterSystem() {
       <Card className="border-0 shadow-md">
         <CardContent className="p-4">
           <p className="text-xs text-slate-500 text-center">
-            Al suscribirte, aceptas recibir emails de Semzo Privé. Puedes darte de baja en cualquier momento. Respetamos
-            tu privacidad y nunca compartiremos tu información con terceros.
+            {tr("Al suscribirte, aceptas recibir emails de Semzo Privé. Puedes darte de baja en cualquier momento. Respetamos tu privacidad y nunca compartiremos tu información con terceros.", "By subscribing, you agree to receive emails from Semzo Privé. You can unsubscribe at any time. We respect your privacy and will never share your information with third parties.")}
             <br />
             <a href="/legal/privacy" className="text-indigo-dark hover:underline">
-              Ver política de privacidad
+              {tr("Ver política de privacidad", "See the privacy policy")}
             </a>
           </p>
         </CardContent>

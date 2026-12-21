@@ -1,6 +1,7 @@
 "use client"
 
 import { NextIntlClientProvider } from "next-intl"
+import { setTrLocale } from "@/lib/tr"
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react"
 
 export type Locale = "es" | "en"
@@ -56,6 +57,7 @@ export default function IntlProvider({ children, defaultMessages }: IntlProvider
     const nextMessages = cacheRef.current[next]
     if (!nextMessages) return
 
+    setTrLocale(next)
     setMessages(nextMessages)
     setLocaleState(next)
     if (typeof document !== "undefined") {

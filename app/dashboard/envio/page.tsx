@@ -1,5 +1,8 @@
 "use client"
 
+import { apiEn } from "@/lib/api-messages"
+import { useTr } from "@/app/hooks/useTr"
+import { tr } from "@/lib/tr"
 import { useEffect, useState } from "react"
 import { useAuth } from "../../hooks/useAuth"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/panel/card"
@@ -72,6 +75,7 @@ const REQUIRED_FIELDS: (keyof ShippingForm)[] = [
 ]
 
 export default function EnvioPage() {
+  useTr()
   const t = useTranslations("envioPage")
   const { user } = useAuth()
   const { toast } = useToast()
@@ -150,7 +154,7 @@ export default function EnvioPage() {
     try {
       const session = await supabase.auth.getSession()
       const token = session.data.session?.access_token
-      if (!token) throw new Error("Sesión inválida")
+      if (!token) throw new Error(tr("Sesión inválida", "Invalid session"))
 
       const res = await fetch("/api/user/shipping", {
         method: "PUT",
@@ -164,10 +168,10 @@ export default function EnvioPage() {
       if (!res.ok) {
         if (data.missing) {
           const missingMap: Record<string, string> = {}
-          for (const m of data.missing) missingMap[m] = "Obligatorio"
+          for (const m of data.missing) missingMap[m] = tr("Obligatorio", "Required")
           setErrors(missingMap)
         }
-        throw new Error(data.error || "Error guardando")
+        throw new Error(tr(data.error || "Error guardando", apiEn(data.error) ?? "Error saving"))
       }
 
       toast({
@@ -178,7 +182,7 @@ export default function EnvioPage() {
       console.error("Error saving shipping info:", e)
       toast({
         title: t("toastError"),
-        description: e.message || t("toastSaved"),
+        description: tr(e.message || t("toastSaved"), apiEn(e.message) ?? t("toastSaved")),
         variant: "destructive",
       })
     } finally {
@@ -263,7 +267,7 @@ export default function EnvioPage() {
                   <SelectContent>
                     <SelectItem value="DNI">DNI</SelectItem>
                     <SelectItem value="NIE">NIE</SelectItem>
-                    <SelectItem value="PASAPORTE">Pasaporte</SelectItem>
+                    <SelectItem value="PASAPORTE">{tr("Pasaporte", "Passport")}</SelectItem>
                   </SelectContent>
                 </Select>
               </div>

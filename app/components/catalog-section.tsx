@@ -1,4 +1,7 @@
 "use client"
+import { tr } from "@/lib/tr"
+import { apiEn } from "@/lib/api-messages"
+import { trMsg } from "@/lib/tr-api"
 import { useState, useEffect, useMemo, useRef } from "react"
 import Image from "next/image"
 import Link from "next/link"
@@ -599,7 +602,7 @@ function BagCard({
         if (
           data.error?.includes("membresía debe estar activa") ||
           data.error?.includes("requiere una membresía") ||
-          data.error?.includes("Actualiza tu membresía") ||
+          data.error?.includes(tr("Actualiza tu membresía", "Upgrade your membership")) ||
           data.requiresPass
         ) {
           const cartUrl = new URL("/cart", window.location.origin)
@@ -621,8 +624,8 @@ function BagCard({
         }
 
         const fullMsg = data.details
-          ? `${data.error || t("reservationError")} (${data.details})`
-          : data.error || t("reservationError")
+          ? `${trMsg(tr(data.error || t("reservationError"), apiEn(data.error) ?? t("reservationError")))} (${data.details})`
+          : trMsg(tr(data.error || t("reservationError"), apiEn(data.error) ?? t("reservationError")))
         throw new Error(fullMsg)
       }
 
@@ -672,7 +675,7 @@ function BagCard({
       toast({
         variant: "destructive",
         title: t("toastReserveErrorTitle"),
-        description: error.message || t("toastReserveErrorDesc"),
+        description: tr(error.message || t("toastReserveErrorDesc"), apiEn(error.message) ?? t("toastReserveErrorDesc")),
         duration: 5000,
       })
     }

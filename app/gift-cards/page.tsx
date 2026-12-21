@@ -1,5 +1,8 @@
 "use client"
 
+import { tr } from "@/lib/tr"
+import { apiEn } from "@/lib/api-messages"
+import { trMsg } from "@/lib/tr-api"
 import type React from "react"
 
 import { useEffect, useState } from "react"
@@ -124,7 +127,7 @@ function GiftCardForm() {
 
       if (!res.ok) {
         const error = await res.json()
-        throw new Error(error.error || t("processError"))
+        throw new Error(tr(error.error || t("processError"), apiEn(error.error) ?? t("processError")))
       }
 
       const data = await res.json()
@@ -133,7 +136,7 @@ function GiftCardForm() {
       setGiftCardCode(data.code)
       setStep("payment")
     } catch (error: any) {
-      toast.error(error.message)
+      toast.error(trMsg(error.message))
     } finally {
       setLoading(false)
     }
@@ -384,7 +387,7 @@ function PaymentForm({
     })
 
     if (error) {
-      toast.error(error.message || t("paymentError"))
+      toast.error(tr(error.message || t("paymentError"), apiEn(error.message) ?? t("paymentError")))
       setProcessing(false)
     } else {
       onSuccess()

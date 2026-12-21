@@ -1,5 +1,9 @@
 "use client"
 
+import { trMsg } from "@/lib/tr-api"
+import { apiEn } from "@/lib/api-messages"
+import { useTr } from "@/app/hooks/useTr"
+import { tr } from "@/lib/tr"
 import { useEffect, useState, useRef } from "react"
 import { useAuth } from "../../hooks/useAuth"
 import { Card, CardContent } from "@/components/panel/card"
@@ -35,6 +39,7 @@ interface Stats {
 }
 
 export default function ReservasPage() {
+  useTr()
   const t = useTranslations("reservasPage")
   const locale = useLocale()
   const { user, loading: authLoading } = useAuth()
@@ -79,7 +84,7 @@ export default function ReservasPage() {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || "Error al cargar reservas")
+        throw new Error(tr(data.error || "Error al cargar reservas", apiEn(data.error) ?? "Error loading bookings"))
       }
 
       const reservationsData = data.reservations || []
@@ -97,7 +102,7 @@ export default function ReservasPage() {
       )
     } catch (error) {
       console.error("Error fetching reservations:", error)
-      setError(error instanceof Error ? error.message : "Error desconocido")
+      setError(error instanceof Error ? trMsg(error.message) : tr("Error desconocido", "Unknown error"))
     } finally {
       setLoading(false)
     }
@@ -134,7 +139,7 @@ export default function ReservasPage() {
       completed: { label: t("statusCompleted"), className: "bg-slate-100 text-slate-500 border-transparent" },
       cancelled: { label: t("statusCancelled"), className: "bg-rose-pastel/40 text-indigo-dark border-transparent" },
       overdue:   { label: t("statusOverdue"),   className: "bg-red-100 text-red-800 border-transparent" },
-      queued:    { label: "Próximo bolso (en cola)", className: gold },
+      queued:    { label: tr("Próximo bolso (en cola)", "Next bag (queued)"), className: gold },
     }
 
     const config = statusConfig[status as keyof typeof statusConfig] || { label: status, className: "bg-slate-100 text-slate-700 border-transparent" }
@@ -300,7 +305,7 @@ export default function ReservasPage() {
                     {reservation.bags?.image_url ? (
                       <img
                         src={reservation.bags.image_url || "/placeholder.svg"}
-                        alt={reservation.bags?.name || "Bolso"}
+                        alt={tr(reservation.bags?.name || "Bolso", apiEn(reservation.bags?.name) ?? "Bag")}
                         className="w-full h-full object-cover"
                       />
                     ) : (

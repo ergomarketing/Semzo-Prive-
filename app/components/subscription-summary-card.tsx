@@ -1,5 +1,7 @@
 "use client"
 
+import { useTr } from "@/app/hooks/useTr"
+import { tr } from "@/lib/tr"
 import useSWR from "swr"
 import { useState } from "react"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -68,10 +70,11 @@ function formatBrand(brand: string): string {
     jcb: "JCB",
     unionpay: "UnionPay",
   }
-  return map[brand?.toLowerCase()] || (brand?.charAt(0).toUpperCase() + brand?.slice(1)) || "Tarjeta"
+  return map[brand?.toLowerCase()] || (brand?.charAt(0).toUpperCase() + brand?.slice(1)) || tr("Tarjeta", "Card")
 }
 
 export function SubscriptionSummaryCard() {
+  useTr()
   const t = useTranslations("subscriptionCard")
   const locale = useLocale()
   const router = useRouter()
@@ -281,7 +284,7 @@ export function SubscriptionSummaryCard() {
               href={`mailto:soporte@semzoprive.com?subject=${encodeURIComponent(
                 `Reportar incidencia - ${data.friendly_id ?? "Suscripcion"}`,
               )}&body=${encodeURIComponent(
-                `Hola equipo Semzo,\n\nQuiero reportar una incidencia con mi bolso.\n\nID de suscripcion: ${data.friendly_id ?? "-"}\nPlan: ${getPlanName(data.membership_type)}\n\nDescripcion del problema:\n\n\nGracias.`,
+                tr(`Hola equipo Semzo,\n\nQuiero reportar una incidencia con mi bolso.\n\nID de suscripcion: ${data.friendly_id ?? "-"}\nPlan: ${getPlanName(data.membership_type)}\n\nDescripcion del problema:\n\n\nGracias.`, `Hello Semzo team,\n\nI'd like to report a problem with my bag.\n\nSubscription ID: ${data.friendly_id ?? "-"}\nPlan: ${getPlanName(data.membership_type)}\n\nDescription of the problem:\n\n\nThank you.`),
               )}`}
             >
               <AlertTriangle className="h-4 w-4 mr-2" />

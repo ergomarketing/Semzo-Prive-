@@ -1,5 +1,8 @@
 "use client"
 
+import { apiEn } from "@/lib/api-messages"
+import { useTr } from "@/app/hooks/useTr"
+import { tr } from "@/lib/tr"
 import { useState } from "react"
 import useSWR from "swr"
 import { AlertTriangle, Clock } from "lucide-react"
@@ -27,6 +30,7 @@ interface PetitePassStatus {
  * Solo se renderiza cuando hay urgencia (expiring_soon | expired).
  */
 export function PetitePassBanner() {
+  useTr()
   const router = useRouter()
   const [returnOpen, setReturnOpen] = useState(false)
   const { data, mutate } = useSWR<PetitePassStatus>("/api/user/petite-pass-status", fetcher, {
@@ -40,7 +44,7 @@ export function PetitePassBanner() {
   const isExpired = data.state === "expired" || unpaidWeeks > 0
   const unpaidEuros = (data.unpaid_cents ?? 0) / 100
   const unpaidAmount = Number.isInteger(unpaidEuros) ? String(unpaidEuros) : unpaidEuros.toFixed(2).replace(".", ",")
-  const bagName = data.bag_name || "tu bolso"
+  const bagName = tr(data.bag_name || "tu bolso", apiEn(data.bag_name) ?? "your bag")
 
   return (
     <>
@@ -60,25 +64,24 @@ export function PetitePassBanner() {
         <div className="flex-1 min-w-[250px]">
           {isExpired ? (
             <>
-              <strong>Tu pase ha vencido.</strong> {bagName} sigue contigo. Devuelvelo o
-              renueva tu semana para evitar cargos por retraso.
+              <strong>{tr("Tu pase ha vencido.", "Your pass has expired.")}</strong> {bagName}{" "}{tr("sigue contigo. Devuelvelo o renueva tu semana para evitar cargos por retraso.", "is still with you. Return it or renew your week to avoid late charges.")}
               {unpaidWeeks > 0 && (
                 <>
                   {" "}
                   <strong>
-                    Tienes {unpaidWeeks} {unpaidWeeks === 1 ? "pase sin pagar" : "pases sin pagar"}: {unpaidAmount} €.
+                    {tr("Tienes", "You have")}{" "}{unpaidWeeks} {unpaidWeeks === 1 ? tr("pase sin pagar", "unpaid pass") : tr("pases sin pagar", "unpaid passes")}: {unpaidAmount} €.
                   </strong>{" "}
-                  Para regularizarlo escribe a info@semzoprive.com.
+                  {tr("Para regularizarlo escribe a info@semzoprive.com.", "To settle it, write to info@semzoprive.com.")}
                 </>
               )}
             </>
           ) : (
             <>
               <strong>
-                Tu pase termina en {data.days_remaining}{" "}
+                {tr("Tu pase termina en", "Your pass ends in")}{" "}{data.days_remaining}{" "}
                 {data.days_remaining === 1 ? "dia" : "dias"}.
               </strong>{" "}
-              Devuelve {bagName} o renueva tu semana sin tener que devolverlo.
+              {tr("Devuelve", "Return")}{" "}{bagName}{" "}{tr("o renueva tu semana sin tener que devolverlo.", "or renew your week without having to return it.")}
             </>
           )}
         </div>
@@ -89,14 +92,14 @@ export function PetitePassBanner() {
             className="bg-transparent border-indigo-dark/30 text-indigo-dark hover:bg-rose-pastel/40"
             onClick={() => setReturnOpen(true)}
           >
-            Devolver
+            {tr("Devolver", "Return")}
           </Button>
           <Button
             size="sm"
             className="bg-indigo-dark text-white hover:bg-indigo-dark/90"
             onClick={() => router.push("/catalog")}
           >
-            Comprar pase
+            {tr("Comprar pase", "Buy pass")}
           </Button>
         </div>
       </AlertDescription>

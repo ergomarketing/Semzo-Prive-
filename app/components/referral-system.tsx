@@ -1,5 +1,9 @@
 "use client"
 
+import { trMsg } from "@/lib/tr-api"
+import { apiEn } from "@/lib/api-messages"
+import { useTr } from "@/app/hooks/useTr"
+import { tr } from "@/lib/tr"
 import { useState } from "react"
 import useSWR from "swr"
 import { Button } from "@/components/ui/button"
@@ -46,7 +50,7 @@ const fetcher = async (url: string) => {
   const res = await fetch(url, { credentials: "include" })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
-    throw new Error(body?.error || `HTTP ${res.status}`)
+    throw new Error(trMsg(body?.error || `HTTP ${res.status}`))
   }
   return await res.json()
 }
@@ -54,6 +58,7 @@ const fetcher = async (url: string) => {
 const REDEEM_OPTIONS = [50, 100, 150, 200, 250, 300, 350, 400, 450, 500]
 
 export default function ReferralSystem() {
+  useTr()
   const t = useTranslations("referralSystem")
   const locale = useLocale()
   const [copied, setCopied] = useState(false)
@@ -143,7 +148,7 @@ export default function ReferralSystem() {
           no_stripe_customer: t("reasonNoStripe"),
           another_pending: t("reasonPending"),
           invalid_amount: t("reasonInvalid"),
-          stripe_error: body?.message || t("reasonStripe"),
+          stripe_error: tr(body?.message || t("reasonStripe"), apiEn(body?.message) ?? t("reasonStripe")),
           unauthorized: t("reasonUnauthorized"),
         }
         setRedeemError(reasonMap[body?.reason] || body?.message || t("errorCode", { reason: body?.reason }))
@@ -151,11 +156,11 @@ export default function ReferralSystem() {
         return
       }
 
-      setRedeemSuccess(body.message || `${redeemAmount}€ canjeados.`)
+      setRedeemSuccess(trMsg(body.message || tr(`${redeemAmount}€ canjeados.`, `€${redeemAmount} redeemed.`)))
       // Refrescar balance e historial.
       await Promise.all([mutate(), mutateHistory()])
     } catch (err: any) {
-      setRedeemError(err?.message || "Error de red.")
+      setRedeemError(tr(err?.message || "Error de red.", apiEn(err?.message) ?? "Network error."))
     } finally {
       setRedeemLoading(false)
     }

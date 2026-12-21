@@ -1,5 +1,7 @@
 "use client"
 
+import { useTr } from "@/app/hooks/useTr"
+import { dateLocale, tr } from "@/lib/tr"
 import { useState, useMemo } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Slider } from "@/components/ui/slider"
@@ -33,6 +35,7 @@ const MEMBERSHIP_NAMES = {
 }
 
 export default function SavingsCalculator() {
+  useTr()
   const t = useTranslations("calculator")
   const [selectedTier, setSelectedTier] = useState<"essentiel" | "signature" | "prive">("signature")
   const [monthsUsing, setMonthsUsing] = useState(6)
@@ -72,7 +75,7 @@ export default function SavingsCalculator() {
   }, [selectedTier, bagsPerYear])
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat("es-ES", {
+    return new Intl.NumberFormat(dateLocale(), {
       style: "currency",
       currency: "EUR",
       minimumFractionDigits: 0,
@@ -279,8 +282,7 @@ export default function SavingsCalculator() {
             className="mt-12 text-center"
           >
             <p className="text-slate-500 text-sm">
-              * Cálculo basado en precios promedio de bolsos nuevos. El ahorro real puede variar según las marcas y
-              modelos seleccionados.
+              {tr("* Cálculo basado en precios promedio de bolsos nuevos. El ahorro real puede variar según las marcas y modelos seleccionados.", "* Based on average prices of new bags. Actual savings may vary with the brands and models chosen.")}
             </p>
           </motion.div>
         </div>

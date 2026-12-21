@@ -1,5 +1,6 @@
 "use client"
 
+import { trMsg } from "@/lib/tr-api"
 import { useRouter } from "next/navigation"
 import { useAuth } from "../hooks/useAuth"
 import { Button } from "@/components/ui/button"
@@ -186,8 +187,8 @@ export default function DashboardHome() {
 
   // Pasar end_date al mapper para que distinga cancelled_active vs cancelled
   const membershipUIStatus = mapDBStatusToUI(membership?.status, membership?.end_date)
-  const membershipLabel = getStatusLabel(membershipUIStatus)
-  const membershipDescription = getStatusDescription(membershipUIStatus, membership?.type)
+  const membershipLabel = trMsg(getStatusLabel(membershipUIStatus))
+  const membershipDescription = trMsg(getStatusDescription(membershipUIStatus, membership?.type))
 
   // Modal solo si: tiene membresia activa + identidad no verificada (FUENTE: flags.needs_verification)
   // Nunca se muestra a usuarios sin membresia ni compradores de pases

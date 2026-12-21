@@ -1,5 +1,9 @@
 "use client"
 
+import { trMsg } from "@/lib/tr-api"
+import { apiEn } from "@/lib/api-messages"
+import { useTr } from "@/app/hooks/useTr"
+import { tr } from "@/lib/tr"
 import type React from "react"
 
 import { useState } from "react"
@@ -25,6 +29,7 @@ interface SetupIntentFormProps {
 }
 
 function SetupIntentForm({ userId, membershipType, onSuccess, onError, autoConfirm = true }: SetupIntentFormProps) {
+  useTr()
   const stripe = useStripe()
   const elements = useElements()
   const [isProcessing, setIsProcessing] = useState(false)
@@ -33,13 +38,13 @@ function SetupIntentForm({ userId, membershipType, onSuccess, onError, autoConfi
     event.preventDefault()
 
     if (!stripe || !elements) {
-      onError("Error de inicialización. Recarga la página.")
+      onError(tr("Error de inicialización. Recarga la página.", "Initialisation error. Please reload the page."))
       return
     }
 
     const cardElement = elements.getElement(CardElement)
     if (!cardElement) {
-      onError("Error con el formulario de tarjeta.")
+      onError(tr("Error con el formulario de tarjeta.", "Problem with the card form."))
       return
     }
 
@@ -65,12 +70,12 @@ function SetupIntentForm({ userId, membershipType, onSuccess, onError, autoConfi
       })
 
       if (error) {
-        onError(error.message || "Error al verificar la tarjeta")
+        onError(tr(error.message || "Error al verificar la tarjeta", apiEn(error.message) ?? "Error verifying the card"))
         return
       }
 
       if (setupIntent?.status !== "succeeded") {
-        onError("La verificación no se completó. Por favor, inténtalo de nuevo.")
+        onError(tr("La verificación no se completó. Por favor, inténtalo de nuevo.", "The verification wasn't completed. Please try again."))
         return
       }
 
@@ -86,7 +91,7 @@ function SetupIntentForm({ userId, membershipType, onSuccess, onError, autoConfi
 
       onSuccess({ setupIntentId: setupIntent.id })
     } catch (err) {
-      onError(err instanceof Error ? err.message : "Error de conexión")
+      onError(err instanceof Error ? trMsg(err.message) : tr("Error de conexión", "Connection error"))
     } finally {
       setIsProcessing(false)
     }
@@ -97,7 +102,7 @@ function SetupIntentForm({ userId, membershipType, onSuccess, onError, autoConfi
       <CardHeader className="bg-gradient-to-r from-indigo-dark/90 to-indigo-dark text-white rounded-t-lg">
         <CardTitle className="flex items-center">
           <CreditCard className="h-5 w-5 mr-2" />
-          Verifica tu Tarjeta
+          {tr("Verifica tu Tarjeta", "Verify your Card")}
         </CardTitle>
       </CardHeader>
       <CardContent className="p-6">
@@ -105,10 +110,9 @@ function SetupIntentForm({ userId, membershipType, onSuccess, onError, autoConfi
           <div className="flex items-start gap-3">
             <Shield className="h-5 w-5 text-blue-600 mt-0.5" />
             <div>
-              <h4 className="font-medium text-blue-900 mb-1">Verificación Segura</h4>
+              <h4 className="font-medium text-blue-900 mb-1">{tr("Verificación Segura", "Secure Verification")}</h4>
               <p className="text-sm text-blue-700">
-                Solo verificaremos que tu tarjeta sea válida. No se realizará ningún cargo ahora. El primer cobro será
-                el día de tu renovación mensual.
+                {tr("Solo verificaremos que tu tarjeta sea válida. No se realizará ningún cargo ahora. El primer cobro será el día de tu renovación mensual.", "We'll only check that your card is valid. Nothing is charged now. The first charge will be on your monthly renewal date.")}
               </p>
             </div>
           </div>
@@ -140,12 +144,12 @@ function SetupIntentForm({ userId, membershipType, onSuccess, onError, autoConfi
             {isProcessing ? (
               <>
                 <Loader2 className="animate-spin h-4 w-4 mr-2" />
-                Verificando tarjeta...
+                {tr("Verificando tarjeta...", "Verifying card...")}
               </>
             ) : (
               <>
                 <CheckCircle2 className="h-4 w-4 mr-2" />
-                Verificar Tarjeta
+                {tr("Verificar Tarjeta", "Verify Card")}
               </>
             )}
           </Button>
@@ -155,12 +159,12 @@ function SetupIntentForm({ userId, membershipType, onSuccess, onError, autoConfi
           <div className="flex items-start gap-3">
             <CheckCircle2 className="h-5 w-5 text-green-600 mt-0.5" />
             <div>
-              <h4 className="font-medium text-slate-900 mb-1">Protección Total</h4>
+              <h4 className="font-medium text-slate-900 mb-1">{tr("Protección Total", "Total Protection")}</h4>
               <ul className="text-sm text-slate-600 space-y-1">
-                <li>✓ Verificación 3D Secure automática</li>
-                <li>✓ Sin cargos hasta tu renovación</li>
-                <li>✓ Cancela en cualquier momento</li>
-                <li>✓ Tus datos están encriptados</li>
+                <li>{tr("✓ Verificación 3D Secure automática", "✓ Automatic 3D Secure verification")}</li>
+                <li>{tr("✓ Sin cargos hasta tu renovación", "✓ No charges until your renewal")}</li>
+                <li>{tr("✓ Cancela en cualquier momento", "✓ Cancel at any time")}</li>
+                <li>{tr("✓ Tus datos están encriptados", "✓ Your data is encrypted")}</li>
               </ul>
             </div>
           </div>
@@ -171,8 +175,9 @@ function SetupIntentForm({ userId, membershipType, onSuccess, onError, autoConfi
 }
 
 export default function SetupIntentPayment(props: SetupIntentFormProps) {
+  useTr()
   if (!stripePromise) {
-    return <div>Error: Stripe no configurado</div>
+    return <div>{tr("Error: Stripe no configurado", "Error: Stripe is not configured")}</div>
   }
 
   return (

@@ -1,5 +1,8 @@
 "use client"
 
+import { apiEn } from "@/lib/api-messages"
+import { useTr } from "@/app/hooks/useTr"
+import { tr } from "@/lib/tr"
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
 import { useAuth } from "../../hooks/useAuth"
@@ -20,6 +23,7 @@ const fetcher = (url: string) => fetch(url).then((res) => res.json())
 export const DASHBOARD_KEY = "/api/user/dashboard"
 
 export default function MembresiaPage() {
+  useTr()
   const t = useTranslations("membresiaPage")
   const locale = useLocale()
   const router = useRouter()
@@ -66,16 +70,16 @@ export default function MembresiaPage() {
 
       if (!response.ok) {
         const errorData = await response.json()
-        alert(errorData.error || "Error al actualizar email")
+        alert(tr(errorData.error || "Error al actualizar email", apiEn(errorData.error) ?? "Error updating email"))
         return
       }
 
       // Refetch automático
       await mutate()
-      alert("Email actualizado correctamente")
+      alert(tr("Email actualizado correctamente", "Email updated"))
     } catch (error) {
       console.error("[v0] Error saving email:", error)
-      alert("Error al actualizar email")
+      alert(tr("Error al actualizar email", "Error updating email"))
     } finally {
       setSavingEmail(false)
     }
@@ -143,7 +147,7 @@ export default function MembresiaPage() {
         return
       }
 
-      toast.error(result?.error || t("toastPaymentError"))
+      toast.error(tr(result?.error || t("toastPaymentError"), apiEn(result?.error) ?? t("toastPaymentError")))
     } catch {
       toast.error(t("toastPaymentError"))
     } finally {
@@ -167,7 +171,7 @@ export default function MembresiaPage() {
       if (action === "cancel") toast.success(t("toastCancelled", { date: data.cancelDate }))
       setShowCancelConfirm(false)
     } catch (err: any) {
-      toast.error(err.message || t("toastActionError"))
+      toast.error(tr(err.message || t("toastActionError"), apiEn(err.message) ?? t("toastActionError")))
     } finally {
       setActionLoading(null)
     }

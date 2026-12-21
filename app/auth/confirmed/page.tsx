@@ -1,5 +1,7 @@
 "use client"
 
+import { useTr } from "@/app/hooks/useTr"
+import { tr } from "@/lib/tr"
 import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -8,6 +10,7 @@ import { CheckCircle, ArrowRight, Loader2 } from "lucide-react"
 import { getSupabaseBrowser } from "@/lib/supabase-browser"
 
 export default function ConfirmedPage() {
+  useTr()
   const router = useRouter()
   const [countdown, setCountdown] = useState(5)
   const [checkingMembership, setCheckingMembership] = useState(true)
@@ -70,7 +73,7 @@ export default function ConfirmedPage() {
       <div className="min-h-screen flex items-center justify-center bg-white p-4">
         <div className="text-center">
           <Loader2 className="h-8 w-8 animate-spin mx-auto text-[#1a1a4b]" />
-          <p className="mt-4 text-[#1a1a4b]/70">Verificando tu cuenta...</p>
+          <p className="mt-4 text-[#1a1a4b]/70">{tr("Verificando tu cuenta...", "Verifying your account...")}</p>
         </div>
       </div>
     )
@@ -83,29 +86,29 @@ export default function ConfirmedPage() {
           <div className="mx-auto mb-4 w-16 h-16 bg-[#f4c4cc]/30 rounded-full flex items-center justify-center">
             <CheckCircle className="w-8 h-8 text-[#1a1a4b]" />
           </div>
-          <CardTitle className="text-2xl font-serif text-[#1a1a4b]">¡Email Confirmado!</CardTitle>
+          <CardTitle className="text-2xl font-serif text-[#1a1a4b]">{tr("¡Email Confirmado!", "Email Confirmed!")}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="space-y-2">
             <p className="text-[#1a1a4b]/80">
               {hasPendingMembership
-                ? "Tu cuenta ha sido confirmada y tu membresía activada exitosamente."
-                : "Tu cuenta ha sido confirmada exitosamente."}
+                ? tr("Tu cuenta ha sido confirmada y tu membresía activada exitosamente.", "Your account has been confirmed and your membership activated.")
+                : tr("Tu cuenta ha sido confirmada exitosamente.", "Your account has been confirmed.")}
             </p>
             <p className="text-sm text-[#1a1a4b]/60">
               {hasPendingMembership
-                ? "Ya puedes acceder a tu dashboard y disfrutar de todos los beneficios."
-                : "Ya puedes iniciar sesión y acceder a tu dashboard personalizado."}
+                ? tr("Ya puedes acceder a tu dashboard y disfrutar de todos los beneficios.", "You can now open your dashboard and enjoy all the benefits.")
+                : tr("Ya puedes iniciar sesión y acceder a tu dashboard personalizado.", "You can now sign in and open your personal dashboard.")}
             </p>
           </div>
 
           <div className="space-y-4">
             <Button onClick={handleGoToNext} className="w-full bg-[#1a1a4b] hover:bg-[#1a1a4b]/90 text-white">
-              {hasPendingMembership ? "Ir al Dashboard" : "Iniciar Sesión"}
+              {hasPendingMembership ? tr("Ir al Dashboard", "Go to Dashboard") : tr("Iniciar Sesión", "Sign In")}
               <ArrowRight className="ml-2 w-4 h-4" />
             </Button>
 
-            <p className="text-xs text-[#1a1a4b]/40">Redirigiendo automáticamente en {countdown} segundos...</p>
+            <p className="text-xs text-[#1a1a4b]/40">{tr("Redirigiendo automáticamente en", "Redirecting automatically in")}{" "}{countdown}{" "}{tr("segundos...", "seconds...")}</p>
           </div>
         </CardContent>
       </Card>

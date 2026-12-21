@@ -1,5 +1,8 @@
 "use client"
 
+import { tr } from "@/lib/tr"
+import { apiEn } from "@/lib/api-messages"
+import { trMsg } from "@/lib/tr-api"
 import { useState, useEffect } from "react"
 import Image from "next/image"
 import { Button } from "@/components/ui/button"
@@ -334,7 +337,7 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
         if (!elig?.allowed) {
           toast({
             title: t("cannotReserve"),
-            description: elig?.message || t("cannotReserveDesc"),
+            description: tr(elig?.message || t("cannotReserveDesc"), apiEn(elig?.message) ?? t("cannotReserveDesc")),
             variant: "destructive",
           })
           setIsReserving(false)
@@ -448,7 +451,7 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || t("reservationCreateError"))
+        throw new Error(tr(data.error || t("reservationCreateError"), apiEn(data.error) ?? t("reservationCreateError")))
       }
 
       toast({
@@ -461,7 +464,7 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
       console.error("[v0] Error creating reservation:", error)
       toast({
         title: t("error"),
-        description: error instanceof Error ? error.message : t("reservationCreateError"),
+        description: error instanceof Error ? trMsg(error.message) : t("reservationCreateError"),
         variant: "destructive",
       })
     } finally {
@@ -560,7 +563,7 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || t("reservationCreateError"))
+        throw new Error(tr(data.error || t("reservationCreateError"), apiEn(data.error) ?? t("reservationCreateError")))
       }
 
       toast({
@@ -573,7 +576,7 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
       console.error("[v0] Error creating quick reservation:", error)
       toast({
         title: t("error"),
-        description: error instanceof Error ? error.message : t("reservationCreateError"),
+        description: error instanceof Error ? trMsg(error.message) : t("reservationCreateError"),
         variant: "destructive",
       })
     } finally {

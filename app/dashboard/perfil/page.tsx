@@ -1,5 +1,8 @@
 "use client"
 
+import { trMsg } from "@/lib/tr-api"
+import { useTr } from "@/app/hooks/useTr"
+import { tr } from "@/lib/tr"
 import { AccountUpgradeModal } from "@/components/account-upgrade-modal"
 import { Alert, AlertDescription } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -26,6 +29,7 @@ interface UserProfile {
 }
 
 export default function PerfilPage() {
+  useTr()
   const t = useTranslations("perfilPage")
   const { user } = useAuth()
   const router = useRouter()
@@ -167,7 +171,7 @@ export default function PerfilPage() {
         .select()
 
       if (profileError) {
-        throw new Error(`Error al guardar el perfil: ${profileError.message}`)
+        throw new Error(tr(`Error al guardar el perfil: ${profileError.message}`, `Error saving your profile: ${profileError.message}`))
       }
 
       setIsEditing(false)
@@ -175,7 +179,7 @@ export default function PerfilPage() {
       setTimeout(() => setSuccessMessage(null), 5000)
     } catch (error) {
       console.error("[Profile] Error saving profile:", error)
-      setErrorMessage(error instanceof Error ? error.message : "Error al guardar los cambios")
+      setErrorMessage(error instanceof Error ? trMsg(error.message) : tr("Error al guardar los cambios", "Error saving your changes"))
     } finally {
       setSaving(false)
     }
@@ -237,7 +241,7 @@ export default function PerfilPage() {
             throw new Error(t("emailAlreadyExists"))
           }
 
-          throw new Error(`Error al actualizar el email: ${authError.message}`)
+          throw new Error(tr(`Error al actualizar el email: ${authError.message}`, `Error updating your email: ${authError.message}`))
         }
 
         console.log("[Profile] Auth email updated successfully")
@@ -259,7 +263,7 @@ export default function PerfilPage() {
 
       if (profileError) {
         console.error("[Profile] Error updating profile:", profileError)
-        throw new Error(`Error al guardar el perfil: ${profileError.message}`)
+        throw new Error(tr(`Error al guardar el perfil: ${profileError.message}`, `Error saving your profile: ${profileError.message}`))
       }
 
       console.log("[Profile] Profile updated successfully")
@@ -284,7 +288,7 @@ export default function PerfilPage() {
       setTimeout(() => setSuccessMessage(null), 10000)
     } catch (error) {
       console.error("[Profile] Error saving profile:", error)
-      setErrorMessage(error instanceof Error ? error.message : "Error al guardar los cambios")
+      setErrorMessage(error instanceof Error ? trMsg(error.message) : tr("Error al guardar los cambios", "Error saving your changes"))
     } finally {
       setSaving(false)
     }

@@ -1,5 +1,7 @@
 "use client"
 
+import { useTr } from "@/app/hooks/useTr"
+import { tr } from "@/lib/tr"
 import { useState, useEffect } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
@@ -20,6 +22,7 @@ interface WishlistItem {
 }
 
 export default function WishlistSystem() {
+  useTr()
   const [wishlistItems, setWishlistItems] = useState<WishlistItem[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [user, setUser] = useState<any>(null)
@@ -84,23 +87,23 @@ export default function WishlistSystem() {
   const addToWaitingList = (item: WishlistItem) => {
     console.log(`Añadido a lista de espera: ${item.brand} ${item.name}`)
     alert(
-      `Te hemos añadido a la lista de espera para ${item.brand} ${item.name}. Te notificaremos cuando esté disponible.`,
+      tr(`Te hemos añadido a la lista de espera para ${item.brand} ${item.name}. Te notificaremos cuando esté disponible.`, `We've added you to the waiting list for ${item.brand} ${item.name}. We'll let you know when it's available.`),
     )
   }
 
   const shareWishlist = () => {
     const wishlistText = wishlistItems.map((item) => `${item.brand} ${item.name}`).join(", ")
-    const message = `¡Mira mi wishlist de Semzo Privé! 💎 ${wishlistText}. Descubre bolsos de lujo por suscripción en https://semzoprive.com`
+    const message = tr(`¡Mira mi wishlist de Semzo Privé! 💎 ${wishlistText}. Descubre bolsos de lujo por suscripción en https://semzoprive.com`, `Look at my Semzo Privé wishlist! 💎 ${wishlistText}. Discover luxury bags by subscription at https://semzoprive.com`)
 
     if (navigator.share) {
       navigator.share({
-        title: "Mi Wishlist de Semzo Privé",
+        title: tr("Mi Wishlist de Semzo Privé", "My Semzo Privé Wishlist"),
         text: message,
         url: "https://semzoprive.com",
       })
     } else {
       navigator.clipboard.writeText(message)
-      alert("¡Wishlist copiada al portapapeles!")
+      alert(tr("¡Wishlist copiada al portapapeles!", "Wishlist copied to the clipboard!"))
     }
   }
 
@@ -120,12 +123,12 @@ export default function WishlistSystem() {
     try {
       const date = new Date(dateString)
       if (isNaN(date.getTime())) {
-        return "Fecha no disponible"
+        return tr("Fecha no disponible", "Date not available")
       }
       return date.toLocaleDateString()
     } catch (e) {
       console.error("Error formatting date", e)
-      return "Fecha no disponible"
+      return tr("Fecha no disponible", "Date not available")
     }
   }
 
@@ -154,15 +157,15 @@ export default function WishlistSystem() {
       <Card className="border-0 shadow-md">
         <CardContent className="p-8 text-center">
           <Heart className="h-16 w-16 text-slate-300 mx-auto mb-4" />
-          <h3 className="text-xl font-serif text-slate-900 mb-2">Tu wishlist está vacía</h3>
+          <h3 className="text-xl font-serif text-slate-900 mb-2">{tr("Tu wishlist está vacía", "Your wishlist is empty")}</h3>
           <p className="text-slate-600 mb-4">
-            Explora nuestra colección y añade tus bolsos favoritos a tu lista de deseos.
+            {tr("Explora nuestra colección y añade tus bolsos favoritos a tu lista de deseos.", "Explore our collection and add your favourite bags to your wishlist.")}
           </p>
           <Button
             className="bg-indigo-dark text-white hover:bg-indigo-dark/90"
             onClick={() => (window.location.href = "/catalog")}
           >
-            Explorar Catálogo
+            {tr("Explorar Catálogo", "Explore the Catalogue")}
           </Button>
         </CardContent>
       </Card>
@@ -174,8 +177,8 @@ export default function WishlistSystem() {
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-2xl font-serif text-indigo-dark">Mi Wishlist</h2>
-          <p className="text-slate-600">{wishlistItems.length} bolsos guardados</p>
+          <h2 className="text-2xl font-serif text-indigo-dark">{tr("Mi Wishlist", "My Wishlist")}</h2>
+          <p className="text-slate-600">{wishlistItems.length}{" "}{tr("bolsos guardados", "saved bags")}</p>
         </div>
         <Button
           variant="outline"
@@ -183,7 +186,7 @@ export default function WishlistSystem() {
           className="border-indigo-dark text-indigo-dark hover:bg-indigo-dark hover:text-white bg-transparent"
         >
           <Share2 className="h-4 w-4 mr-2" />
-          Compartir
+          {tr("Compartir", "Share")}
         </Button>
       </div>
 
@@ -218,7 +221,7 @@ export default function WishlistSystem() {
                         </span>
                         {!item.availability && (
                           <span className="px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
-                            No disponible
+                            {tr("No disponible", "Not available")}
                           </span>
                         )}
                       </div>
@@ -236,14 +239,14 @@ export default function WishlistSystem() {
                   <div className="flex justify-between items-end">
                     <div>
                       <p className="text-lg font-medium text-slate-900">{item.price}</p>
-                      <p className="text-sm text-slate-500">Valor: {item.retailPrice}</p>
-                      <p className="text-xs text-slate-400 mt-1">Añadido el {formatDate(item.dateAdded)}</p>
+                      <p className="text-sm text-slate-500">{tr("Valor:", "Value:")}{" "}{item.retailPrice}</p>
+                      <p className="text-xs text-slate-400 mt-1">{tr("Añadido el", "Added on")}{" "}{formatDate(item.dateAdded)}</p>
                     </div>
                     <div className="flex gap-2">
                       {item.availability ? (
                         <Button className="bg-indigo-dark text-white hover:bg-indigo-dark/90" size="sm">
                           <ShoppingBag className="h-4 w-4 mr-1" />
-                          Reservar
+                          {tr("Reservar", "Reserve")}
                         </Button>
                       ) : (
                         <Button
@@ -252,7 +255,7 @@ export default function WishlistSystem() {
                           onClick={() => addToWaitingList(item)}
                           className="border-amber-500 text-amber-700 hover:bg-amber-50"
                         >
-                          Lista de espera
+                          {tr("Lista de espera", "Waiting list")}
                         </Button>
                       )}
                     </div>
@@ -272,13 +275,13 @@ export default function WishlistSystem() {
               <p className="text-2xl font-bold text-indigo-dark">
                 {wishlistItems.filter((item) => item.availability).length}
               </p>
-              <p className="text-sm text-slate-600">Disponibles ahora</p>
+              <p className="text-sm text-slate-600">{tr("Disponibles ahora", "Available now")}</p>
             </div>
             <div>
               <p className="text-2xl font-bold text-amber-600">
                 {wishlistItems.filter((item) => !item.availability).length}
               </p>
-              <p className="text-sm text-slate-600">En lista de espera</p>
+              <p className="text-sm text-slate-600">{tr("En lista de espera", "On the waiting list")}</p>
             </div>
             <div>
               <p className="text-2xl font-bold text-green-600">
@@ -291,7 +294,7 @@ export default function WishlistSystem() {
                   .toLocaleString()}
                 €
               </p>
-              <p className="text-sm text-slate-600">Ahorro potencial anual</p>
+              <p className="text-sm text-slate-600">{tr("Ahorro potencial anual", "Potential yearly saving")}</p>
             </div>
           </div>
         </CardContent>

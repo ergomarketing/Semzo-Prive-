@@ -11,6 +11,7 @@ import {
   buildContractMainBlocks,
   buildWithdrawalFormBlocks,
 } from "@/lib/colecciona-legal"
+import { buildAnnexBlocksEn, buildContractMainBlocksEn, buildWithdrawalFormBlocksEn } from "@/lib/colecciona-legal-en"
 
 export const dynamic = "force-dynamic"
 
@@ -72,6 +73,10 @@ export async function GET() {
       contract_blocks: reportComplete ? buildContractMainBlocks(context.vars) : [],
       annex_blocks: reportComplete ? buildAnnexBlocks(context.vars) : [],
       withdrawal_blocks: reportComplete ? buildWithdrawalFormBlocks() : [],
+      // Traducción informativa: lo que se firma y se archiva es el español de arriba.
+      contract_blocks_en: reportComplete ? buildContractMainBlocksEn(context.vars) : [],
+      annex_blocks_en: reportComplete ? buildAnnexBlocksEn(context.vars) : [],
+      withdrawal_blocks_en: reportComplete ? buildWithdrawalFormBlocksEn() : [],
       photos: context.bag.images.slice(0, 8),
     })
   } catch (err) {

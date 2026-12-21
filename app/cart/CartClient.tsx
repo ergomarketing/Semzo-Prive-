@@ -1,4 +1,5 @@
 "use client"
+import { trMsg } from "@/lib/tr-api"
 import { trackSignUp } from "@/lib/track-signup"
 import { useCart } from "@/app/contexts/cart-context"
 import type React from "react"
@@ -779,8 +780,8 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                     <div className="flex-1">
                       <div className="flex justify-between items-start">
                         <div>
-                          <h3 className="font-serif text-lg text-indigo-dark">{item.name}</h3>
-                          <p className="text-sm text-indigo-dark/60 mt-1">{item.description}</p>
+                          <h3 className="font-serif text-lg text-indigo-dark">{trMsg(item.name ?? "")}</h3>
+                          <p className="text-sm text-indigo-dark/60 mt-1">{trMsg(item.description ?? "")}</p>
                           <span className="inline-block mt-2 px-3 py-1 bg-rose-pastel/30 text-indigo-dark text-xs rounded-full">
                             {/* La cuota de Petite se cobra al mes (19,99 €/mes) */}
                             {getBillingCycleLabel(item.id.includes("petite-membership") ? "monthly" : item.billingCycle)}
@@ -934,7 +935,7 @@ export default function CartClient({ initialUser }: { initialUser?: any } = {}) 
                 <div className="space-y-3">
                   {items.map((item) => (
                     <div key={item.id} className="flex justify-between text-sm">
-                      <span className="text-indigo-dark/70">{item.name}</span>
+                      <span className="text-indigo-dark/70">{trMsg(item.name ?? "")}</span>
                       <span className="text-indigo-dark">{item.price}</span>
                     </div>
                   ))}

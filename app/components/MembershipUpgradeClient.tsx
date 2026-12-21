@@ -1,5 +1,8 @@
 "use client"
 
+import { apiEn } from "@/lib/api-messages"
+import { useTr } from "@/app/hooks/useTr"
+import { tr } from "@/lib/tr"
 import { useState, useRef } from "react"
 import { Check, Gift, X, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -27,6 +30,31 @@ const PRICE_MAP: Record<string, Record<string, string>> = {
   },
 }
 
+// Textos de los planes (se definen en cada página de cambio de plan) en inglés.
+const PLAN_EN: Record<string, string> = {
+  "La introducción perfecta al mundo de los bolsos de lujo.": "The perfect introduction to the world of luxury bags.",
+  "Favoritos del día a día. Sin compromiso.": "Everyday favourites. No commitment.",
+  "La experiencia definitiva para verdaderas conocedoras.": "The ultimate experience for true connoisseurs.",
+  "La experiencia preferida por nuestras clientas más exigentes.": "The experience our most discerning clients prefer.",
+  "1 bolso por mes": "1 bag per month",
+  "Envío gratuito": "Free shipping",
+  "Seguro incluido": "Insurance included",
+  "Seguro premium incluido": "Premium insurance included",
+  "Personal shopper dedicado": "Dedicated personal shopper",
+  "Eventos exclusivos": "Exclusive events",
+  "Atención al cliente prioritaria": "Priority customer service",
+  "Hasta 4 pases por mes (1 por semana)": "Up to 4 passes per month (1 per week)",
+  "Sin compromiso": "No commitment",
+  "Envío express gratuito": "Free express shipping",
+  "Acceso VIP a nuevas colecciones": "VIP access to new collections",
+  "Servicio de conserjería": "Concierge service",
+  "Acceso a colecciones exclusivas": "Access to exclusive collections",
+  "/mes": "/month",
+  "/semana": "/week",
+  "/trimestre": "/quarter",
+}
+const planText = (es: string) => tr(es, PLAN_EN[es] ?? es)
+
 interface GiftCardState {
   id: string
   code: string
@@ -48,6 +76,7 @@ interface Props {
 }
 
 export default function MembershipUpgradeClient({ plan, userId }: Props) {
+  useTr()
   const [giftCardCode, setGiftCardCode] = useState("")
   const [appliedGiftCard, setAppliedGiftCard] = useState<GiftCardState | null>(null)
   const [gcLoading, setGcLoading] = useState(false)
@@ -74,12 +103,12 @@ export default function MembershipUpgradeClient({ plan, userId }: Props) {
       const data = await res.json()
 
       if (!res.ok || !data.valid) {
-        setGcError(data.error || "Gift card no válida o sin saldo")
+        setGcError(tr(data.error || "Gift card no válida o sin saldo", apiEn(data.error) ?? "Gift card not valid or without balance"))
         return
       }
 
       if (!data.giftCard?.id) {
-        setGcError("No se pudo verificar la gift card. Intenta de nuevo.")
+        setGcError(tr("No se pudo verificar la gift card. Intenta de nuevo.", "We couldn't check the gift card. Please try again."))
         return
       }
 
@@ -90,7 +119,7 @@ export default function MembershipUpgradeClient({ plan, userId }: Props) {
       })
       setGiftCardCode("")
     } catch {
-      setGcError("Error de conexión al validar gift card")
+      setGcError(tr("Error de conexión al validar gift card", "Connection error while checking the gift card"))
     } finally {
       setGcLoading(false)
     }
@@ -112,7 +141,7 @@ export default function MembershipUpgradeClient({ plan, userId }: Props) {
       const priceId = PRICE_MAP[plan.membershipType]?.[plan.billingCycle]
 
       if (!priceId) {
-        toast.error("Plan no disponible. Contacta soporte.")
+        toast.error(tr("Plan no disponible. Contacta soporte.", "Plan not available. Please contact support."))
         return
       }
 
@@ -131,7 +160,7 @@ export default function MembershipUpgradeClient({ plan, userId }: Props) {
 
       if (!intentRes.ok) {
         const intentError = await intentRes.json()
-        toast.error(intentError.error || "Error al preparar el pago")
+        toast.error(tr(intentError.error || "Error al preparar el pago", apiEn(intentError.error) ?? "Error preparing the payment"))
         return
       }
 
@@ -139,7 +168,7 @@ export default function MembershipUpgradeClient({ plan, userId }: Props) {
       const intentId = intentData?.intentId
 
       if (!intentId) {
-        toast.error("Error interno: no se generó el ID de pago. Intenta de nuevo.")
+        toast.error(tr("Error interno: no se generó el ID de pago. Intenta de nuevo.", "Internal error: no payment ID was generated. Please try again."))
         return
       }
 
@@ -158,18 +187,18 @@ export default function MembershipUpgradeClient({ plan, userId }: Props) {
       const checkoutData = await checkoutRes.json()
 
       if (!checkoutRes.ok) {
-        toast.error(checkoutData.error || "Error al crear sesión de pago")
+        toast.error(tr(checkoutData.error || "Error al crear sesión de pago", apiEn(checkoutData.error) ?? "Error creating the payment session"))
         return
       }
 
       if (!checkoutData.url) {
-        toast.error("No se recibió URL de pago. Intenta de nuevo.")
+        toast.error(tr("No se recibió URL de pago. Intenta de nuevo.", "No payment link received. Please try again."))
         return
       }
 
       window.location.href = checkoutData.url
     } catch (err: any) {
-      toast.error(err?.message || "Error inesperado. Intenta de nuevo.")
+      toast.error(tr(err?.message || "Error inesperado. Intenta de nuevo.", apiEn(err?.message) ?? "Unexpected error. Please try again."))
     } finally {
       setLoading(false)
       isSubmitting.current = false
@@ -192,15 +221,15 @@ export default function MembershipUpgradeClient({ plan, userId }: Props) {
             <span className="font-serif text-5xl font-light" style={{ color: "#1a1a4b" }}>
               {plan.price.toFixed(2).replace(".", ",")}€
             </span>
-            <span className="text-slate-500 text-lg">{plan.priceSuffix || "/mes"}</span>
+            <span className="text-slate-500 text-lg">{planText(plan.priceSuffix || "/mes")}</span>
           </div>
-          <p className="text-slate-500 text-sm mb-6">{plan.label}</p>
+          <p className="text-slate-500 text-sm mb-6">{planText(plan.label)}</p>
 
           <div className="space-y-3 text-left mb-6">
             {plan.features.map((f) => (
               <div key={f} className="flex items-center gap-3">
                 <Check className="w-4 h-4 shrink-0" style={{ color: "#1a1a4b" }} />
-                <span className="text-slate-700 text-sm">{f}</span>
+                <span className="text-slate-700 text-sm">{planText(f)}</span>
               </div>
             ))}
           </div>
@@ -218,7 +247,7 @@ export default function MembershipUpgradeClient({ plan, userId }: Props) {
               </div>
             )}
             <div className="flex justify-between font-semibold text-base pt-1 border-t" style={{ color: "#1a1a4b" }}>
-              <span>Total a pagar</span>
+              <span>{tr("Total a pagar", "Total to pay")}</span>
               <span>{finalAmount.toFixed(2)}€</span>
             </div>
           </div>
@@ -232,7 +261,7 @@ export default function MembershipUpgradeClient({ plan, userId }: Props) {
           <div className="flex items-center gap-2 mb-3">
             <Gift className="w-4 h-4" style={{ color: "#1a1a4b" }} />
             <span className="text-sm font-medium" style={{ color: "#1a1a4b" }}>
-              ¿Tienes una Gift Card?
+              {tr("¿Tienes una Gift Card?", "Do you have a Gift Card?")}
             </span>
           </div>
 
@@ -242,7 +271,7 @@ export default function MembershipUpgradeClient({ plan, userId }: Props) {
               style={{ backgroundColor: "#fff0f3", border: "1px solid #f4c4cc" }}
             >
               <span className="text-sm font-medium" style={{ color: "#1a1a4b" }}>
-                {appliedGiftCard.code} — {appliedGiftCard.balance.toFixed(2)}€ disponibles
+                {appliedGiftCard.code} — {appliedGiftCard.balance.toFixed(2)}{tr("€ disponibles", "€ available")}
               </span>
               <button
                 onClick={() => setAppliedGiftCard(null)}
@@ -254,7 +283,7 @@ export default function MembershipUpgradeClient({ plan, userId }: Props) {
           ) : (
             <div className="flex gap-2">
               <Input
-                placeholder="Código de gift card"
+                placeholder={tr("Código de gift card", "Gift card code")}
                 value={giftCardCode}
                 onChange={(e) => {
                   setGiftCardCode(e.target.value)
@@ -270,7 +299,7 @@ export default function MembershipUpgradeClient({ plan, userId }: Props) {
                 disabled={gcLoading || !giftCardCode.trim()}
                 style={{ borderColor: "#1a1a4b", color: "#1a1a4b" }}
               >
-                {gcLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Aplicar"}
+                {gcLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : tr("Aplicar", "Apply")}
               </Button>
             </div>
           )}
@@ -292,17 +321,17 @@ export default function MembershipUpgradeClient({ plan, userId }: Props) {
           {loading ? (
             <span className="flex items-center gap-2">
               <Loader2 className="w-4 h-4 animate-spin" />
-              Procesando...
+              {tr("Procesando...", "Processing...")}
             </span>
           ) : finalAmount === 0 && appliedGiftCard ? (
-            "Activar con Gift Card"
+            tr("Activar con Gift Card", "Activate with Gift Card")
           ) : (
             `Pagar ${finalAmount.toFixed(2)}€`
           )}
         </Button>
 
         <p className="text-center text-xs text-slate-400">
-          Pago 100% seguro. Procesado por Stripe.
+          {tr("Pago 100% seguro. Procesado por Stripe.", "100% secure payment. Processed by Stripe.")}
         </p>
       </div>
     </div>

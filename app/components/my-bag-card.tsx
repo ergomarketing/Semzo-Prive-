@@ -1,5 +1,9 @@
 "use client"
 
+import { trMsg } from "@/lib/tr-api"
+import { apiEn } from "@/lib/api-messages"
+import { useTr } from "@/app/hooks/useTr"
+import { dateLocale, tr } from "@/lib/tr"
 import { useState } from "react"
 import useSWR from "swr"
 import Image from "next/image"
@@ -45,7 +49,7 @@ interface MyBagData {
 }
 
 const formatEUR = (value: number) =>
-  new Intl.NumberFormat("es-ES", {
+  new Intl.NumberFormat(dateLocale(), {
     style: "currency",
     currency: "EUR",
     minimumFractionDigits: 0,
@@ -53,6 +57,7 @@ const formatEUR = (value: number) =>
   }).format(value)
 
 export function MyBagCard() {
+  useTr()
   const { data, isLoading, mutate } = useSWR<MyBagData>("/api/user/my-bag", fetcher)
   const router = useRouter()
   const { toast } = useToast()
@@ -80,15 +85,15 @@ export function MyBagCard() {
         // Si el importe cambio o falta algo, se cierra el diálogo para que la socia lo vuelva a abrir y lo revise
         if (json.code === "amount_mismatch" || json.code === "condition_report_missing") setConfirmPurchase(false)
         toast({
-          title: "No se pudo completar la compra",
-          description: json.error || "Inténtalo de nuevo.",
+          title: tr("No se pudo completar la compra", "We couldn't complete the purchase"),
+          description: tr(json.error || "Inténtalo de nuevo.", apiEn(json.error) ?? "Please try again."),
           variant: "destructive",
         })
       }
     } catch (err) {
       toast({
         title: "Error",
-        description: err instanceof Error ? err.message : "Error desconocido",
+        description: err instanceof Error ? trMsg(err.message) : tr("Error desconocido", "Unknown error"),
         variant: "destructive",
       })
     } finally {
@@ -104,14 +109,14 @@ export function MyBagCard() {
       const json = await res.json()
       if (res.ok && json.success) {
         toast({
-          title: "Compra cancelada",
-          description: "Has renunciado a esta compra. Tu crédito acumulado se mantiene y ya puedes cambiar de bolso.",
+          title: tr("Compra cancelada", "Purchase cancelled"),
+          description: tr("Has renunciado a esta compra. Tu crédito acumulado se mantiene y ya puedes cambiar de bolso.", "You've given up this purchase. Your accumulated credit is kept and you can now change bags."),
         })
         mutate()
       } else {
         toast({
           title: "Error",
-          description: json.error || "No se pudo cancelar.",
+          description: tr(json.error || "No se pudo cancelar.", apiEn(json.error) ?? "We couldn't cancel."),
           variant: "destructive",
         })
       }
@@ -132,20 +137,20 @@ export function MyBagCard() {
       const json = await res.json()
       if (res.ok && json.success) {
         toast({
-          title: "Modo Colecciona activado",
-          description: "Tus cuotas pagadas y las nuevas suman hacia la compra.",
+          title: tr("Modo Colecciona activado", "Colecciona Mode activated"),
+          description: tr("Tus cuotas pagadas y las nuevas suman hacia la compra.", "The fees you've paid and the new ones count towards the purchase."),
         })
         mutate()
       } else if (res.status === 409 && json.code === "already_collect") {
         toast({
-          title: "Ya estás en Modo Colecciona",
-          description: "Este bolso ya suma hacia la compra. No se ha cambiado nada.",
+          title: tr("Ya estás en Modo Colecciona", "You're already in Colecciona Mode"),
+          description: tr("Este bolso ya suma hacia la compra. No se ha cambiado nada.", "This bag is already counting towards the purchase. Nothing has changed."),
         })
         mutate()
       } else {
         toast({
           title: "Error",
-          description: json.error || "No se pudo activar.",
+          description: tr(json.error || "No se pudo activar.", apiEn(json.error) ?? "We couldn't activate it."),
           variant: "destructive",
         })
       }
@@ -192,19 +197,19 @@ export function MyBagCard() {
                 sizes="(max-width: 768px) 100vw, 260px"
               />
             ) : (
-              <div className="flex h-full items-center justify-center text-slate-400">Sin imagen</div>
+              <div className="flex h-full items-center justify-center text-slate-400">{tr("Sin imagen", "No image")}</div>
             )}
             {/* Badge de modo flotante */}
             <div className="absolute left-3 top-3">
               {mode === "collect" ? (
                 <Badge className="bg-indigo-dark text-white hover:bg-indigo-dark gap-1">
                   <Heart className="h-3 w-3" />
-                  Modo Colecciona
+                  {tr("Modo Colecciona", "Colecciona Mode")}
                 </Badge>
               ) : (
                 <Badge className="bg-white text-indigo-dark border border-indigo-dark/20 hover:bg-white gap-1">
                   <Repeat className="h-3 w-3" />
-                  Modo Descubre
+                  {tr("Modo Descubre", "Discover Mode")}
                 </Badge>
               )}
             </div>
@@ -213,7 +218,7 @@ export function MyBagCard() {
           {/* Contenido */}
           <div className="flex flex-col justify-between p-6">
             <div>
-              <p className="text-xs uppercase tracking-wider text-slate-500">Tu bolso actual</p>
+              <p className="text-xs uppercase tracking-wider text-slate-500">{tr("Tu bolso actual", "Your current bag")}</p>
               <h3 className="mt-1 font-serif text-2xl text-indigo-dark">{bag.brand}</h3>
               <p className="text-sm text-slate-600">{bag.name}</p>
             </div>
@@ -222,9 +227,9 @@ export function MyBagCard() {
             {mode === "collect" && targetPrice > 0 && (
               <div className="mt-5">
                 <div className="mb-2 flex items-baseline justify-between gap-2">
-                  <span className="text-sm text-slate-600">Crédito acumulado</span>
+                  <span className="text-sm text-slate-600">{tr("Crédito acumulado", "Accumulated credit")}</span>
                   <span className="font-serif text-base text-indigo-dark">
-                    {formatEUR(accumulated)} <span className="text-slate-400">/ descuento máx. {formatEUR(maxCredit)}</span>
+                    {formatEUR(accumulated)} <span className="text-slate-400">{tr("/ descuento máx.", "/ max. discount")}{" "}{formatEUR(maxCredit)}</span>
                   </span>
                 </div>
                 <div className="h-2 w-full overflow-hidden rounded-full bg-rose-nude">
@@ -234,8 +239,8 @@ export function MyBagCard() {
                   />
                 </div>
                 <p className="mt-2 text-xs text-slate-500">
-                  Cada cuota suma crédito. Al comprar, el crédito descuenta hasta el 40 % del precio del bolso (
-                  {formatEUR(targetPrice)}). Si compras hoy, pagarías {formatEUR(amountDue)}. El crédito que no uses sigue siendo tuyo.
+                  {tr("Cada cuota suma crédito. Al comprar, el crédito descuenta hasta el 40 % del precio del bolso (", "Every fee adds credit. When you buy, the credit takes up to 40% off the price of the bag (")}
+                  {formatEUR(targetPrice)}{tr("). Si compras hoy, pagarías", "). If you buy today, you'd pay")}{" "}{formatEUR(amountDue)}{tr(". El crédito que no uses sigue siendo tuyo.", ". Any credit you don't use is still yours.")}
                 </p>
 
                 <ColeccionaAutochargeBox />
@@ -251,10 +256,10 @@ export function MyBagCard() {
                     {busy === "complete" ? (
                       <>
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                        Procesando...
+                        {tr("Procesando...", "Processing...")}
                       </>
                     ) : (
-                      "Hacerlo mío ahora"
+                      tr("Hacerlo mío ahora", "Make it mine now")
                     )}
                   </Button>
                   <Button
@@ -263,7 +268,7 @@ export function MyBagCard() {
                     disabled={busy !== null}
                     className="border-slate-300 text-slate-700 hover:bg-slate-50"
                   >
-                    Renunciar y cambiar
+                    {tr("Renunciar y cambiar", "Give up and change")}
                   </Button>
                 </div>
 
@@ -276,7 +281,7 @@ export function MyBagCard() {
                     className="mt-4 inline-flex items-center gap-2 text-sm text-indigo-dark underline-offset-4 hover:underline"
                   >
                     <FileCheck className="h-4 w-4" />
-                    Ver certificado de autenticidad
+                    {tr("Ver certificado de autenticidad", "View certificate of authenticity")}
                   </a>
                 )}
               </div>
@@ -286,7 +291,7 @@ export function MyBagCard() {
             {mode === "discover" && (
               <div className="mt-5">
                 <p className="text-sm text-slate-600">
-                  Disfrutas de este bolso como parte de tu suscripción. Cuando quieras, devuélvelo y elige otro.
+                  {tr("Disfrutas de este bolso como parte de tu suscripción. Cuando quieras, devuélvelo y elige otro.", "You enjoy this bag as part of your subscription. Whenever you like, return it and choose another.")}
                 </p>
 
                 <div className="mt-5 flex flex-wrap gap-2">
@@ -294,7 +299,7 @@ export function MyBagCard() {
                     onClick={() => router.push("/catalog")}
                     className="bg-indigo-dark text-white hover:bg-indigo-dark/90"
                   >
-                    Cambiar bolso
+                    {tr("Cambiar bolso", "Change bag")}
                   </Button>
                   {bag.purchase_price != null && bag.purchase_price > 0 && (
                     <Button
@@ -311,7 +316,7 @@ export function MyBagCard() {
                       ) : (
                         <Heart className="mr-2 h-4 w-4" />
                       )}
-                      Convertir en mío
+                      {tr("Convertir en mío", "Make it mine")}
                     </Button>
                   )}
                 </div>
@@ -333,16 +338,15 @@ export function MyBagCard() {
       <AlertDialog open={confirmCancel} onOpenChange={setConfirmCancel}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Renunciar a esta compra?</AlertDialogTitle>
+            <AlertDialogTitle>{tr("¿Renunciar a esta compra?", "Give up this purchase?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Dejarás de ir a por este bolso. Tu crédito acumulado ({formatEUR(accumulated)}) se mantiene y podrás usarlo
-              en la compra de otro bolso mientras sigas siendo socia.
+              {tr("Dejarás de ir a por este bolso. Tu crédito acumulado (", "You'll stop working towards this bag. Your accumulated credit (")}{formatEUR(accumulated)}{tr(") se mantiene y podrás usarlo en la compra de otro bolso mientras sigas siendo socia.", ") is kept and you can use it to buy another bag while you're still a member.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel>{tr("Cancelar", "Cancel")}</AlertDialogCancel>
             <AlertDialogAction onClick={handleCancel} className="bg-rose-600 text-white hover:bg-rose-700">
-              Sí, renunciar
+              {tr("Sí, renunciar", "Yes, give it up")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
@@ -352,26 +356,23 @@ export function MyBagCard() {
       <AlertDialog open={confirmConvert} onOpenChange={setConfirmConvert}>
         <AlertDialogContent className="max-h-[90vh] overflow-y-auto">
           <AlertDialogHeader>
-            <AlertDialogTitle>¿Quieres hacer tuyo este bolso?</AlertDialogTitle>
+            <AlertDialogTitle>{tr("¿Quieres hacer tuyo este bolso?", "Do you want to make this bag yours?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Las cuotas de alquiler que ya has pagado en tu membresía actual se suman como crédito
-              {bag.purchase_price ? ` para comprar este bolso (${formatEUR(bag.purchase_price)})` : ""}, y cada cuota nueva que
-              pagues también. El crédito descuenta hasta el 40 % del precio de venta. El bolso solo pasa a ser tuyo cuando
-              finalizas la compra y pagas la diferencia; hasta entonces sigue siendo
-              de SEMZO PRIVÉ.
+              {tr("Las cuotas de alquiler que ya has pagado en tu membresía actual se suman como crédito", "The rental fees you've already paid in your current membership are added as credit")}
+              {bag.purchase_price ? tr(` para comprar este bolso (${formatEUR(bag.purchase_price)})`, ` to buy this bag (${formatEUR(bag.purchase_price)})`) : ""}{tr(", y cada cuota nueva que pagues también. El crédito descuenta hasta el 40 % del precio de venta. El bolso solo pasa a ser tuyo cuando finalizas la compra y pagas la diferencia; hasta entonces sigue siendo de SEMZO PRIVÉ.", ", and so is every new fee you pay. The credit takes up to 40% off the sale price. The bag only becomes yours when you complete the purchase and pay the difference; until then it still belongs to SEMZO PRIVÉ.")}
             </AlertDialogDescription>
           </AlertDialogHeader>
           {data.weekly_authorization_required && (
             <WeeklyAuthorizationCheck checked={weeklyAccepted} onChange={setWeeklyAccepted} />
           )}
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogCancel>{tr("Cancelar", "Cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => handleConvert(bag.id)}
               disabled={data.weekly_authorization_required && !weeklyAccepted}
               className="bg-indigo-dark text-white hover:bg-indigo-dark/90"
             >
-              Sí, hacerlo mío
+              {tr("Sí, hacerlo mío", "Yes, make it mine")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

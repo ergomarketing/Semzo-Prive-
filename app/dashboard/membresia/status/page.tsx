@@ -1,5 +1,8 @@
 "use client"
 
+import { apiEn } from "@/lib/api-messages"
+import { useTr } from "@/app/hooks/useTr"
+import { tr } from "@/lib/tr"
 import { useEffect, useState, useCallback, useRef } from "react"
 import { Card, CardContent } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -17,6 +20,7 @@ type Step = "identity" | "email" | "complete"
 type IdentityStatus = "not_started" | "pending" | "processing" | "verified" | "requires_input"
 
 export default function MembershipStatusPage() {
+  useTr()
   const router = useRouter()
   const { user, loading: authLoading } = useAuth()
 
@@ -48,7 +52,7 @@ export default function MembershipStatusPage() {
       if (data.verified || status === "verified") {
         setPollingActive(false)
         mutate()
-        toast.success("Identidad verificada. Redirigiendo al dashboard...")
+        toast.success(tr("Identidad verificada. Redirigiendo al dashboard...", "Identity verified. Taking you to your dashboard..."))
         setTimeout(() => router.push("/dashboard"), 2000)
       }
     } catch {
@@ -116,10 +120,10 @@ export default function MembershipStatusPage() {
       if (data.url) {
         window.location.href = data.url
       } else {
-        toast.error(data.error || "Error al iniciar verificación")
+        toast.error(tr(data.error || "Error al iniciar verificación", apiEn(data.error) ?? "Error starting verification"))
       }
     } catch {
-      toast.error("Error al iniciar verificación")
+      toast.error(tr("Error al iniciar verificación", "Error starting verification"))
     } finally {
       setStartingVerification(false)
     }
@@ -127,7 +131,7 @@ export default function MembershipStatusPage() {
 
   const handleSaveEmail = async () => {
     if (!emailInput || !emailInput.includes("@")) {
-      toast.error("Por favor ingresa un email válido")
+      toast.error(tr("Por favor ingresa un email válido", "Please enter a valid email"))
       return
     }
     setSavingEmail(true)
@@ -138,15 +142,15 @@ export default function MembershipStatusPage() {
         body: JSON.stringify({ email: emailInput }),
       })
       if (res.ok) {
-        toast.success("Email guardado correctamente")
+        toast.success(tr("Email guardado correctamente", "Email saved"))
         mutate()
         await checkIdentityStatus()
       } else {
         const d = await res.json()
-        toast.error(d.error || "Error al guardar email")
+        toast.error(tr(d.error || "Error al guardar email", apiEn(d.error) ?? "Error saving email"))
       }
     } catch {
-      toast.error("Error al guardar email")
+      toast.error(tr("Error al guardar email", "Error saving email"))
     } finally {
       setSavingEmail(false)
     }
@@ -166,7 +170,7 @@ export default function MembershipStatusPage() {
         <Card className="max-w-md">
           <CardContent className="p-6 text-center space-y-3">
             <AlertCircle className="w-8 h-8 text-destructive mx-auto" />
-            <p className="text-sm text-muted-foreground">Error al cargar datos. Por favor recarga la página.</p>
+            <p className="text-sm text-muted-foreground">{tr("Error al cargar datos. Por favor recarga la página.", "Error loading data. Please reload the page.")}</p>
           </CardContent>
         </Card>
       </div>
@@ -199,10 +203,10 @@ export default function MembershipStatusPage() {
                 <Shield className="w-8 h-8 text-foreground" />
               </div>
               <h1 className="font-serif text-2xl text-foreground mb-2">
-                Activación de membresía{planLabel ? ` ${planLabel}` : ""}
+                {tr("Activación de membresía", "Membership activation")}{planLabel ? ` ${planLabel}` : ""}
               </h1>
               <p className="text-sm text-muted-foreground max-w-sm mx-auto">
-                Tu pago ha sido confirmado. Completa estos pasos para desbloquear el acceso completo.
+                {tr("Tu pago ha sido confirmado. Completa estos pasos para desbloquear el acceso completo.", "Your payment has been confirmed. Complete these steps to unlock full access.")}
               </p>
             </div>
 
@@ -213,11 +217,11 @@ export default function MembershipStatusPage() {
               <div className="flex items-center gap-4 p-4 bg-muted/40 border border-border rounded-sm">
                 <CheckCircle className="w-5 h-5 text-green-600 flex-shrink-0" />
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-foreground">Pago confirmado</p>
-                  <p className="text-xs text-muted-foreground">Membresía{planLabel ? ` ${planLabel}` : ""} activada</p>
+                  <p className="text-sm font-medium text-foreground">{tr("Pago confirmado", "Payment confirmed")}</p>
+                  <p className="text-xs text-muted-foreground">{tr("Membresía", "Membership")}{planLabel ? ` ${planLabel}` : ""}{" "}{tr("activada", "activated")}</p>
                 </div>
                 <span className="text-xs font-medium text-green-600 bg-green-50 border border-green-200 px-2 py-0.5 rounded-sm">
-                  Completado
+                  {tr("Completado", "Done")}
                 </span>
               </div>
 
@@ -241,9 +245,9 @@ export default function MembershipStatusPage() {
                   <Clock className="w-5 h-5 text-foreground flex-shrink-0" />
                 )}
                 <div className="flex-1">
-                  <p className="text-sm font-medium text-foreground">Verificación de identidad</p>
+                  <p className="text-sm font-medium text-foreground">{tr("Verificación de identidad", "Identity verification")}</p>
                   <p className="text-xs text-muted-foreground">
-                    {isVerified ? "Verificada correctamente" : isProcessing ? "Procesando..." : isRejected ? "No completada — intenta de nuevo" : "Requerido por seguridad"}
+                    {isVerified ? tr("Verificada correctamente", "Verified") : isProcessing ? tr("Procesando...", "Processing...") : isRejected ? tr("No completada — intenta de nuevo", "Not completed — try again") : tr("Requerido por seguridad", "Required for security")}
                   </p>
                 </div>
                 <span className={`text-xs font-medium px-2 py-0.5 rounded-sm border ${
@@ -252,7 +256,7 @@ export default function MembershipStatusPage() {
                   isRejected ? "text-red-600 bg-red-50 border-red-200" :
                   "text-foreground bg-muted border-border"
                 }`}>
-                  {isVerified ? "Completado" : isProcessing ? "En progreso" : isRejected ? "Fallido" : "Pendiente"}
+                  {isVerified ? tr("Completado", "Done") : isProcessing ? tr("En progreso", "In progress") : isRejected ? tr("Fallido", "Failed") : tr("Pendiente", "Pending")}
                 </span>
               </div>
 
@@ -269,15 +273,15 @@ export default function MembershipStatusPage() {
                     <Mail className="w-5 h-5 text-muted-foreground flex-shrink-0" />
                   )}
                   <div className="flex-1">
-                    <p className="text-sm font-medium text-foreground">Email de notificaciones</p>
-                    <p className="text-xs text-muted-foreground">Para confirmaciones de reservas</p>
+                    <p className="text-sm font-medium text-foreground">{tr("Email de notificaciones", "Notification email")}</p>
+                    <p className="text-xs text-muted-foreground">{tr("Para confirmaciones de reservas", "For booking confirmations")}</p>
                   </div>
                   <span className={`text-xs font-medium px-2 py-0.5 rounded-sm border ${
                     !needsEmail ? "text-green-600 bg-green-50 border-green-200" :
                     currentStep === "email" ? "text-foreground bg-muted border-border" :
                     "text-muted-foreground bg-muted/30 border-border"
                   }`}>
-                    {!needsEmail ? "Completado" : currentStep === "email" ? "Pendiente" : "Esperando"}
+                    {!needsEmail ? tr("Completado", "Done") : currentStep === "email" ? tr("Pendiente", "Pending") : tr("Esperando", "Waiting")}
                   </span>
                 </div>
               )}
@@ -291,14 +295,14 @@ export default function MembershipStatusPage() {
               {currentStep === "identity" && !isProcessing && !isVerified && (
                 <div className="p-5 border border-border rounded-sm space-y-4">
                   <div>
-                    <h3 className="text-sm font-medium text-foreground mb-1">Verifica tu identidad</h3>
+                    <h3 className="text-sm font-medium text-foreground mb-1">{tr("Verifica tu identidad", "Verify your identity")}</h3>
                     <p className="text-xs text-muted-foreground leading-relaxed">
-                      Por seguridad, necesitamos verificar tu identidad mediante Stripe Identity. El proceso tarda menos de 2 minutos.
+                      {tr("Por seguridad, necesitamos verificar tu identidad mediante Stripe Identity. El proceso tarda menos de 2 minutos.", "For security, we need to verify your identity with Stripe Identity. It takes less than 2 minutes.")}
                     </p>
                   </div>
                   {isRejected && (
                     <p className="text-xs text-red-600 bg-red-50 border border-red-200 px-3 py-2 rounded-sm">
-                      La verificación anterior no pudo completarse. Puedes intentarlo de nuevo.
+                      {tr("La verificación anterior no pudo completarse. Puedes intentarlo de nuevo.", "The previous verification couldn't be completed. You can try again.")}
                     </p>
                   )}
                   <Button
@@ -310,12 +314,12 @@ export default function MembershipStatusPage() {
                     {startingVerification ? (
                       <>
                         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Iniciando...
+                        {tr("Iniciando...", "Starting...")}
                       </>
                     ) : (
                       <>
                         <Shield className="w-4 h-4 mr-2" />
-                        {isRejected ? "Reintentar verificación" : "Iniciar verificación"}
+                        {isRejected ? tr("Reintentar verificación", "Retry verification") : tr("Iniciar verificación", "Start verification")}
                       </>
                     )}
                   </Button>
@@ -326,8 +330,8 @@ export default function MembershipStatusPage() {
               {isProcessing && (
                 <div className="p-5 border border-blue-200 bg-blue-50 rounded-sm text-center space-y-2">
                   <Loader2 className="w-7 h-7 text-blue-600 animate-spin mx-auto" />
-                  <p className="text-sm font-medium text-blue-900">Verificando tu identidad</p>
-                  <p className="text-xs text-blue-700">Este proceso suele tardar solo unos minutos. Te notificaremos por email.</p>
+                  <p className="text-sm font-medium text-blue-900">{tr("Verificando tu identidad", "Verifying your identity")}</p>
+                  <p className="text-xs text-blue-700">{tr("Este proceso suele tardar solo unos minutos. Te notificaremos por email.", "This usually takes just a few minutes. We'll let you know by email.")}</p>
                 </div>
               )}
 
@@ -335,9 +339,9 @@ export default function MembershipStatusPage() {
               {currentStep === "email" && isVerified && needsEmail && (
                 <div className="p-5 border border-border rounded-sm space-y-4">
                   <div>
-                    <h3 className="text-sm font-medium text-foreground mb-1">Registra tu email</h3>
+                    <h3 className="text-sm font-medium text-foreground mb-1">{tr("Registra tu email", "Add your email")}</h3>
                     <p className="text-xs text-muted-foreground">
-                      Para recibir confirmaciones de reservas y notificaciones.
+                      {tr("Para recibir confirmaciones de reservas y notificaciones.", "To receive booking confirmations and notifications.")}
                     </p>
                   </div>
                   <div className="space-y-2">
@@ -360,12 +364,12 @@ export default function MembershipStatusPage() {
                     {savingEmail ? (
                       <>
                         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                        Guardando...
+                        {tr("Guardando...", "Saving...")}
                       </>
                     ) : (
                       <>
                         <Mail className="w-4 h-4 mr-2" />
-                        Guardar email
+                        {tr("Guardar email", "Save email")}
                       </>
                     )}
                   </Button>
@@ -376,8 +380,8 @@ export default function MembershipStatusPage() {
               {currentStep === "complete" && (
                 <div className="p-5 border border-border bg-muted/30 rounded-sm text-center space-y-2">
                   <Loader2 className="w-7 h-7 animate-spin mx-auto text-foreground" />
-                  <p className="text-sm font-medium text-foreground">Activando acceso completo...</p>
-                  <p className="text-xs text-muted-foreground">Serás redirigida automáticamente en unos segundos.</p>
+                  <p className="text-sm font-medium text-foreground">{tr("Activando acceso completo...", "Activating full access...")}</p>
+                  <p className="text-xs text-muted-foreground">{tr("Serás redirigida automáticamente en unos segundos.", "You'll be redirected automatically in a few seconds.")}</p>
                 </div>
               )}
 
@@ -386,7 +390,7 @@ export default function MembershipStatusPage() {
             {/* Footer */}
             <div className="mt-8 pt-6 border-t border-border text-center">
               <p className="text-xs text-muted-foreground">
-                Proceso seguro mediante Stripe Identity
+                {tr("Proceso seguro mediante Stripe Identity", "Secure process with Stripe Identity")}
               </p>
             </div>
 

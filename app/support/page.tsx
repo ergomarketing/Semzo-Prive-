@@ -1,5 +1,7 @@
 "use client"
 
+import { tr } from "@/lib/tr"
+import { apiEn } from "@/lib/api-messages"
 import type React from "react"
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
@@ -95,7 +97,7 @@ export default function SupportPage() {
         })
       } else {
         const errorData = await response.json().catch(() => ({}))
-        setSubmitError(errorData?.error || t("sendError"))
+        setSubmitError(tr(errorData?.error || t("sendError"), apiEn(errorData?.error) ?? t("sendError")))
       }
     } catch (error) {
       setSubmitError(t("connectionError"))
