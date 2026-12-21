@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { createClient } from "@/lib/supabase/server"
 import { getServiceClient } from "@/lib/supabase-service"
+import { EmailServiceProduction } from "@/app/lib/email-service-production"
 
 /**
  * ============================================================================
@@ -188,21 +189,7 @@ export async function POST() {
 
       const text = `Bienvenida a ${planLabel}, ${firstName}.\n\nTu membresia Semzo Prive ya esta activa. Accede a tu espacio en ${siteUrl}/dashboard.\n\nSi tienes cualquier duda escribenos a hola@semzoprive.com.`
 
-      await fetch(`${siteUrl}/api/emails/send`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          to: recipientEmail,
-          subject,
-          html,
-          text,
-          type: "membership_activated",
-          customerData: {
-            user_id: user.id,
-            membership_type: membership.membership_type,
-          },
-        }),
-      }).catch((e) => console.error("[memberships/activate] email send failed:", e?.message))
+      await EmailServiceProduction.getInstance().sendWithResend({ to: recipientEmail, subject, html, text })
     }
   } catch (emailErr: any) {
     console.error("[memberships/activate] email block error:", emailErr?.message)

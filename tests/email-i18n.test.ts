@@ -1,6 +1,9 @@
 import { test } from "node:test"
 import assert from "node:assert/strict"
 import { translateEmailHtml, translateEmailText, emailSegments } from "../lib/email-i18n.ts"
+import { readFileSync } from "node:fs"
+import { EMAIL_EN } from "../lib/email-dictionary-en.ts"
+import { MARKETING_EN } from "../lib/email-dictionary-en-marketing.ts"
 
 const DICT = {
   "Hola, {{nombre}}.": "Hello, {{nombre}}.",
@@ -57,4 +60,15 @@ test("una frase con una fecha dentro se traduce entera, no solo la fecha", () =>
     translateEmailHtml('<p>Tienes hasta el <strong style="x">3 de enero de 2027</strong>.</p>', dict),
     '<p>You have until <strong style="x">3 January 2027</strong>.</p>',
   )
+})
+
+test("el correo de membresía activada sale entero en inglés", () => {
+  const route = readFileSync("app/api/memberships/activate/route.ts", "utf8")
+  const template = route.slice(route.indexOf("const html = `") + "const html = `".length, route.indexOf("`.trim()"))
+  const html = template.replaceAll("${planLabel}", "Signature").replaceAll("${firstName}", "Ana").replaceAll("${siteUrl}", "https://x.com")
+  const dictionary = { ...MARKETING_EN, ...EMAIL_EN }
+  const spanish = ["Tu membresia Signature ya esta activa", ...emailSegments(html)].filter(
+    (segment) => translateEmailText(segment, dictionary) === segment && !/^SEMZO PRIV/.test(segment),
+  )
+  assert.deepEqual(spanish, [])
 })

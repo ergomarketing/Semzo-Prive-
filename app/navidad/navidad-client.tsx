@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { ArrowRight, Check, Copy } from "lucide-react"
 import LpHeader from "../lp/lp-header"
 import { GIFT_CARD_PROMO, giftCardPrice } from "@/lib/gift-card-rules"
+import type { NavidadPlazo } from "@/lib/navidad-plazos"
 import MembershipSection from "../components/membership-section"
 import HowItWorks from "../components/how-it-works"
 import "./navidad.css"
@@ -183,7 +184,6 @@ const nights = [
 const giftFacts = [
   { label: "Formato", labelEn: "Format", value: "Digital", valueEn: "Digital" },
   { label: "Entrega", labelEn: "Delivery", value: "Al momento", valueEn: "Instant" },
-  { label: "Disponible", labelEn: "Available", value: "Hasta el 24", valueEn: "Until the 24th" },
 ]
 
 const footerItems = [
@@ -232,7 +232,7 @@ function Reveal({ children, className = "", delay = 0 }: { children: ReactNode; 
   )
 }
 
-function NavidadHero() {
+function NavidadHero({ plazo }: { plazo: NavidadPlazo }) {
   useTr()
   return (
     <section className="relative overflow-hidden bg-indigo-dark pt-16 text-white">
@@ -293,9 +293,13 @@ function NavidadHero() {
             </a>
           </div>
 
-          <p className="nv-rise mt-4 max-w-md text-pretty text-xs leading-relaxed text-white/70 md:text-sm" style={step(5)}>
-            {tr("Pide antes del viernes 18 y lo recibes antes de Nochebuena.", "Order before Friday the 18th and receive it before Christmas Eve.")}
-          </p>
+          {plazo && (
+            <p className="nv-rise mt-4 max-w-md text-pretty text-xs leading-relaxed text-white/70 md:text-sm" style={step(5)}>
+              {plazo === "nochebuena"
+                ? tr("Pide antes del viernes 18 y lo recibes antes de Nochebuena.", "Order before Friday the 18th and receive it before Christmas Eve.")
+                : tr("Pide antes del lunes 28 y lo recibes antes de Nochevieja.", "Order before Monday the 28th and receive it before New Year's Eve.")}
+            </p>
+          )}
         </div>
       </div>
     </section>
@@ -509,8 +513,14 @@ function GiftPromoNote() {
   )
 }
 
-function ParaRegalar() {
+function ParaRegalar({ promoReyes }: { promoReyes: boolean }) {
   useTr()
+  const facts = [
+    ...giftFacts,
+    promoReyes
+      ? { label: "Disponible", labelEn: "Available", value: "Hasta Reyes", valueEn: "Until 6 January" }
+      : { label: "Disponible", labelEn: "Available", value: "Todo el año", valueEn: "All year" },
+  ]
   return (
     <section id="para-regalar" className="scroll-mt-20 overflow-hidden bg-indigo-dark text-white">
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-14 px-6 py-20 md:flex-row md:gap-16 md:px-10 md:py-28 lg:gap-24">
@@ -544,7 +554,7 @@ function ParaRegalar() {
           </p>
 
           <dl className="mb-9 grid w-full max-w-lg grid-cols-3 divide-x divide-white/15 border-y border-white/15 py-5">
-            {giftFacts.map((fact) => (
+            {facts.map((fact) => (
               <div key={fact.label} className="px-3 first:pl-0 md:px-5">
                 <dt className="text-[10px] font-medium uppercase tracking-[0.25em] text-gold-prive">{tr(fact.label, fact.labelEn)}</dt>
                 <dd className="mt-1 font-serif text-base md:text-lg">{tr(fact.value, fact.valueEn)}</dd>
@@ -566,45 +576,57 @@ function ParaRegalar() {
   )
 }
 
-function FechasEntrega() {
+function FechasEntrega({ plazo, promoReyes }: { plazo: NavidadPlazo; promoReyes: boolean }) {
   useTr()
+  if (!plazo && !promoReyes) return null
+  const dos = Boolean(plazo) && promoReyes
   return (
     <section className="bg-rose-nude text-indigo-dark">
       <div className="mx-auto max-w-6xl px-6 py-10 md:px-10 md:py-12">
         <p className={`mb-7 text-center text-indigo-dark/70 md:mb-8 ${EYEBROW}`}>{tr("Fechas de entrega", "Delivery dates")}</p>
 
-        <div className="grid gap-8 md:grid-cols-2 md:gap-0 md:divide-x md:divide-indigo-dark/15">
-          <Reveal className="flex items-center gap-6 md:pr-10 lg:gap-8">
-            <p className="font-serif text-6xl leading-[0.8] lg:text-7xl">18</p>
-            <div>
-              <p className={`mb-2 text-indigo-dark/70 ${EYEBROW}`}>{tr("Tu bolso", "Your bag")}</p>
-              <p className="text-pretty font-serif text-xl leading-snug lg:text-2xl">
-                {tr("Pide antes del", "Order before")}{" "}<span className="italic">{tr("viernes 18", "Friday the 18th")}</span>{" "}{tr("y lo recibes antes de Nochebuena.", "and receive it before Christmas Eve.")}
-              </p>
-            </div>
-          </Reveal>
+        <div className={dos ? "grid gap-8 md:grid-cols-2 md:gap-0 md:divide-x md:divide-indigo-dark/15" : "flex justify-center"}>
+          {plazo && (
+            <Reveal className={`flex items-center gap-6 lg:gap-8 ${dos ? "md:pr-10" : ""}`}>
+              <p className="font-serif text-6xl leading-[0.8] lg:text-7xl">{plazo === "nochebuena" ? "18" : "28"}</p>
+              <div>
+                <p className={`mb-2 text-indigo-dark/70 ${EYEBROW}`}>{tr("Tu bolso", "Your bag")}</p>
+                <p className="text-pretty font-serif text-xl leading-snug lg:text-2xl">
+                  {tr("Pide antes del", "Order before")}{" "}
+                  <span className="italic">{plazo === "nochebuena" ? tr("viernes 18", "Friday the 18th") : tr("lunes 28", "Monday the 28th")}</span>{" "}
+                  {plazo === "nochebuena"
+                    ? tr("y lo recibes antes de Nochebuena.", "and receive it before Christmas Eve.")
+                    : tr("y lo recibes antes de Nochevieja.", "and receive it before New Year's Eve.")}
+                </p>
+              </div>
+            </Reveal>
+          )}
 
-          <Reveal delay={120} className="flex items-center gap-6 md:pl-10 lg:gap-8">
-            <p className="font-serif text-6xl leading-[0.8] lg:text-7xl">6</p>
-            <div>
-              <p className={`mb-2 text-indigo-dark/70 ${EYEBROW}`}>{tr("Gift Card digital", "Digital Gift Card")}</p>
-              <p className="text-pretty font-serif text-xl leading-snug lg:text-2xl">
-                {tr("Al momento,", "Instantly,")}{" "}<span className="italic">{tr("hasta Reyes.", "until 6 January.")}</span>
-              </p>
-            </div>
-          </Reveal>
+          {promoReyes && (
+            <Reveal delay={120} className={`flex items-center gap-6 lg:gap-8 ${dos ? "md:pl-10" : ""}`}>
+              <p className="font-serif text-6xl leading-[0.8] lg:text-7xl">6</p>
+              <div>
+                <p className={`mb-2 text-indigo-dark/70 ${EYEBROW}`}>{tr("Gift Card digital", "Digital Gift Card")}</p>
+                <p className="text-pretty font-serif text-xl leading-snug lg:text-2xl">
+                  {tr("Al momento,", "Instantly,")}{" "}<span className="italic">{tr("hasta Reyes.", "until 6 January.")}</span>
+                </p>
+              </div>
+            </Reveal>
+          )}
         </div>
 
-        <Reveal className="mt-8 border-t border-indigo-dark/15 pt-7 md:mt-10 md:pt-8">
-          <p className="text-pretty text-center font-serif text-lg leading-snug lg:text-xl">
-            {tr("Pase para Nochebuena: pide antes del", "Pass for Christmas Eve: order before")}{" "}<span className="italic">{tr("viernes 18", "Friday the 18th")}</span>.
-            <span aria-hidden="true" className="mx-3 hidden text-gold-prive md:inline">
-              ·
-            </span>
-            <br className="md:hidden" />
-            {tr("Pase para Nochevieja: pide antes del", "Pass for New Year's Eve: order before")}{" "}<span className="italic">{tr("lunes 28", "Monday the 28th")}</span>.
-          </p>
-        </Reveal>
+        {plazo === "nochebuena" && (
+          <Reveal className="mt-8 border-t border-indigo-dark/15 pt-7 md:mt-10 md:pt-8">
+            <p className="text-pretty text-center font-serif text-lg leading-snug lg:text-xl">
+              {tr("Pase para Nochebuena: pide antes del", "Pass for Christmas Eve: order before")}{" "}<span className="italic">{tr("viernes 18", "Friday the 18th")}</span>.
+              <span aria-hidden="true" className="mx-3 hidden text-gold-prive md:inline">
+                ·
+              </span>
+              <br className="md:hidden" />
+              {tr("Pase para Nochevieja: pide antes del", "Pass for New Year's Eve: order before")}{" "}<span className="italic">{tr("lunes 28", "Monday the 28th")}</span>.
+            </p>
+          </Reveal>
+        )}
       </div>
     </section>
   )
@@ -654,12 +676,12 @@ function CierreFinal() {
   )
 }
 
-export default function NavidadClient() {
+export default function NavidadClient({ plazo, promoReyes }: { plazo: NavidadPlazo; promoReyes: boolean }) {
   useTr()
   return (
     <main className="min-h-screen bg-white text-indigo-dark">
       <LpHeader />
-      <NavidadHero />
+      <NavidadHero plazo={plazo} />
       <BrandMarquee />
       <CatalogRow />
       <Agenda />
@@ -667,8 +689,8 @@ export default function NavidadClient() {
       <Cupon />
       <MembershipSection />
 
-      <ParaRegalar />
-      <FechasEntrega />
+      <ParaRegalar promoReyes={promoReyes} />
+      <FechasEntrega plazo={plazo} promoReyes={promoReyes} />
 
       <div className="bg-white">
         <HowItWorks />

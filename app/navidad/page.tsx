@@ -1,5 +1,10 @@
 import type { Metadata } from "next"
 import NavidadClient from "./navidad-client"
+import { giftCardPrice } from "@/lib/gift-card-rules"
+import { navidadPlazo } from "@/lib/navidad-plazos"
+
+// Se regenera cada hora para que los plazos caducados desaparezcan solos.
+export const revalidate = 3600
 
 export const metadata: Metadata = {
   title: { absolute: "Alquiler de bolsos de lujo en Navidad | SEMZO PRIVÉ" },
@@ -11,5 +16,6 @@ export const metadata: Metadata = {
 }
 
 export default function Page() {
-  return <NavidadClient />
+  const now = new Date()
+  return <NavidadClient plazo={navidadPlazo(now)} promoReyes={giftCardPrice(10000, now).promoId !== null} />
 }

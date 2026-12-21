@@ -180,6 +180,9 @@ const EN: Record<string, string> = {
   "Tu membresía ha expirado. Renueva para reservar de nuevo.": "Your membership has expired. Renew to book again.",
   "Tu membresía está pausada. Reactivala para reservar.": "Your membership is paused. Reactivate it to book.",
   "Tu plan permite 1 bolso al mes. Ya reservaste un bolso en este ciclo. Podrás reservar otro en la próxima renovación.": "Your plan includes 1 bag a month. You have already booked one in this cycle. You can book another after your next renewal.",
+  "Recogida solicitada. Te confirmaremos el paso del mensajero.": "Pick-up requested. We will confirm when the courier will come.",
+  "Devolucion registrada. Entrega el paquete con la etiqueta incluida.": "Return registered. Drop off the parcel with the label included.",
+  "Error interno del servidor": "Internal server error",
 }
 
 // Avisos con datos dentro: se reconocen por su forma.

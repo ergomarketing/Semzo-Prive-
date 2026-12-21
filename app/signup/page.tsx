@@ -15,6 +15,7 @@ import { createBrowserClient } from "@supabase/ssr"
 import { useAuth } from "@/app/hooks/useAuth"
 import { SMSAuthModal } from "@/app/components/sms-auth-modal"
 import { useTranslations, useLocale } from "next-intl"
+import { trMsg } from "@/lib/tr-api"
 import { MarketingConsentCheckbox } from "@/app/components/marketing-consent-checkbox"
 import { getStoredAttribution, markAttributionSynced } from "@/lib/attribution-client"
 import { SELF_REPORTED_OPTIONS } from "@/lib/attribution"
@@ -153,7 +154,7 @@ function SignupContent() {
             text: t("errEmailExists"),
           })
         } else {
-          setMessage({ type: "error", text: result.message || t("errCreate") })
+          setMessage({ type: "error", text: result.message ? trMsg(result.message) : t("errCreate") })
         }
         setLoading(false)
         return

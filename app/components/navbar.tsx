@@ -101,8 +101,9 @@ export default function Navbar() {
             </span>
           </Link>
 
-          <div className="flex-1 mx-2 sm:mx-8">
-            <nav className="hidden md:flex items-center justify-center space-x-6 lg:space-x-10">
+          <div className="flex-1 mx-2 sm:mx-8 xl:mx-4 2xl:mx-8">
+            {/* El menu completo necesita ~1250 px: por debajo se usa el desplegable. */}
+            <nav className="hidden xl:flex items-center justify-center space-x-5 2xl:space-x-10">
               <NavLink href="/catalog">{t("collection")}</NavLink>
               <NavLink href="/membresias">{t("memberships")}</NavLink>
             <Link
@@ -144,7 +145,7 @@ export default function Navbar() {
               <Button
                 variant="ghost"
                 size="sm"
-                className="md:hidden rounded-none px-2 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100"
+                className="xl:hidden rounded-none px-2 py-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100"
                 onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
                 aria-label={mobileMenuOpen ? t("closeMenu") : t("openMenu")}
               >
@@ -176,7 +177,7 @@ export default function Navbar() {
                   <Link href="/dashboard">
                     <Button className="rounded-none px-3 sm:px-4 py-2 text-xs uppercase tracking-widest font-medium transition-all duration-300 bg-slate-800 text-white hover:bg-slate-700 flex items-center sm:space-x-2">
                       <User className="w-4 h-4 sm:w-3 sm:h-3" />
-                      <span className="hidden sm:inline">
+                      <span className="hidden sm:inline-block truncate max-w-[7rem] 2xl:max-w-[10rem]">
                         {profile?.full_name ||
                           (profile?.first_name && profile?.last_name
                             ? `${profile.first_name} ${profile.last_name}`
@@ -220,7 +221,7 @@ export default function Navbar() {
 
       {/* Mobile menu panel */}
       {mobileMenuOpen && (
-        <div className="md:hidden bg-white border-t border-slate-200 shadow-lg">
+        <div className="xl:hidden bg-white border-t border-slate-200 shadow-lg">
           <nav className="container mx-auto px-4 py-4 flex flex-col space-y-4">
             <Link
               href="/catalog"
@@ -266,7 +267,7 @@ export default function Navbar() {
             >
               {t("testimonials")}
             </Link>
-            <div className="border-t border-slate-100 pt-4 mt-2">
+            <div className="md:hidden border-t border-slate-100 pt-4 mt-2">
               <LanguageSwitcher />
             </div>
             {user && (

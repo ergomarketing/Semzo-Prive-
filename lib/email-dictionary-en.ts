@@ -401,4 +401,14 @@ export const EMAIL_EN: Record<string, string> = {
   "Hemos cobrado <strong>{{importe}}</strong> por el pase de <strong>{{bolso}}</strong> de la semana del <strong>{{semana}}</strong>, que no se pudo cobrar en su momento. Es el cobro que autorizaste al activar el Modo Colecciona.": "We have charged <strong>{{importe}}</strong> for the pass for <strong>{{bolso}}</strong> for the week of <strong>{{semana}}</strong>, which could not be charged at the time. It is the charge you authorised when you turned on Colecciona mode.",
   "Ese importe suma crédito Colecciona: tu crédito acumulado es ahora de <strong>{{importe}}</strong>.": "That amount adds Colecciona credit: your accumulated credit is now <strong>{{importe}}</strong>.",
   "Pase atrasado cobrado: {{bolso}} ({{importe}})": "Overdue pass charged: {{bolso}} ({{importe}})",
+
+  // Membresía activada (app/api/memberships/activate)
+  "Tu membresia {{plan}} ya esta activa": "Your {{plan}} membership is now active",
+  "Bienvenida a {{plan}}, {{nombre}}.": "Welcome to {{plan}}, {{nombre}}.",
+  "Tu membresia ya esta activa. Desde este momento puedes reservar bolsos de la coleccion {{plan}} y disfrutar de la experiencia Semzo Prive.": "Your membership is now active. From now on you can book bags from the {{plan}} collection and enjoy the Semzo Prive experience.",
+  "Hemos validado tu identidad y registrado tu mandato SEPA correctamente. No se efectuaran cargos en tu cuenta salvo en caso de incidencia, segun los terminos aceptados.": "We have verified your identity and registered your SEPA mandate. No charges will be made to your account except in case of an incident, under the terms you accepted.",
+  "IR A MI ESPACIO": "GO TO MY ACCOUNT",
+  "Si tienes cualquier duda, escribenos a <a>hola@semzoprive.com</a>.": "If you have any questions, write to us at <a>hola@semzoprive.com</a>.",
+  "Metodo de pago rechazado": "Payment method declined",
+  "tu próximo bolso": "your next bag",
 }
