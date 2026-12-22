@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label"
 import { Badge } from "@/components/ui/badge"
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Gift, Plus, Copy, Ban, Check, RefreshCw, Sparkles } from "lucide-react"
+import { Gift, Plus, Copy, Ban, Check, RefreshCw, Sparkles, Mail } from "lucide-react"
 import { toast } from "sonner"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
@@ -65,6 +65,7 @@ export default function AdminGiftCardsPage() {
     recipientName: "",
     note: "",
   })
+  const [sendEmail, setSendEmail] = useState(true)
 
   // Cuando cambia el preset de membresía, actualiza el importe calculado
   const handlePresetChange = (preset: string) => {
@@ -113,12 +114,19 @@ export default function AdminGiftCardsPage() {
           ...newCard,
           membershipLabel,
           durationMonths: membershipPreset !== "custom" ? durationMonths : undefined,
+          sendEmail: sendEmail && !!newCard.recipientEmail.trim(),
         }),
       })
 
       if (res.ok) {
         const data = await res.json()
-        toast.success(`Gift card creada: ${data.giftCard.code}`)
+        if (data.emailSent) {
+          toast.success(`Gift card creada y correo enviado a ${newCard.recipientEmail.trim()}`)
+        } else if (data.emailError) {
+          toast.error(`Gift card creada (${data.giftCard.code}), pero el correo no salió: ${data.emailError}`)
+        } else {
+          toast.success(`Gift card creada: ${data.giftCard.code}`)
+        }
         setDialogOpen(false)
         setMembershipPreset("custom")
         setDurationMonths(1)
@@ -149,6 +157,18 @@ export default function AdminGiftCardsPage() {
       }
     } catch (error) {
       toast.error("Error al actualizar")
+    }
+  }
+
+  const sendCardEmail = async (card: GiftCard) => {
+    if (!confirm(`Se enviará el correo de la gift card a ${card.recipient_email}. ¿Continuar?`)) return
+    try {
+      const res = await fetch(`/api/admin/gift-cards/${card.id}/send`, { method: "POST" })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok) toast.success(`Correo enviado a ${card.recipient_email}`)
+      else toast.error(data.error || "No se pudo enviar el correo")
+    } catch (error) {
+      toast.error("Error del servidor")
     }
   }
 
@@ -294,6 +314,21 @@ export default function AdminGiftCardsPage() {
                 />
               </div>
 
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={sendEmail}
+                  onChange={(e) => setSendEmail(e.target.checked)}
+                />
+                <span>
+                  Enviar la gift card por correo al destinatario al crearla
+                  <span className="block text-xs text-muted-foreground">
+                    Si lo desmarcas, solo se crea y le pasas el código tú. Necesita el email del destinatario.
+                  </span>
+                </span>
+              </label>
+
               <Button onClick={createGiftCard} disabled={creating} className="w-full">
                 {creating ? "Generando código..." : "Crear Gift Card"}
               </Button>
@@ -375,6 +410,11 @@ export default function AdminGiftCardsPage() {
                       {card.expires_at ? new Date(card.expires_at).toLocaleDateString("es-ES") : "-"}
                     </TableCell>
                     <TableCell>
+                      {card.status === "active" && card.recipient_email && (
+                        <Button variant="ghost" size="sm" title="Enviar correo al destinatario" onClick={() => sendCardEmail(card)}>
+                          <Mail className="h-4 w-4 text-[#b08d57]" />
+                        </Button>
+                      )}
                       {(card.status === "active" || card.status === "disabled") && (
                         <Button variant="ghost" size="sm" onClick={() => toggleStatus(card.id, card.status)}>
                           {card.status === "active" ? (

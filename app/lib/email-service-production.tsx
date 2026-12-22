@@ -272,7 +272,7 @@ function giftCardBlocks(personalMessage?: string | null, expiresAt?: string | nu
                       <tr>
                         <td align="center" style="padding:0 10px;">
                           <p style="margin:0;font-family:'Playfair Display',Georgia,serif;font-size:16px;font-style:italic;color:#3a3a5c;line-height:1.6;">
-                            "${escapeHtmlText(message)}"
+                            "${escapeHtmlText(message).replace(/\r?\n/g, "<br>")}"
                           </p>
                         </td>
                       </tr>
@@ -296,17 +296,21 @@ export function buildGiftCardRecipientEmail(data: {
   personalMessage?: string | null
   expiresAt?: string | null
   redeemUrl: string
+  /** Tarjeta creada desde el panel: la regala la marca, no una persona. */
+  fromBrand?: boolean
 }): { subject: string; html: string } {
-  const purchaser = firstNameOf(data.purchaserName) || "Alguien especial"
+  const purchaser = data.fromBrand ? "SEMZO PRIVÉ" : firstNameOf(data.purchaserName) || "Alguien especial"
   const recipientFirst = firstNameOf(data.recipientName)
   const { messageBlock, expiryLine } = giftCardBlocks(data.personalMessage, data.expiresAt)
 
   return {
-    subject: data.purchaserName
+    subject: data.purchaserName && !data.fromBrand
       ? `${purchaser} te ha regalado una Gift Card · SEMZO PRIVÉ`
       : "Has recibido una Gift Card · SEMZO PRIVÉ",
     html: renderServiceTemplate(
-      GIFT_CARD_RECIPIENT_HTML,
+      data.fromBrand
+        ? GIFT_CARD_RECIPIENT_HTML.replace("Alguien quiere que disfrutes del lujo", "Un regalo de SEMZO PRIVÉ")
+        : GIFT_CARD_RECIPIENT_HTML,
       {
         saludo_nombre: recipientFirst ? ` ${recipientFirst}` : "",
         nombre: recipientFirst,

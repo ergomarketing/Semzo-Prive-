@@ -1,6 +1,7 @@
 import { createClient } from "@supabase/supabase-js"
 import { NextResponse } from "next/server"
 import { requireAdminAuth } from "@/lib/admin-auth"
+import { sendGiftCardEmail } from "@/lib/gift-card-admin-email"
 
 function getServiceClient() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
@@ -59,6 +60,7 @@ export async function POST(request: Request) {
       note,
       membershipLabel,
       durationMonths,
+      sendEmail = false,
       expiresInMonths = 24,
     } = await request.json()
 
@@ -100,6 +102,16 @@ export async function POST(request: Request) {
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 })
+    }
+
+    // Envío directo opcional: la tarjeta ya está creada aunque el correo falle.
+    if (sendEmail) {
+      const result = await sendGiftCardEmail(supabase, giftCard.id)
+      return NextResponse.json({
+        giftCard,
+        emailSent: result.ok,
+        ...(result.ok ? {} : { emailError: result.error }),
+      })
     }
 
     return NextResponse.json({ giftCard })

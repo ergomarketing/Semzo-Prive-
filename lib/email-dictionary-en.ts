@@ -133,6 +133,7 @@ export const EMAIL_EN: Record<string, string> = {
   "Alguien especial": "Someone special",
   "Un detalle exclusivo": "An exclusive gift",
   "Alguien quiere que disfrutes del lujo": "Someone wants you to enjoy luxury",
+  "Un regalo de SEMZO PRIVÉ": "A gift from SEMZO PRIVÉ",
   "<strong>{{nombre}}</strong> ha pensado en ti. Quiere que descubras lo que significa vivir el lujo sin ataduras, y te ha reservado un regalo muy especial.": "<strong>{{nombre}}</strong> has been thinking of you. They want you to discover what it means to live luxury without ties, and have set aside a very special gift for you.",
   "Tarjeta de Regalo SEMZO PRIVÉ": "SEMZO PRIVÉ Gift Card",
   "Válida hasta el {{fecha}}": "Valid until {{fecha}}",
