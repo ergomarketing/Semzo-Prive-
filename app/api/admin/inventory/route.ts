@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server"
 import { createClient } from "@supabase/supabase-js"
 import { requireAdminAuth } from "@/lib/admin-auth"
 import { uniqueBagSlug } from "@/lib/bag-slug"
+import { avisarListaDeEspera } from "@/lib/avisos-envio"
 
 const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
   auth: {
@@ -199,7 +200,7 @@ export async function PATCH(request: NextRequest) {
     if (status === "available") {
       const { data: waitlistEntries } = await supabase
         .from("waitlist")
-        .select("*, bags(name)")
+        .select("id")
         .eq("bag_id", bagId)
         .eq("notified", false)
         .order("created_at")
@@ -208,25 +209,9 @@ export async function PATCH(request: NextRequest) {
       if (waitlistEntries && waitlistEntries.length > 0) {
         const entry = waitlistEntries[0]
 
-        // Enviar notificación por email
+        // Enviar notificación por email (solo se marca como avisada si sale)
         try {
-          await fetch(`${process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"}/api/admin/send-email`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              to: entry.email,
-              subject: `¡El bolso ${entry.bags.name} está disponible!`,
-              message: `Hola,\n\nEl bolso ${entry.bags.name} que estabas esperando ahora está disponible para alquilar.\n\nVisita nuestra web para hacer tu reserva: ${process.env.NEXT_PUBLIC_SITE_URL}/magazine\n\nSaludos,\nSemzo Privé`,
-            }),
-          })
-
-          // Marcar como notificado
-          await supabase
-            .from("waitlist")
-            .update({ notified: true, notified_at: new Date().toISOString() })
-            .eq("id", entry.id)
-
-          console.log(`[v0] Notified waitlist user: ${entry.email}`)
+          await avisarListaDeEspera(supabase, entry.id)
         } catch (emailError) {
           console.error("[v0] Error sending notification email:", emailError)
         }

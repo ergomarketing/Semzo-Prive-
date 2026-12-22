@@ -308,7 +308,7 @@ export default function BagDetail({ bag, relatedBags }: BagDetailProps) {
       const { error } = await supabase.from("waitlist").insert({
         user_id: user.id,
         bag_id: bag.id,
-        bag_name: `${bag.brand} ${bag.name}`,
+        email: user.email || "",
       })
 
       if (error) throw error

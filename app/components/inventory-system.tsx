@@ -1446,6 +1446,8 @@ function AdminWaitlistView({ inventory }: { inventory: BagInventory[] }) {
           description: `Se ha enviado un email a ${email}.`,
         })
         fetchWaitlist()
+      } else {
+        toast({ title: "Error", description: "No se pudo enviar la notificación.", variant: "destructive" })
       }
     } catch (error) {
       console.error("Error notifying user:", error)

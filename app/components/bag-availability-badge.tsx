@@ -52,7 +52,7 @@ export default function BagAvailabilityBadge({ bagId, bagName, status, onNotifyC
       const { error } = await supabase.from("waitlist").insert({
         user_id: user.id,
         bag_id: bagId,
-        bag_name: bagName,
+        email: user.email || "",
       })
 
       if (error) throw error

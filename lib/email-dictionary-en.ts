@@ -411,4 +411,15 @@ export const EMAIL_EN: Record<string, string> = {
   "Si tienes cualquier duda, escribenos a <a>hola@semzoprive.com</a>.": "If you have any questions, write to us at <a>hola@semzoprive.com</a>.",
   "Metodo de pago rechazado": "Payment method declined",
   "tu próximo bolso": "your next bag",
+
+  // Avisos automáticos (lib/avisos.ts)
+  "¡El bolso {{bolso}} está disponible!": "The {{bolso}} bag is available!",
+  "Tu bolso ya está disponible": "Your bag is now available",
+  "Hola,": "Hello,",
+  "El bolso <strong>{{bolso}}</strong> que estabas esperando ahora está disponible para alquilar.": "The <strong>{{bolso}}</strong> bag you were waiting for is now available to rent.",
+  "Recordatorio: completa tu verificación de identidad": "Reminder: complete your identity verification",
+  "Completa tu verificación de identidad": "Complete your identity verification",
+  "Aún no has completado tu verificación de identidad. Tu pago se procesó correctamente, pero necesitamos verificar tu identidad para activar tu acceso completo.": "You have not completed your identity verification yet. Your payment went through, but we need to verify your identity to activate your full access.",
+  "Completar verificación": "Complete verification",
+  "La verificación solo toma 2-3 minutos. Si tienes algún problema, escríbenos a soporte@semzoprive.com.": "Verification only takes 2-3 minutes. If you have any problem, write to us at soporte@semzoprive.com.",
 }
