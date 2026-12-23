@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
 import { createClient } from "@supabase/supabase-js"
 import { leadSourceFromChannel, sanitizeAttribution, saveAttribution } from "@/lib/attribution"
+import { confirmacionReciente } from "@/lib/confirmacion-reciente"
 
 /**
  * ============================================================================
@@ -88,6 +89,32 @@ export async function POST(request: NextRequest) {
       const adminClient = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY, {
         auth: { persistSession: false },
       })
+      // Si esta misma persona ya se registro hace unos minutos y no ha confirmado, NO se genera otro enlace: cada
+      // enlace nuevo anula el anterior y se quedaba pulsando correos que ya no valian. Se guardan la contraseña y
+      // los datos nuevos y se le dice que mire el correo que ya tiene.
+      try {
+        const { data: perfil } = await adminClient.from("profiles").select("id").eq("email", normalizedEmail).maybeSingle()
+        if (perfil?.id) {
+          const { data: existente } = await adminClient.auth.admin.getUserById(perfil.id)
+          if (existente?.user && confirmacionReciente(existente.user)) {
+            const { error: updateError } = await adminClient.auth.admin.updateUserById(perfil.id, {
+              password,
+              user_metadata: userMetadata,
+            })
+            if (updateError) console.error("[BACKEND] No se pudo actualizar la cuenta sin confirmar:", updateError.message)
+            return NextResponse.json({
+              success: true,
+              message: "Ya te enviamos el correo de confirmación hace un momento. Ábrelo y pulsa el enlace (mira también en spam).",
+              requiresEmailConfirmation: true,
+              confirmationAlreadySent: true,
+              user: { id: perfil.id, email: normalizedEmail, full_name: `${firstName || ""} ${lastName || ""}`.trim() },
+            })
+          }
+        }
+      } catch (guardError) {
+        console.error("[BACKEND] No se pudo comprobar el registro reciente; se sigue como siempre:", guardError)
+      }
+
       const { data: linkData, error: linkError } = await adminClient.auth.admin.generateLink({
         type: "signup",
         email: normalizedEmail,

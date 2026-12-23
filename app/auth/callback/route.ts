@@ -1,6 +1,7 @@
 import { createServerClient } from "@supabase/ssr"
 import { cookies } from "next/headers"
 import { type NextRequest, NextResponse } from "next/server"
+import { esEnlaceCaducado } from "@/lib/confirmacion-reciente"
 
 /**
  * ============================================================================
@@ -162,7 +163,13 @@ export async function GET(request: NextRequest) {
     } else {
       // Si hubo error, asegurar que no haya sesión parcial
       await supabase.auth.signOut()
-      
+
+      // Enlace ya usado, caducado o sustituido por uno mas nuevo: pantalla propia que no empuja a registrarse otra vez
+      // (registrarse de nuevo genera otro enlace y deja sin valor los que ya hay en el correo).
+      if (esEnlaceCaducado(error)) {
+        return NextResponse.redirect(new URL("/auth/error?error=link_expired", request.url))
+      }
+
       const errorMessage = error?.message || "Error al confirmar email. El enlace puede haber expirado."
       return NextResponse.redirect(
         new URL(

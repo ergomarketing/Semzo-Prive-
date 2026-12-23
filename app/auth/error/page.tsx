@@ -13,10 +13,15 @@ export default function AuthError() {
   const router = useRouter()
 
   const error = searchParams.get("error") || "unknown_error"
-  const description = searchParams.get("description") || searchParams.get("message") || t("unknown")
+  const linkExpired = error === "link_expired"
+  const description = linkExpired
+    ? t("expiredText")
+    : searchParams.get("description") || searchParams.get("message") || t("unknown")
 
   const getErrorMessage = (error: string) => {
     switch (error) {
+      case "link_expired":
+        return t("expiredTitle")
       case "missing_params":
         return t("missingParams")
       case "verification_failed":
@@ -33,7 +38,8 @@ export default function AuthError() {
   }
 
   const handleRetry = () => {
-    router.push("/signup")
+    // Con un enlace caducado, registrarse otra vez genera otro enlace y anula los que ya hay en el correo.
+    router.push(linkExpired ? "/auth/login" : "/signup")
   }
 
   const handleGoHome = () => {
@@ -50,13 +56,13 @@ export default function AuthError() {
 
           <CardTitle className="text-2xl text-[#1a1a4b]">{getErrorMessage(error)}</CardTitle>
 
-          <CardDescription>{t("problem")}</CardDescription>
+          <CardDescription>{linkExpired ? t("expiredLead") : t("problem")}</CardDescription>
         </CardHeader>
 
         <CardContent className="space-y-4">
           {/* Mensaje de error con colores SEMZO PRIVÉ */}
           <div className="text-center">
-            <p className="text-sm text-gray-600 mb-2">{t("details")}</p>
+            {!linkExpired && <p className="text-sm text-gray-600 mb-2">{t("details")}</p>}
             <p className="text-xs text-[#1a1a4b] bg-[#fff0f3] p-3 rounded-lg border border-[#f4c4cc]">{description}</p>
           </div>
 
@@ -64,7 +70,7 @@ export default function AuthError() {
           <div className="space-y-3">
             <Button onClick={handleRetry} className="w-full bg-[#1a1a4b] hover:bg-[#1a1a4b]/90 text-white" size="lg">
               <Mail className="mr-2 h-4 w-4" />
-              {t("retry")}
+              {linkExpired ? t("expiredLogin") : t("retry")}
             </Button>
 
             <Button

@@ -1773,6 +1773,10 @@
     "update": "Update password"
   },
   "authError": {
+    "expiredTitle": "This link is no longer valid",
+    "expiredLead": "It was already used or a newer one replaced it",
+    "expiredText": "Every time you request a confirmation email, the earlier ones stop working. Open the latest email we sent you (check your spam folder too) and use that link. If you have already confirmed your account, sign in. Please don't sign up again: that creates another link and cancels this one.",
+    "expiredLogin": "Sign in",
     "unknown": "An unknown error occurred",
     "missingParams": "Invalid confirmation link",
     "verifyFailed": "Could not verify the email",

@@ -1773,6 +1773,10 @@
     "update": "Actualizar contraseña"
   },
   "authError": {
+    "expiredTitle": "Este enlace ya no es válido",
+    "expiredLead": "Ya se usó o lo sustituyó uno más nuevo",
+    "expiredText": "Cada vez que pides un correo de confirmación, los anteriores dejan de funcionar. Abre el último correo que te enviamos (mira también en spam) y pulsa ese enlace. Si ya confirmaste tu cuenta, inicia sesión. No te registres otra vez: eso crea otro enlace y anula este.",
+    "expiredLogin": "Iniciar sesión",
     "unknown": "Ha ocurrido un error desconocido",
     "missingParams": "Enlace de confirmación inválido",
     "verifyFailed": "Error al verificar el email",
